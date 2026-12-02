@@ -15,7 +15,7 @@ import { statusLabels } from '@/lib/status-labels';
 
 import type { Customer } from '@/types/customer';
 import type { Quote } from '@/types/quotation';
-import type { Go } from '@/preview/types';
+import type { Go } from '@/app/navigation';
 
 type QuotationsPageProps = {
   customers: Customer[];

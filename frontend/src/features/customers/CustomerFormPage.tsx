@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Customer } from '@/types/customer';
-import type { Go, Scenario } from '@/preview/types';
+import type { Scenario } from '@/preview/types';
 import { Header } from '@/components/shared/Header';
 import { Panel } from '@/components/shared/Panel';
 import { Field } from '@/components/shared/Field';
 import { PreviewNotice } from '@/preview/PreviewNotice';
+import type { Go } from '@/app/navigation';
 
 export function CustomerForm({
   customer,

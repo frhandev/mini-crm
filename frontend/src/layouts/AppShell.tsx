@@ -18,11 +18,11 @@ import {
   PanelsTopLeft,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { pageNames, type Go, type Page } from '@/preview/types';
 import { Brand } from '@/components/shared/Brand';
 import { Modal } from '@/components/shared/Modal';
 import type { Member } from '@/types/user';
 import { initials } from '@/lib/formatters';
+import { pageNames, type Go, type Page } from '@/app/navigation';
 const primary = [
   { page: 'dashboard', icon: LayoutDashboard },
   { page: 'customers', icon: Contact },

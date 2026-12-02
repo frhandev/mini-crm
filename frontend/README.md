@@ -153,3 +153,37 @@ Open the local URL displayed by Vite.
 **Frontend–Backend Integration:** Preparation Only
 
 The frontend UI prototype is organized into a feature-based architecture in preparation for production routing, application logic, validation, and backend API integration.
+
+## Frontend Architecture
+
+The Mini CRM frontend follows a modular, feature-oriented architecture built with React, TypeScript, and Vite.
+
+### Development Status
+
+- UI/UX Design: Completed
+- UI Component Organization: Completed
+- Frontend Engineering: In Progress
+- Backend Integration: Planned
+
+### Application Foundation
+
+The application uses an explicit root component in `App.tsx`.
+
+Application-level navigation contracts are defined in `src/app/navigation.ts`, independently of preview-specific configuration.
+
+The temporary preview layer remains responsible for demonstration scenarios and page rendering until the application routing and functional features are implemented.
+
+### Architectural Principles
+
+- Separation of concerns
+- Type-safe navigation
+- Reusable UI components
+- Modular feature organization
+- Clear dependency boundaries
+- Gradual replacement of prototype functionality
+
+### Architecture Documentation
+
+For detailed information about the frontend architecture, directory responsibilities, dependency rules, and future integration plans, see:
+
+[Frontend Architecture](../docs/frontend-architecture.md)

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Building2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Customer } from '@/types/customer';
-import type { Go } from '@/preview/types';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Header } from '@/components/shared/Header';
 import { Panel } from '@/components/shared/Panel';
@@ -13,6 +12,7 @@ import { Modal } from '@/components/shared/Modal';
 import { PreviewNotice } from '@/preview/PreviewNotice';
 import { Tabs } from 'radix-ui';
 import { QuotationTable } from '../quotations/components/QuotationTable';
+import type { Go } from '@/app/navigation';
 
 export function CustomerDetail({
   customer: c,

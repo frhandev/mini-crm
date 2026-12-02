@@ -1,7 +1,8 @@
+import type { Go } from '@/app/navigation';
 import { Brand } from '@/components/shared/Brand';
 import { Field } from '@/components/shared/Field';
 import { Button } from '@/components/ui/button';
-import type { Go, Scenario } from '@/preview/types';
+import type { Scenario } from '@/preview/types';
 import { EyeOff, Eye, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 

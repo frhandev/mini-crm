@@ -14,7 +14,7 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { date } from '@/lib/formatters';
 
 import type { Customer } from '@/types/customer';
-import type { Go } from '@/preview/types';
+import type { Go } from '@/app/navigation';
 
 type CustomersPageProps = {
   customers: Customer[];
