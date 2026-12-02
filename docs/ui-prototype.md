@@ -370,3 +370,25 @@ The prototype should not become a permanent application architecture.
 New functional features should progressively reduce their dependency on the preview layer.
 
 For more information, see the [Frontend Architecture](./frontend-architecture.md).
+
+## Mock Authentication Integration — Task 11
+
+The previous preview-only authentication mechanism has been replaced by a centralized mock authentication provider.
+
+The preview layer no longer manages independent user identity, signed-in state, or administrator state.
+
+The login interface validates fictional credentials through the mock authentication service.
+
+Role-based navigation and administrative route restrictions are derived from the authenticated fictional account.
+
+The design preview panel continues to support screen selection and visual scenarios, but unrestricted role switching has been removed.
+
+A different role can be reviewed by logging out and signing in with the corresponding fictional account.
+
+The temporary mock session can be restored after refreshing the page when sessionStorage is available.
+
+All customer, quotation, administration, and profile data remain fictional and non-persistent.
+
+Production authentication, secure session management, server-side permission enforcement, and REST API integration remain unimplemented.
+
+See [Mock Authentication](./mock-authentication.md) for authentication behavior and security boundaries.

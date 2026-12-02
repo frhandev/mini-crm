@@ -1,28 +1,56 @@
-import type { Go } from '@/app/navigation';
+import { useState } from 'react';
+
+import { EyeOff, Eye, ArrowRight } from 'lucide-react';
+
 import { Brand } from '@/components/shared/Brand';
 import { Field } from '@/components/shared/Field';
 import { Button } from '@/components/ui/button';
-import type { Scenario } from '@/preview/types';
-import { EyeOff, Eye, ArrowRight } from 'lucide-react';
-import { useState } from 'react';
 
-export function Login({ go, scenario }: { go: Go; scenario: Scenario }) {
+import type { Scenario } from '@/preview/types';
+
+import { useAuth } from './useAuth';
+
+type LoginProps = {
+  scenario: Scenario;
+};
+
+export function Login({ scenario }: LoginProps) {
+  const { login } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
+  const [error, setError] = useState('');
+
+  const isLoading = scenario === 'loading';
+
   return (
     <main className="login">
       <div>
         <Brand />
-        <h1>Tekrar hoş geldiniz</h1>
-        <p>Mini CRM çalışma alanınıza giriş yapın.</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
 
-            if (scenario === 'error' || scenario === 'invalid' || scenario === 'loading') {
+        <h1>Tekrar hoş geldiniz</h1>
+
+        <p>Mini CRM çalışma alanınıza giriş yapın.</p>
+
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+
+            setError('');
+
+            if (scenario === 'error' || scenario === 'invalid' || isLoading) {
               return;
             }
 
-            go('dashboard');
+            const result = login({
+              email,
+              password,
+            });
+
+            if (!result.ok) {
+              setError(result.message);
+            }
           }}
         >
           <Field
@@ -31,34 +59,54 @@ export function Login({ go, scenario }: { go: Go; scenario: Scenario }) {
             placeholder="ad@example.com"
             required
             autoComplete="username"
+            value={email}
+            disabled={isLoading}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setError('');
+            }}
             error={scenario === 'invalid' ? 'Geçerli bir e-posta adresi girin.' : undefined}
           />
+
           <div className="password">
             <Field
               label="Parola"
               type={visible ? 'text' : 'password'}
               required
               autoComplete="current-password"
+              value={password}
+              disabled={isLoading}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setError('');
+              }}
               error={scenario === 'invalid' ? 'Parolanızı girin.' : undefined}
             />
+
             <button
               type="button"
               aria-label={visible ? 'Parolayı gizle' : 'Parolayı göster'}
-              onClick={() => setVisible(!visible)}
+              aria-pressed={visible}
+              disabled={isLoading}
+              onClick={() => setVisible((previous) => !previous)}
             >
-              {visible ? <EyeOff /> : <Eye />}
+              {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
             </button>
           </div>
-          {scenario === 'error' && (
+
+          {(error || scenario === 'error') && (
             <p role="alert" className="invalid">
-              E-posta veya parola hatalı.
+              {error || 'E-posta veya parola hatalı.'}
             </p>
           )}
-          <Button disabled={scenario === 'loading'}>
-            {scenario === 'loading' ? 'Giriş yapılıyor…' : 'Giriş yap'}
-            <ArrowRight />
+
+          <Button type="submit" disabled={isLoading}>
+            {isLoading ? 'Giriş yapılıyor…' : 'Giriş yap'}
+
+            <ArrowRight aria-hidden="true" />
           </Button>
-          <small>Tasarım önizlemesi · Örnek bilgiler kullanın.</small>
+
+          <small>Geliştirme ortamı · Yalnızca örnek hesapları kullanın.</small>
         </form>
       </div>
     </main>

@@ -8,26 +8,26 @@ import {
   getMatchedPage,
   getPagePath,
   getSafeReturnPath,
-  isAdminPage,
   pageRoutes,
   routePaths,
 } from '@/app/route-paths';
+
+import { isAdminPage } from '@/app/access-policy';
 
 import { RequireAdmin, RequireSession } from '@/app/RouteGuards';
 
 import { Shell } from '@/layouts/AppShell';
 
 import { Modal } from '@/components/shared/Modal';
-
 import { Button } from '@/components/ui/button';
 
 import { Login } from '@/features/auth/LoginPage';
+import { useAuth } from '@/features/auth/useAuth';
 
 import { PreviewScreen } from './PreviewScreen';
-
 import { PreviewNotice } from './PreviewNotice';
 
-import { customers, quotes, members } from './fixtures';
+import { customers, quotes } from './fixtures';
 
 import { getAvailableScenarios, scenarioLabels } from './scenarios';
 
@@ -57,14 +57,15 @@ function getPreviewRecordId(page: Page): string | undefined {
 
 export default function Preview() {
   const location = useLocation();
-
   const navigate = useNavigate();
+
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
 
   const page = getMatchedPage(location.pathname);
 
-  const [signedIn, setSignedIn] = useState(false);
-
-  const [admin, setAdmin] = useState(true);
+  const returnState = location.state as {
+    returnTo?: unknown;
+  } | null;
 
   const [review, setReview] = useState(false);
 
@@ -72,8 +73,6 @@ export default function Preview() {
     key: location.key,
     value: 'normal',
   });
-
-  const member = members[admin ? 0 : 1];
 
   const scenario: Scenario =
     previewScenario.key === location.key ? previewScenario.value : 'normal';
@@ -91,7 +90,8 @@ export default function Preview() {
 
   const go: Go = (nextPage, id) => {
     if (nextPage === 'login') {
-      setSignedIn(false);
+      logout();
+
       setReview(false);
 
       void navigate(routePaths.login, {
@@ -104,30 +104,19 @@ export default function Preview() {
     void navigate(getPagePath(nextPage, id));
   };
 
-  const handlePreviewLogin: Go = (nextPage) => {
-    if (nextPage !== 'dashboard') {
-      return;
-    }
-
-    const state = location.state as {
-      returnTo?: unknown;
-    } | null;
-
-    setSignedIn(true);
-    setReview(false);
-
-    void navigate(getSafeReturnPath(state?.returnTo), { replace: true });
-  };
-
   function handlePreviewPage(nextPage: Page) {
     go(nextPage, getPreviewRecordId(nextPage));
   }
 
   function renderScreen(routePage: Page) {
+    if (!user) {
+      return null;
+    }
+
     return (
       <PreviewScreen
         page={routePage}
-        member={member}
+        member={user}
         go={go}
         scenario={scenario}
         onRetry={() => setScenario('normal')}
@@ -143,31 +132,27 @@ export default function Preview() {
 
   const availablePreviewPages = pageRoutes.filter(
     (route) =>
-      (signedIn || route.page === 'login') &&
-      (admin || !isAdminPage(route.page) || route.page === page),
+      (isAuthenticated || route.page === 'login') &&
+      (isAdmin || !isAdminPage(route.page) || route.page === page),
   );
 
   const reviewPanel = review && (
     <Modal title="Tasarım önizlemesi" close={() => setReview(false)}>
-      <p>Örnek verilerle ekranları, rolleri ve durumları inceleyin.</p>
+      <p>Örnek verilerle ekranları ve durumları inceleyin.</p>
 
-      <label className="field">
-        Önizleme rolü
-        <select
-          value={admin ? 'admin' : 'sales'}
-          onChange={(event) => setAdmin(event.target.value === 'admin')}
-        >
-          <option value="admin">Yönetici</option>
+      <div className="field">
+        <b>Oturum rolü</b>
 
-          <option value="sales">Satış çalışanı</option>
-        </select>
-      </label>
+        <p>{user ? (user.admin ? 'Yönetici' : 'Satış çalışanı') : 'Oturum açılmadı'}</p>
+
+        <small>Farklı bir rolü incelemek için çıkış yapıp ilgili örnek hesapla giriş yapın.</small>
+      </div>
 
       <label className="field">
         Ekran
         <select
           value={page}
-          disabled={!signedIn}
+          disabled={!isAuthenticated}
           onChange={(event) => handlePreviewPage(event.target.value as Page)}
         >
           {availablePreviewPages.map(({ page: itemPage }) => (
@@ -201,11 +186,11 @@ export default function Preview() {
         <Route
           path={routePaths.login}
           element={
-            signedIn ? (
-              <Navigate to={routePaths.dashboard} replace />
+            isAuthenticated ? (
+              <Navigate to={getSafeReturnPath(returnState?.returnTo)} replace />
             ) : (
               <>
-                <Login go={handlePreviewLogin} scenario={scenario} />
+                <Login key={`${location.key}-${scenario}`} scenario={scenario} />
 
                 <Button className="login-preview" variant="outline" onClick={() => setReview(true)}>
                   Tasarım önizlemesi
@@ -215,23 +200,25 @@ export default function Preview() {
           }
         />
 
-        <Route element={<RequireSession signedIn={signedIn} />}>
+        <Route element={<RequireSession />}>
           <Route
             element={
-              <Shell page={page} member={member} go={go} review={() => setReview(true)}>
-                <div className="stack" key={[location.key, scenario, member.id].join('-')}>
-                  {scenario === 'success' && <PreviewNotice />}
+              user ? (
+                <Shell page={page} member={user} go={go} review={() => setReview(true)}>
+                  <div className="stack" key={[location.key, scenario, user.id].join('-')}>
+                    {scenario === 'success' && <PreviewNotice />}
 
-                  <Outlet />
-                </div>
-              </Shell>
+                    <Outlet />
+                  </div>
+                </Shell>
+              ) : null
             }
           >
             {workspaceRoutes.map((route) => (
               <Route key={route.page} path={route.path} element={renderScreen(route.page)} />
             ))}
 
-            <Route element={<RequireAdmin isAdmin={member.admin} />}>
+            <Route element={<RequireAdmin />}>
               {administrationRoutes.map((route) => (
                 <Route key={route.page} path={route.path} element={renderScreen(route.page)} />
               ))}

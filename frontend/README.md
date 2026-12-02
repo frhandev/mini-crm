@@ -56,10 +56,10 @@ The application is organized using a feature-based architecture to improve maint
 | `src/lib/`                | General utilities, formatters, and status labels                       |
 | `src/preview/`            | Temporary navigation, fixtures, scenarios, and indicative calculations |
 | `src/styles/`             | Design tokens, layout styles, and component styles                     |
-| `src/app/`                | Application configuration, route paths, and route guards               |
+| `src/app/`                | Application routing, route guards, and access policy                   |
 | `src/layouts/`            | Shared application layout                                              |
 | `src/layouts/components/` | Sidebar and topbar components                                          |
-| `src/preview/`            | Temporary session, scenarios, fixtures, and page adapters              |
+| `src/preview/`            | Demonstration scenarios, fixtures, and route-to-page adapters          |
 
 ### Feature Modules
 
@@ -149,6 +149,7 @@ Open the local URL displayed by Vite.
 - [Requirements Specification](../docs/requirements.md)
 - [API Contracts](../docs/api-contracts.md)
 - [UI Prototype](../docs/ui-prototype.md)
+- [Mock Authentication](../docs/mock-authentication.md)
 
 ## Project Status
 
@@ -209,17 +210,37 @@ Unknown routes and record identifiers display the not-found interface.
 
 Session and administrator route guards provide demonstration-only navigation restrictions.
 
-### Demonstration Login
+## Mock Authentication
 
-The application initially displays the login page.
+The frontend uses centralized mock authentication through React Context.
 
-Use fictional credentials, such as `demo@example.com` and a non-empty demonstration password.
+### Development Accounts
 
-Credentials are not validated or stored during this phase.
+| Email             | Password | Role             |
+| ----------------- | -------- | ---------------- |
+| selin@example.com | Demo123  | Admin            |
+| mert@example.com  | Demo123  | Sales Employee   |
+| ayca@example.com  | Demo123  | Disabled account |
 
-The demonstration session exists only in memory and is reset when the application is reloaded.
+These accounts are fictional and intended only for local development.
 
-The design preview panel allows testing different roles and supported UI scenarios.
+Login attempts with incorrect credentials or inactive accounts are rejected.
+
+The temporary session is restored after a page refresh using sessionStorage under normal browser storage conditions.
+
+Only the fictional user identifier is stored.
+
+To test another role, log out and sign in with the corresponding development account.
+
+### Security Notice
+
+The mock authentication service is not suitable for production.
+
+Client-side route guards, role-based menu visibility, and browser storage do not provide backend security.
+
+Production authentication and authorization will be implemented during the ASP.NET Core development phase.
+
+See [Mock Authentication](../docs/mock-authentication.md) for the complete architecture and implementation details.
 
 ### Direct URL Access
 

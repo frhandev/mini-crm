@@ -1,9 +1,12 @@
 import type { Activity } from '@/types/activity';
 import type { Customer } from '@/types/customer';
 import type { Quote, Status } from '@/types/quotation';
-import type { Member } from '@/types/user';
+
+import { mockMembers } from '@/features/auth/mock-accounts';
+
 const uuid = (group: number, n: number) =>
   `00000000-0000-4000-8000-${String(group * 1000 + n).padStart(12, '0')}`;
+
 const firms = [
   'Atlas Teknoloji',
   'Meridyen Bilişim',
@@ -18,6 +21,7 @@ const firms = [
   'Ada Otomasyon',
   'Ufuk Enerji',
 ];
+
 const names = [
   'Deniz Aydın',
   'Ece Arslan',
@@ -32,6 +36,7 @@ const names = [
   'Cem Acar',
   'Aslı Şen',
 ];
+
 export const customers: Customer[] = firms.map((companyName, i) => ({
   id: uuid(1, i),
   companyName,
@@ -41,6 +46,7 @@ export const customers: Customer[] = firms.map((companyName, i) => ({
   createdAt: new Date(Date.UTC(2026, 3, i + 1, 9)).toISOString(),
   isArchived: i > 9,
 }));
+
 const services = [
   'Kurulum ve yapılandırma',
   'Tasarım danışmanlığı',
@@ -49,7 +55,9 @@ const services = [
   'Sistem analizi',
   'Bakım hizmeti',
 ];
+
 const statuses: Status[] = ['Accepted', 'Sent', 'Draft', 'Accepted', 'Rejected', 'Sent', 'Draft'];
+
 export const quotes: Quote[] = Array.from({ length: 36 }, (_, i) => ({
   id: uuid(2, i),
   reference: `QUO-2026-${String(i + 1).padStart(4, '0')}`,
@@ -57,17 +65,25 @@ export const quotes: Quote[] = Array.from({ length: 36 }, (_, i) => ({
   createdAt: new Date(Date.UTC(2026, 5, 2 + Math.floor(i * 5.03), 10)).toISOString(),
   status: statuses[(35 - i) % 7],
   items: [
-    { description: services[i % 6], quantity: 1 + (i % 4), unitPrice: 3500 + i * 125 },
-    { description: 'Proje danışmanlığı', quantity: 2, unitPrice: 1200 },
+    {
+      description: services[i % 6],
+      quantity: 1 + (i % 4),
+      unitPrice: 3500 + i * 125,
+    },
+    {
+      description: 'Proje danışmanlığı',
+      quantity: 2,
+      unitPrice: 1200,
+    },
   ],
 })).reverse();
-// Leave a draft empty so the send restriction can also be reviewed.
+
+// Preserve the empty draft preview scenario.
 quotes.find((q) => q.status === 'Draft')!.items = [];
-export const members: Member[] = [
-  { id: uuid(3, 1), name: 'Selin Yalçın', email: 'selin@example.com', admin: true, active: true },
-  { id: uuid(3, 2), name: 'Mert Öz', email: 'mert@example.com', admin: false, active: true },
-  { id: uuid(3, 3), name: 'Ayça Deniz', email: 'ayca@example.com', admin: false, active: false },
-];
+
+// Single source of fictional user records.
+export const members = mockMembers;
+
 export const activities: Activity[] = customers
   .map((c, i) => ({
     id: c.id,

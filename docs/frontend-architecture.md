@@ -442,3 +442,53 @@ Actual verification results must be recorded after executing these checks.
 Task 11 will establish mock authentication, shared authentication state, simulated user identities, and role-based application behavior.
 
 The existing route guards will be connected to that architecture.
+
+## 13. Mock Authentication and Role-Based UI
+
+Task 11 introduces centralized mock authentication through AuthProvider and AuthContext.
+
+The application composition root initializes BrowserRouter and AuthProvider before rendering the application routes.
+
+The authentication provider is responsible for the current user, authentication state, role derivation, login, logout, and temporary session restoration.
+
+The useAuth custom hook provides access to the authentication context.
+
+Fictional user records are shared between the authentication service and the existing preview fixtures.
+
+The current user identity is supplied to the existing layout and feature components without duplicating authentication state.
+
+### Authentication State
+
+AuthProvider maintains a single current-user state.
+
+Authentication status and administrator status are derived from that user.
+
+The Preview component no longer maintains independent signed-in and administrator state.
+
+### Route Guards and Access Policy
+
+RequireSession and RequireAdmin consume the authentication context directly.
+
+Administrator-only page classification is maintained independently in `app/access-policy.ts`.
+
+Navigation configuration remains responsible for interface presentation rather than access policy.
+
+### Session Restoration
+
+The mock authentication service stores only a fictional user identifier in sessionStorage.
+
+The current user is restored from the fictional account records when AuthProvider initializes.
+
+Passwords, real access tokens, and refresh tokens are not persisted.
+
+### Integration Boundaries
+
+The authentication service remains local and synchronous.
+
+No ASP.NET Core authentication request is performed.
+
+The existing client-side route guards provide demonstration restrictions only.
+
+Production authentication and server-side authorization remain future development requirements.
+
+For account information, session behavior, security limitations, and integration preparation, see [Mock Authentication](./mock-authentication.md).
