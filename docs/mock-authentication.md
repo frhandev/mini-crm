@@ -183,63 +183,80 @@ Task 12 will introduce customer API contracts and mock customer services.
 
 ## 14. Verification Results
 
-**Status:** Pending execution.
+**Status:** Completed — all listed checks passed according to the developer's local verification report.
 
 **Reviewed baseline commit:** `5f6571d8b64e8f8a8635d135e3f72cef36d1357b`
 
-**Tested commit:** Pending
+**Reviewed corrected commit:** `1f4ba322f418096513f0635dd86ae79a10764304`
 
-**Execution date:** Pending
+**Tested revision:** Corrected Task 11 implementation, as reported by the developer. The exact local commit SHA was not included in the terminal output and has not been independently confirmed.
 
-**Browser and environment:** Pending
+**Report date:** 3 December 2026. The exact execution timestamp was not supplied.
 
-**Review method:** Static source review of the baseline commit. The explicit TypeScript narrowing and documentation corrections require final local verification. No CI check runs were available at the reviewed baseline.
+**Environment:** Local frontend; Vite 8.3.8; development URL `http://localhost:5173/`. Browser version and operating system were not recorded in the supplied test evidence.
+
+**Evidence:** Developer-supplied terminal output for formatting, linting, the TypeScript/Vite build, and development server startup; developer confirmation that all listed browser authentication and regression checks passed. Browser recordings, individual test logs, and CI results were not supplied. The reviewer performed a static source review, not an independent runtime test.
 
 ### Automated Quality Checks
 
-Run the commands in `frontend/`. Record the actual result, relevant output, and tested commit before merging.
+| Check | Command | Result | Evidence |
+| --- | --- | --- | --- |
+| Formatting | `npm run format` | Pass | Prettier completed; all listed files unchanged. |
+| Formatting verification | `npm run format:check` | Pass | All matched files use Prettier code style. |
+| ESLint | `npm run lint` | Pass | ESLint completed with no errors reported in the supplied output. |
+| TypeScript and Vite build | `npm run build` | Pass | `tsc -b && vite build` completed; 2300 modules transformed; build completed in 685 ms. |
 
-| Check                     | Command                | Result  | Evidence |
-| ------------------------- | ---------------------- | ------- | -------- |
-| Formatting                | `npm run format`       | Pending | —        |
-| Formatting verification   | `npm run format:check` | Pending | —        |
-| ESLint                    | `npm run lint`         | Pending | —        |
-| TypeScript and Vite build | `npm run build`        | Pending | —        |
+### Build and Development Server Evidence
+
+| Metric | Reported Result |
+| --- | --- |
+| Vite version | 8.3.8 |
+| Transformed modules | 2300 |
+| Vite build duration | 685 ms |
+| HTML output | 0.47 kB (gzip: 0.30 kB) |
+| CSS output | 43.64 kB (gzip: 9.62 kB) |
+| JavaScript output | 437.70 kB (gzip: 141.10 kB) |
+| Development server startup | Ready in 399 ms |
+| Local development URL | `http://localhost:5173/` |
+
+These are reported local build measurements, not production performance or security certification results.
 
 ### Authentication and Regression Tests
 
-Use fictional accounts only. Run the following checks in the browser and update each result to Pass or Fail based on the observed behavior. Record reproduction steps and console errors for failures.
+The developer confirmed that all 22 checks below passed. The results are developer-reported; individual browser evidence was not supplied. In particular, AUTH-22 (production preview) is covered by that confirmation rather than a separate `npm run preview` terminal log.
 
 | ID      | Test                                                       | Expected Result                                                         | Actual Result |
 | ------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- | ------------- |
-| AUTH-01 | Admin login: selin@example.com / Demo123                   | Successful login; administrator navigation visible                      | Pending       |
-| AUTH-02 | Sales login: mert@example.com / Demo123                    | Successful login; administrator navigation hidden                       | Pending       |
-| AUTH-03 | Incorrect password                                         | Generic error; no session established                                   | Pending       |
-| AUTH-04 | Unknown account                                            | Same generic error; no session established                              | Pending       |
-| AUTH-05 | Disabled account: ayca@example.com / Demo123               | Same generic error; no session established                              | Pending       |
-| AUTH-06 | Admin accesses /users, /settings, /activity                | All three routes accessible                                             | Pending       |
-| AUTH-07 | Sales employee directly opens /users, /settings, /activity | Each redirects to /403                                                  | Pending       |
-| AUTH-08 | Refresh a protected page while signed in                   | Current user and route restored under normal storage conditions         | Pending       |
-| AUTH-09 | Store an invalid user ID and refresh                       | Session rejected; redirect to login                                     | Pending       |
-| AUTH-10 | Store the disabled account ID and refresh                  | Session rejected; redirect to login                                     | Pending       |
-| AUTH-11 | Logout and inspect sessionStorage                          | Mock session key removed; redirect to login                             | Pending       |
-| AUTH-12 | Browser Back and refresh after logout                      | Protected content not displayed                                         | Pending       |
-| AUTH-13 | Open /customers without a session, then sign in            | Return to /customers                                                    | Pending       |
-| AUTH-14 | Check /profile for each active account                     | Correct current user name, email, and role                              | Pending       |
-| AUTH-15 | View active customer details with each role                | Archive control visible only for Admin                                  | Pending       |
-| AUTH-16 | Navigate through the mobile drawer                         | Drawer and routes operate correctly                                     | Pending       |
-| AUTH-17 | Exercise login and workspace preview scenarios             | Scenario feedback works; direct role switching unavailable              | Pending       |
-| AUTH-18 | Inspect browser Console during tests                       | No new application errors                                               | Pending       |
-| AUTH-19 | Login using uppercase email                                | Email normalization permits login with correct password                 | Pending       |
-| AUTH-20 | Submit missing fields or malformed email                   | Native required-field or email validation prevents submission           | Pending       |
-| AUTH-21 | Inspect mock session storage                               | Only the fictional user identifier is stored under the mock session key | Pending       |
-| AUTH-22 | Preview the production build using `npm run preview`       | Login, refresh, logout, and role guards behave as expected              | Pending       |
-
-For AUTH-09 and AUTH-10, use the application origin's sessionStorage key `mini-crm:mock-session:v1`. The disabled account ID is `00000000-0000-4000-8000-000000003003`. Use an invalid identifier for AUTH-09. Reload after modifying storage and clean up the test value before continuing.
+| AUTH-01 | Admin login: selin@example.com / Demo123                   | Successful login; administrator navigation visible                      | Pass          |
+| AUTH-02 | Sales login: mert@example.com / Demo123                    | Successful login; administrator navigation hidden                       | Pass          |
+| AUTH-03 | Incorrect password                                         | Generic error; no session established                                   | Pass          |
+| AUTH-04 | Unknown account                                            | Same generic error; no session established                              | Pass          |
+| AUTH-05 | Disabled account: ayca@example.com / Demo123               | Same generic error; no session established                              | Pass          |
+| AUTH-06 | Admin accesses /users, /settings, /activity                | All three routes accessible                                             | Pass          |
+| AUTH-07 | Sales employee directly opens /users, /settings, /activity | Each redirects to /403                                                  | Pass          |
+| AUTH-08 | Refresh a protected page while signed in                   | Current user and route restored under normal storage conditions         | Pass          |
+| AUTH-09 | Store an invalid user ID and refresh                       | Session rejected; redirect to login                                     | Pass          |
+| AUTH-10 | Store the disabled account ID and refresh                  | Session rejected; redirect to login                                     | Pass          |
+| AUTH-11 | Logout and inspect sessionStorage                          | Mock session key removed; redirect to login                             | Pass          |
+| AUTH-12 | Browser Back and refresh after logout                      | Protected content not displayed                                         | Pass          |
+| AUTH-13 | Open /customers without a session, then sign in            | Return to /customers                                                    | Pass          |
+| AUTH-14 | Check /profile for each active account                     | Correct current user name, email, and role                              | Pass          |
+| AUTH-15 | View active customer details with each role                | Archive control visible only for Admin                                  | Pass          |
+| AUTH-16 | Navigate through the mobile drawer                         | Drawer and routes operate correctly                                     | Pass          |
+| AUTH-17 | Exercise login and workspace preview scenarios             | Scenario feedback works; direct role switching unavailable              | Pass          |
+| AUTH-18 | Inspect browser Console during tests                       | No new application errors                                               | Pass          |
+| AUTH-19 | Login using uppercase email                                | Email normalization permits login with correct password                 | Pass          |
+| AUTH-20 | Submit missing fields or malformed email                   | Native required-field or email validation prevents submission           | Pass          |
+| AUTH-21 | Inspect mock session storage                               | Only the fictional user identifier is stored under the mock session key | Pass          |
+| AUTH-22 | Preview the production build using `npm run preview`       | Login, refresh, logout, and role guards behave as expected              | Pass          |
 
 ### Final Verification Summary
 
-- Automated quality checks: pending.
-- Manual authentication and regression checks: pending.
-- Open runtime issues: not yet assessed.
-- Merge readiness: pending successful local checks and review of actual results.
+- Automated quality checks: 4/4 passed (supplied terminal output).
+- Development server startup: successful (supplied terminal output).
+- Authentication and regression checks: 22/22 passed (developer-reported).
+- Open runtime issues: none reported.
+- Independent runtime verification: not performed by the reviewer; no CI results supplied.
+- Merge readiness: local verification requirements reported satisfied; final repository review and merge remain separate actions.
+
+These results apply only to the mock frontend implementation. They do not demonstrate production authentication, server-side authorization, or secure session management.

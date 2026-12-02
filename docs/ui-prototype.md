@@ -258,7 +258,7 @@ The following checks are required before accepting UI integration changes:
 | Scenario verification               | Review all supported preview scenarios    |
 | Mock authentication and role checks | See `docs/mock-authentication.md`         |
 
-The previous UI quality review remains documented in [UI Quality Review](./ui-quality-review.md). Task 11 verification results must be recorded separately after execution.
+The previous UI quality review remains documented in [UI Quality Review](./ui-quality-review.md). Task 11 local verification results are recorded in [Mock Authentication — Verification Results](./mock-authentication.md#14-verification-results).
 
 ## 10. Scope and Limitations
 
@@ -286,7 +286,7 @@ The following are outside the scope of the current Task 11 implementation:
 
 **Production Authentication:** Not implemented
 
-**Mock Authentication:** Implemented; final verification pending
+**Mock Authentication:** Implemented; local verification passed as reported by the developer
 
 **Mock Session Storage:** Fictional user identifier in sessionStorage
 
@@ -359,7 +359,7 @@ Preview-specific functionality is progressively replaced through:
 
 1. Application layout integration (Task 09).
 2. React Router integration (Task 10).
-3. Mock authentication (Task 11; final verification pending).
+3. Mock authentication (Task 11; local verification passed as reported by the developer).
 4. Functional feature implementation.
 5. Mock API services.
 6. ASP.NET Core REST API integration.

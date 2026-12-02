@@ -91,7 +91,7 @@ The application foundation supports the following implementation stages:
 | 12+      | Mock API services and functional features |
 | Phase 05 | ASP.NET Core REST API integration         |
 
-Tasks 08–11 introduce no backend connection. Task 11 implementation is pending final verification.
+Tasks 08–11 introduce no backend connection. Task 11 local verification is complete as reported by the developer (4/4 quality checks and 22/22 authentication and regression checks). See [Mock Authentication — Verification Results](./mock-authentication.md#14-verification-results).
 
 ## 8. Known Technical Debt
 
