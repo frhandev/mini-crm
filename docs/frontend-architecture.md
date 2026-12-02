@@ -18,12 +18,11 @@ The application entry point is responsible for initializing React and mounting t
 
 The App component serves as the application composition root.
 
-It currently renders the temporary Preview component and provides a foundation for future integration of:
+It initializes BrowserRouter and renders the transitional Preview component, which currently defines application routes and manages demonstration-only session, role, and scenario state.
 
-- Application routing
-- Global providers
-- Authentication
-- Application-level configuration
+The URL is the source of truth for the active page and selected record.
+
+Global providers, mock authentication services, and API integration will be introduced in subsequent development tasks.
 
 ## 3. Directory Responsibilities
 
@@ -253,3 +252,193 @@ Manual browser regression testing is required before merging.
 Task 10 will introduce React Router, nested routes, URL-based navigation, and the foundation for protected routes.
 
 Task 11 will introduce mock authentication and connect role-based interface behavior to temporary application authentication state.
+
+## 12. Application Routing and Protected Routes
+
+### Overview
+
+Task 10 replaces temporary state-based navigation with URL-based client-side routing using React Router v7 in Declarative Mode.
+
+The existing application layout, feature pages, shared components, and design system are preserved.
+
+The application continues to use fictional fixture data while preparing for functional frontend services and ASP.NET Core REST API integration.
+
+### Routing Architecture
+
+| File                            | Responsibility                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| `src/App.tsx`                   | Initializes BrowserRouter                                                                     |
+| `src/app/navigation.ts`         | Defines page identifiers, labels, and navigation contracts                                    |
+| `src/app/navigation-config.ts`  | Defines navigation groups and active-section mappings                                         |
+| `src/app/route-paths.ts`        | Defines URL patterns, route matching, URL generation, and administration route classification |
+| `src/app/RouteGuards.tsx`       | Provides temporary session and administrator route guards                                     |
+| `src/preview/Preview.tsx`       | Defines nested routes and manages demonstration session, role, and scenario state             |
+| `src/preview/PreviewScreen.tsx` | Connects matched routes and URL parameters to existing feature pages                          |
+| `src/layouts/AppShell.tsx`      | Provides the shared application layout                                                        |
+
+### Route Inventory
+
+| Route                  | Page                  | Access        |
+| ---------------------- | --------------------- | ------------- |
+| `/`                    | Redirect to dashboard | Redirect      |
+| `/login`               | Login                 | Public        |
+| `/dashboard`           | Dashboard             | Signed-in     |
+| `/customers`           | Customer list         | Signed-in     |
+| `/customers/new`       | Create customer       | Signed-in     |
+| `/customers/:id`       | Customer details      | Signed-in     |
+| `/customers/:id/edit`  | Edit customer         | Signed-in     |
+| `/quotations`          | Quotation list        | Signed-in     |
+| `/quotations/new`      | Create quotation      | Signed-in     |
+| `/quotations/:id`      | Quotation details     | Signed-in     |
+| `/quotations/:id/edit` | Edit draft quotation  | Signed-in     |
+| `/users`               | User management       | Administrator |
+| `/settings`            | Company settings      | Administrator |
+| `/activity`            | Activity history      | Administrator |
+| `/profile`             | User profile          | Signed-in     |
+| `/403`                 | Access denied         | Signed-in     |
+| `/404`                 | Resource not found    | Signed-in     |
+| `/error`               | General error         | Signed-in     |
+| `*`                    | Unknown route         | Signed-in     |
+
+The route inventory preserves all 17 application page identifiers.
+
+### Nested Routes
+
+Protected application routes are nested under the session guard and shared application shell.
+
+The administrator routes are additionally nested under the administrator guard.
+
+React Router's Outlet renders the matched child route inside the application layout.
+
+The login route remains outside the authenticated application shell.
+
+### Navigation Contracts
+
+The existing Go navigation callback is preserved to avoid unnecessary modifications to feature components.
+
+Navigation requests are converted into URLs through the getPagePath function and executed using React Router's useNavigate hook.
+
+The active page is derived from the current location instead of independent React page state.
+
+The existing navigation configuration remains responsible for active parent-section highlighting.
+
+The Go callback is a transitional compatibility mechanism. Declarative links may be introduced during subsequent frontend improvements.
+
+### Dynamic Route Parameters
+
+Customer and quotation identifiers are represented as dynamic URL parameters.
+
+The PreviewScreen component uses useParams to obtain record identifiers and locate the corresponding fictional records.
+
+Unknown record identifiers redirect to the not-found page instead of displaying an unrelated default record.
+
+### Query Parameters
+
+The quotation creation route supports an optional customerId query parameter.
+
+Example:
+
+`/quotations/new?customerId=00000000-0000-4000-8000-000000001000`
+
+A valid active customer is preselected when opening the quotation builder.
+
+Unknown customer identifiers redirect to the not-found page.
+
+Archived customers are not preselected for new quotations.
+
+### Quotation Editing Restrictions
+
+The quotation editing route only renders the builder for quotations in Draft status.
+
+Attempts to edit Sent, Accepted, or Rejected quotations redirect to the corresponding quotation details page.
+
+This behavior represents a frontend preview rule, not authoritative backend enforcement.
+
+### Protected Routes
+
+RequireSession redirects visitors without a temporary preview session to the login page.
+
+The requested internal URL is retained in navigation state for return navigation after demonstration login.
+
+RequireAdmin redirects non-administrator users attempting to access administrative routes to the forbidden page.
+
+Administrative routes are derived from the existing management navigation configuration.
+
+### Temporary Preview Session
+
+The application starts without a signed-in session.
+
+Submitting the existing login form in its normal scenario establishes an in-memory demonstration session.
+
+No credentials are validated, transmitted, or persisted.
+
+Logging out clears the temporary session.
+
+Reloading the application resets the temporary session. The requested internal route can be restored after demonstration login.
+
+The preview role selector remains available for testing administrator and sales employee scenarios.
+
+Access to workspace preview pages requires a demonstration session.
+
+This temporary session will be replaced by the mock authentication architecture in Task 11.
+
+### Security Boundaries
+
+Client-side route guards do not provide production security.
+
+All sensitive data access and business operations must be protected by server-side authentication and authorization.
+
+Task 10 does not implement JWT, real credentials, secure token storage, or backend permission enforcement.
+
+### Preview Scenarios
+
+Existing loading, empty, error, invalid, success, and unsaved-change scenarios remain available where applicable.
+
+Scenario state is associated with the current browser history entry to avoid applying a selected scenario to an unrelated route.
+
+The existing quotation cancellation confirmation remains available. Global navigation blocking for unsaved changes is not introduced in this task.
+
+### Browser History
+
+The application supports browser Back and Forward navigation, direct URL access, and client-side route transitions.
+
+The shared layout remains mounted during ordinary workspace navigation.
+
+### Deployment Considerations
+
+Production hosting must support SPA history fallback so that direct requests to frontend routes serve the application's index.html.
+
+API routes and static asset requests must not be incorrectly rewritten to the frontend application.
+
+Production deployment configuration will be finalized during the deployment phase.
+
+### Verification
+
+Required quality checks:
+
+- Formatting verification.
+- ESLint.
+- TypeScript compilation.
+- Vite production build.
+- Manual navigation and browser history testing.
+- Dynamic and query parameter testing.
+- Unknown route and unknown record testing.
+- Temporary session and administrator guard testing.
+- Existing responsive layout and preview scenario regression testing.
+
+Actual verification results must be recorded after executing these checks.
+
+### Remaining Technical Debt
+
+- Authentication is temporary and demonstration-only.
+- Fixture data is not persistent.
+- Existing pages retain preview-specific dependencies.
+- Production API services and validation remain unimplemented.
+- Formal route-level integration tests will be introduced in the frontend testing phase.
+- Global unsaved-change navigation protection remains unimplemented.
+
+### Next Development Stage
+
+Task 11 will establish mock authentication, shared authentication state, simulated user identities, and role-based application behavior.
+
+The existing route guards will be connected to that architecture.

@@ -270,7 +270,7 @@ The following are outside the scope of the current UI integration refactoring:
 
 ## 11. Integration Status
 
-**Development Stage:** UI Integration and Refactoring
+**Development Stage:** Phase 03 — Frontend Engineering
 
 **Frontend–Backend Integration:** Preparation Only
 
@@ -280,7 +280,49 @@ The following are outside the scope of the current UI integration refactoring:
 
 **Production Authentication:** Not implemented
 
-**Production Routing:** Not implemented
+**Client-Side Routing:** Implemented using React Router v7
+
+**Route Guards:** Demonstration only
+
+## Routing Integration — Task 10
+
+The original state-based preview navigation has been replaced by React Router.
+
+Application routes are defined using centralized URL patterns and nested layout routes.
+
+Preview.tsx retains temporary session management, role selection, scenario selection, and route composition.
+
+PreviewScreen.tsx connects matched routes and URL parameters to the existing feature components.
+
+The preview layer continues to use fictional data and non-persistent operation feedback.
+
+### Preview Infrastructure
+
+| File                        | Responsibility                                        |
+| --------------------------- | ----------------------------------------------------- |
+| `preview/Preview.tsx`       | Route composition and temporary session orchestration |
+| `preview/PreviewScreen.tsx` | Route-to-page adaptation                              |
+| `preview/types.ts`          | Preview-specific scenario types                       |
+| `preview/scenarios.ts`      | Scenario labels and available scenarios               |
+| `preview/fixtures.ts`       | Fictional demonstration data                          |
+| `preview/calculations.ts`   | Indicative calculations                               |
+| `preview/PreviewNotice.tsx` | Non-persistent operation feedback                     |
+
+### Current Preview Limitations
+
+The preview login establishes a temporary in-memory session without credential validation.
+
+Administrator route restrictions are simulated for frontend development.
+
+Direct URL access and browser history navigation are supported.
+
+Missing records display the not-found interface.
+
+Quotation editing is limited to draft quotations at the frontend preview level.
+
+Production authentication, backend authorization, database persistence, and real API integration remain outside the current implementation.
+
+The existing preview mechanisms will be progressively replaced by functional application services.
 
 ## UI Prototype Completion and Transition
 

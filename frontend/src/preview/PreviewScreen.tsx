@@ -1,0 +1,177 @@
+import { Navigate, useParams, useSearchParams } from 'react-router';
+
+import { pageNames, type Go, type Page } from '@/app/navigation';
+
+import { getPagePath, routePaths } from '@/app/route-paths';
+
+import type { Member } from '@/types/user';
+
+import { Header } from '@/components/shared/Header';
+
+import { SystemPage } from '@/features/system/SystemPage';
+
+import { Dashboard } from '@/features/dashboard/DashboardPage';
+
+import { CustomersPage } from '@/features/customers/CustomersPage';
+import { CustomerDetail } from '@/features/customers/CustomerDetailsPage';
+import { CustomerForm } from '@/features/customers/CustomerFormPage';
+
+import { QuotationsPage } from '@/features/quotations/QuotationsPage';
+import { QuotationDetailsPage } from '@/features/quotations/QuotationDetailsPage';
+import { QuotationBuilderPage } from '@/features/quotations/QuotationBuilderPage';
+
+import { UserList } from '@/features/users/UsersPage';
+import { Profile } from '@/features/profile/ProfilePage';
+import { Settings } from '@/features/settings/SettingsPage';
+import { History } from '@/features/activity/ActivityPage';
+
+import { customers, quotes, members, activities } from './fixtures';
+
+import type { Scenario } from './types';
+
+type PreviewScreenProps = {
+  page: Page;
+  member: Member;
+  go: Go;
+  scenario: Scenario;
+  onRetry: () => void;
+};
+
+export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewScreenProps) {
+  const { id } = useParams<{ id: string }>();
+
+  const [searchParams] = useSearchParams();
+
+  const customer = customers.find((record) => record.id === id);
+
+  const quote = quotes.find((record) => record.id === id);
+
+  const selectedCustomerId = searchParams.get('customerId') || undefined;
+
+  if (scenario === 'loading') {
+    return (
+      <>
+        <Header title={pageNames[page]} description="Kayıtlar yükleniyor…" />
+
+        <div role="status" aria-label="Yükleniyor" className="skeleton" />
+      </>
+    );
+  }
+
+  if (scenario === 'error') {
+    return <SystemPage page="error" go={go} retry={onRetry} />;
+  }
+
+  switch (page) {
+    case 'dashboard':
+      return (
+        <Dashboard
+          go={go}
+          customers={customers}
+          quotes={quotes}
+          activities={activities}
+          empty={scenario === 'empty'}
+        />
+      );
+
+    case 'customers':
+      return <CustomersPage customers={scenario === 'empty' ? [] : customers} go={go} />;
+
+    case 'customer':
+      if (!customer) {
+        return <Navigate to={routePaths.missing} replace />;
+      }
+
+      return <CustomerDetail customer={customer} admin={member.admin} go={go} quotes={quotes} />;
+
+    case 'newCustomer':
+      return <CustomerForm go={go} scenario={scenario} />;
+
+    case 'editCustomer':
+      if (!customer) {
+        return <Navigate to={routePaths.missing} replace />;
+      }
+
+      return <CustomerForm customer={customer} go={go} scenario={scenario} />;
+
+    case 'quotes':
+      return (
+        <QuotationsPage
+          customers={scenario === 'empty' ? [] : customers}
+          quotes={scenario === 'empty' ? [] : quotes}
+          go={go}
+        />
+      );
+
+    case 'quote': {
+      if (!quote) {
+        return <Navigate to={routePaths.missing} replace />;
+      }
+
+      const quoteCustomer = customers.find((record) => record.id === quote.customerId);
+
+      if (!quoteCustomer) {
+        return <Navigate to={routePaths.missing} replace />;
+      }
+
+      return (
+        <QuotationDetailsPage quote={quote} customer={quoteCustomer} go={go} scenario={scenario} />
+      );
+    }
+
+    case 'newQuote': {
+      const selectedCustomer = customers.find((record) => record.id === selectedCustomerId);
+
+      if (selectedCustomerId && !selectedCustomer) {
+        return <Navigate to={routePaths.missing} replace />;
+      }
+
+      if (selectedCustomer?.isArchived) {
+        return <Navigate to={routePaths.newQuote} replace />;
+      }
+
+      return (
+        <QuotationBuilderPage
+          customerId={selectedCustomerId}
+          customers={customers}
+          go={go}
+          scenario={scenario}
+        />
+      );
+    }
+
+    case 'editQuote':
+      if (!quote) {
+        return <Navigate to={routePaths.missing} replace />;
+      }
+
+      if (quote.status !== 'Draft') {
+        return <Navigate to={getPagePath('quote', quote.id)} replace />;
+      }
+
+      return (
+        <QuotationBuilderPage quote={quote} customers={customers} go={go} scenario={scenario} />
+      );
+
+    case 'users':
+      return <UserList members={members} />;
+
+    case 'activity':
+      return <History activities={activities} />;
+
+    case 'settings':
+      return <Settings />;
+
+    case 'profile':
+      return <Profile member={member} />;
+
+    default:
+      return (
+        <SystemPage
+          page={page === 'login' ? 'missing' : page}
+          go={go}
+          retry={() => go('dashboard')}
+        />
+      );
+  }
+}

@@ -1,5 +1,11 @@
+import { BrowserRouter } from 'react-router';
+
 import Preview from '@/preview/Preview';
 
 export default function App() {
-  return <Preview />;
+  return (
+    <BrowserRouter>
+      <Preview />
+    </BrowserRouter>
+  );
 }
