@@ -22,6 +22,7 @@ The application follows a feature-based architecture with reusable components, s
 | Typography           | Geist           |
 | Linting              | ESLint          |
 | Formatting           | Prettier        |
+| Routing              | React Router v7 |
 
 ## Current Implementation
 
@@ -38,7 +39,7 @@ The interactive UI prototype covers the following modules:
 - System and error states
 - Responsive application layout
 
-The prototype uses fictional fixture data and temporary state-based navigation.
+The application uses fictional fixture data, URL-based navigation through React Router, and temporary in-memory demonstration sessions.
 
 ## Frontend Architecture
 
@@ -51,14 +52,14 @@ The application is organized using a feature-based architecture to improve maint
 | `src/components/ui/`      | shadcn/ui primitives                                                   |
 | `src/components/shared/`  | Reusable application components                                        |
 | `src/features/`           | Feature-specific pages and components                                  |
-| `src/layouts/`            | Application shell and navigation layout                                |
 | `src/types/`              | Shared TypeScript models                                               |
 | `src/lib/`                | General utilities, formatters, and status labels                       |
 | `src/preview/`            | Temporary navigation, fixtures, scenarios, and indicative calculations |
 | `src/styles/`             | Design tokens, layout styles, and component styles                     |
-| `src/app/`                | Application configuration and navigation contracts                     |
-| `src/layouts/`            | Application shell and layout components                                |
+| `src/app/`                | Application configuration, route paths, and route guards               |
+| `src/layouts/`            | Shared application layout                                              |
 | `src/layouts/components/` | Sidebar and topbar components                                          |
+| `src/preview/`            | Temporary session, scenarios, fixtures, and page adapters              |
 
 ### Feature Modules
 
@@ -112,7 +113,9 @@ The styling architecture preserves the original UI prototype's visual identity.
 - Form submissions do not persist data.
 - Authentication and authorization are simulated for visual review.
 - Quotation calculations are indicative only.
-- Navigation uses temporary state-based controls.
+- Navigation is URL-based, but authentication and application data remain demonstration-only.
+- Temporary sessions are not persisted.
+- Client-side guards do not enforce backend security.
 - No production API integration is implemented.
 - Final validation and business rules will be implemented in subsequent development tasks.
 
@@ -191,6 +194,44 @@ The current preview-based navigation remains operational until React Router is i
 Role-based menu visibility remains a presentation concern and does not constitute secure authorization.
 
 No additional dependencies or backend integration are introduced by this layout refactoring.
+
+### Application Routing
+
+The application uses React Router v7 in Declarative Mode.
+
+BrowserRouter is initialized in App.tsx. Route paths and navigation utilities are centralized in `src/app/route-paths.ts`.
+
+Nested routes reuse the existing application shell through Outlet.
+
+Customer and quotation pages support dynamic record identifiers. The quotation creation page supports an optional customerId query parameter.
+
+Unknown routes and record identifiers display the not-found interface.
+
+Session and administrator route guards provide demonstration-only navigation restrictions.
+
+### Demonstration Login
+
+The application initially displays the login page.
+
+Use fictional credentials, such as `demo@example.com` and a non-empty demonstration password.
+
+Credentials are not validated or stored during this phase.
+
+The demonstration session exists only in memory and is reset when the application is reloaded.
+
+The design preview panel allows testing different roles and supported UI scenarios.
+
+### Direct URL Access
+
+Frontend routes can be opened directly in the browser. Protected routes require a demonstration session before their content is displayed.
+
+Production hosting must provide SPA history fallback for frontend routes.
+
+### Security Limitations
+
+The current route guards are not production authentication or authorization mechanisms.
+
+Real authentication, server-side permission enforcement, API integration, and persistent storage will be introduced in subsequent tasks.
 
 ### Architectural Principles
 
