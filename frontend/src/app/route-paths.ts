@@ -1,8 +1,6 @@
-import { generatePath, matchRoutes, parsePath } from 'react-router';
+import { generatePath, matchRoutes } from 'react-router';
 
 import type { Page } from './navigation';
-
-import { managementNavigation } from './navigation-config';
 
 export const routePaths = {
   dashboard: '/dashboard',
@@ -33,10 +31,6 @@ export const pageRoutes = (Object.keys(routePaths) as Page[]).map((page) => ({
   page,
   path: routePaths[page],
 }));
-
-export function isAdminPage(page: Page): boolean {
-  return managementNavigation.some((item) => item.page === page);
-}
 
 export function getMatchedPage(pathname: string): Page {
   if (pathname === '/') {
@@ -84,11 +78,21 @@ export function getSafeReturnPath(value: unknown): string {
     return routePaths.dashboard;
   }
 
-  const { pathname } = parsePath(value);
+  try {
+    const baseOrigin = 'https://mini-crm.invalid';
 
-  if (!pathname || getMatchedPage(pathname) === 'login') {
+    const target = new URL(value, baseOrigin);
+
+    if (
+      target.origin !== baseOrigin ||
+      target.pathname.startsWith('//') ||
+      getMatchedPage(target.pathname) === 'login'
+    ) {
+      return routePaths.dashboard;
+    }
+
+    return target.pathname + target.search + target.hash;
+  } catch {
     return routePaths.dashboard;
   }
-
-  return value;
 }

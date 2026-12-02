@@ -1,21 +1,21 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 
+import { useAuth } from '@/features/auth/useAuth';
+
 import { routePaths } from './route-paths';
 
-type RequireSessionProps = {
-  signedIn: boolean;
-};
+export function RequireSession() {
+  const { isAuthenticated } = useAuth();
 
-export function RequireSession({ signedIn }: RequireSessionProps) {
   const location = useLocation();
 
-  if (!signedIn) {
+  if (!isAuthenticated) {
     return (
       <Navigate
         to={routePaths.login}
         replace
         state={{
-          returnTo: location.pathname + location.search,
+          returnTo: location.pathname + location.search + location.hash,
         }}
       />
     );
@@ -24,11 +24,13 @@ export function RequireSession({ signedIn }: RequireSessionProps) {
   return <Outlet />;
 }
 
-type RequireAdminProps = {
-  isAdmin: boolean;
-};
+export function RequireAdmin() {
+  const { isAuthenticated, isAdmin } = useAuth();
 
-export function RequireAdmin({ isAdmin }: RequireAdminProps) {
+  if (!isAuthenticated) {
+    return <Navigate to={routePaths.login} replace />;
+  }
+
   if (!isAdmin) {
     return <Navigate to={routePaths.forbidden} replace />;
   }

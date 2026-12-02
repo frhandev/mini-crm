@@ -18,24 +18,28 @@ The application entry point is responsible for initializing React and mounting t
 
 The App component serves as the application composition root.
 
-It initializes BrowserRouter and renders the transitional Preview component, which currently defines application routes and manages demonstration-only session, role, and scenario state.
+It initializes BrowserRouter and AuthProvider before rendering the transitional Preview component.
+
+AuthProvider manages the current authenticated user, login, logout, and mock session restoration.
+
+Preview manages route composition and demonstration scenarios without owning independent authentication or role state.
 
 The URL is the source of truth for the active page and selected record.
 
-Global providers, mock authentication services, and API integration will be introduced in subsequent development tasks.
+Production authentication and API integration remain pending.
 
 ## 3. Directory Responsibilities
 
-| Directory   | Responsibility                                           |
-| ----------- | -------------------------------------------------------- |
-| app/        | Application-level configuration and navigation contracts |
-| components/ | Shared and reusable UI components                        |
-| features/   | Feature-specific components and functionality            |
-| layouts/    | Application layout components                            |
-| lib/        | Shared utilities and helper functions                    |
-| types/      | Shared TypeScript definitions                            |
-| styles/     | Styling and design-related resources                     |
-| preview/    | Temporary UI prototype and demonstration logic           |
+| Directory   | Responsibility                                                                         |
+| ----------- | -------------------------------------------------------------------------------------- |
+| app/        | Application-level configuration, navigation contracts, route guards, and access policy |
+| components/ | Shared and reusable UI components                                                      |
+| features/   | Feature-specific components and functionality, including mock authentication           |
+| layouts/    | Application layout components                                                          |
+| lib/        | Shared utilities and helper functions                                                  |
+| types/      | Shared TypeScript definitions                                                          |
+| styles/     | Styling and design-related resources                                                   |
+| preview/    | Temporary demonstration scenarios, fixtures, and route-to-page adapters                |
 
 ## 4. Navigation Contracts
 
@@ -43,11 +47,11 @@ The `app/navigation.ts` module defines:
 
 - `pageNames`: Application page identifiers and display names.
 - `Page`: A type-safe union of supported page identifiers.
-- `Go`: The temporary application navigation function contract.
+- `Go`: The transitional application navigation function contract.
 
 These definitions are separated from the preview layer because they represent application-level concerns.
 
-The current navigation contract is transitional and will eventually be replaced by React Router.
+The current Go contract is backed by React Router and retained as a compatibility mechanism for existing feature components.
 
 ## 5. Dependency Rules
 
@@ -60,14 +64,15 @@ The current navigation contract is transitional and will eventually be replaced 
 
 ## 6. Preview Architecture
 
-The Preview component temporarily manages page rendering, role switching, and demonstration scenarios.
+The Preview component manages route composition and demonstration scenarios. Current user identity and role are supplied by AuthProvider.
 
 The preview layer contains:
 
-- `Preview.tsx`: Preview state management and rendering.
+- `Preview.tsx`: Route composition and preview scenario management.
+- `PreviewScreen.tsx`: Route-to-page adaptation and fixture lookup.
 - `types.ts`: Preview-specific scenario definitions.
 - `scenarios.ts`: Scenario labels and available scenario configuration.
-- `fixtures.ts`: Demonstration data.
+- `fixtures.ts`: Demonstration data; fictional user records are imported from the mock account module.
 - `calculations.ts`: Preview-specific calculations.
 - `PreviewNotice.tsx`: Preview-related notices.
 
@@ -75,9 +80,9 @@ Preview-specific responsibilities will be progressively replaced with functional
 
 ## 7. Future Integration
 
-The application foundation supports the following planned implementation stages:
+The application foundation supports the following implementation stages:
 
-| Task     | Planned Integration                       |
+| Task     | Integration                               |
 | -------- | ----------------------------------------- |
 | 08       | Application architecture foundation       |
 | 09       | Application layout and navigation         |
@@ -86,7 +91,7 @@ The application foundation supports the following planned implementation stages:
 | 12+      | Mock API services and functional features |
 | Phase 05 | ASP.NET Core REST API integration         |
 
-No backend connection is introduced in Task 08.
+Tasks 08–11 introduce no backend connection. Task 11 local verification is complete as reported by the developer (4/4 quality checks and 22/22 authentication and regression checks). See [Mock Authentication — Verification Results](./mock-authentication.md#14-verification-results).
 
 ## 8. Known Technical Debt
 
@@ -96,7 +101,7 @@ The following temporary dependencies remain:
 - Temporary navigation function contracts.
 - Preview-specific scenarios used by existing features.
 - Static demonstration data.
-- Simulated authentication and role switching.
+- Local mock authentication and session restoration instead of production authentication.
 
 These dependencies are intentionally retained to preserve existing functionality during the gradual transition to a functional application.
 
@@ -105,9 +110,9 @@ These dependencies are intentionally retained to preserve existing functionality
 The architecture changes must preserve:
 
 - Existing visual design.
-- All 16 application pages.
+- All 17 application page identifiers.
 - Navigation behavior.
-- Role switching.
+- Role-based access and interface behavior.
 - Preview scenarios.
 
 Validation commands:
@@ -122,7 +127,9 @@ Manual verification is also required.
 
 ## 10. Scope
 
-Task 08 introduces architectural improvements without changing existing application behavior or adding unnecessary dependencies.
+Task 08 introduced architectural improvements without changing existing application behavior or adding unnecessary dependencies.
+
+Sections 11 and 12 describe the historical Task 09 and Task 10 implementations. Section 13 describes the current Task 11 authentication architecture and supersedes the earlier temporary session and role-switching behavior.
 
 ## 11. Application Layout and Navigation
 
@@ -132,7 +139,7 @@ Task 09 separates the existing application shell into focused layout components 
 
 The implementation follows component composition, separation of concerns, typed component contracts, and centralized navigation configuration.
 
-No additional frontend dependencies are introduced.
+No additional frontend dependencies are introduced by Task 09.
 
 ### Layout Structure
 
@@ -189,7 +196,7 @@ AppShell forwards navigation requests to the existing `Go` function supplied by 
 
 Mobile navigation closes when a navigation or preview action is selected.
 
-The existing navigation contract remains transitional until React Router is introduced in Task 10.
+Task 09 retained the transitional navigation contract for integration with React Router in Task 10.
 
 ### Role-Based Navigation
 
@@ -221,7 +228,7 @@ Runtime accessibility behavior must be verified through manual regression testin
 
 ### Integration Boundaries
 
-Task 09 does not introduce:
+Task 09 did not introduce:
 
 - React Router.
 - URL-based navigation.
@@ -231,7 +238,7 @@ Task 09 does not introduce:
 - Backend REST API integration.
 - Database persistence.
 
-The preview layer remains responsible for page selection, demonstration data, simulated roles, and preview scenarios.
+At that stage, the preview layer remained responsible for page selection, demonstration data, simulated roles, and preview scenarios.
 
 ### Validation
 
@@ -249,15 +256,15 @@ Manual browser regression testing is required before merging.
 
 ### Next Development Stage
 
-Task 10 will introduce React Router, nested routes, URL-based navigation, and the foundation for protected routes.
+Task 10 introduced React Router, nested routes, URL-based navigation, and the foundation for protected routes.
 
-Task 11 will introduce mock authentication and connect role-based interface behavior to temporary application authentication state.
+Task 11 connects role-based interface behavior to centralized mock authentication state.
 
 ## 12. Application Routing and Protected Routes
 
 ### Overview
 
-Task 10 replaces temporary state-based navigation with URL-based client-side routing using React Router v7 in Declarative Mode.
+Task 10 replaced temporary state-based navigation with URL-based client-side routing using React Router v7 in Declarative Mode.
 
 The existing application layout, feature pages, shared components, and design system are preserved.
 
@@ -265,16 +272,17 @@ The application continues to use fictional fixture data while preparing for func
 
 ### Routing Architecture
 
-| File                            | Responsibility                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------- |
-| `src/App.tsx`                   | Initializes BrowserRouter                                                                     |
-| `src/app/navigation.ts`         | Defines page identifiers, labels, and navigation contracts                                    |
-| `src/app/navigation-config.ts`  | Defines navigation groups and active-section mappings                                         |
-| `src/app/route-paths.ts`        | Defines URL patterns, route matching, URL generation, and administration route classification |
-| `src/app/RouteGuards.tsx`       | Provides temporary session and administrator route guards                                     |
-| `src/preview/Preview.tsx`       | Defines nested routes and manages demonstration session, role, and scenario state             |
-| `src/preview/PreviewScreen.tsx` | Connects matched routes and URL parameters to existing feature pages                          |
-| `src/layouts/AppShell.tsx`      | Provides the shared application layout                                                        |
+| File                            | Responsibility                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `src/App.tsx`                   | Initializes BrowserRouter and, since Task 11, AuthProvider                                                          |
+| `src/app/navigation.ts`         | Defines page identifiers, labels, and navigation contracts                                                          |
+| `src/app/navigation-config.ts`  | Defines navigation groups and active-section mappings                                                               |
+| `src/app/route-paths.ts`        | Defines URL patterns, route matching, URL generation, and return URL validation                                     |
+| `src/app/access-policy.ts`      | Classifies administrator-only routes independently of navigation menus (Task 11)                                    |
+| `src/app/RouteGuards.tsx`       | Provides session and administrator route guards                                                                     |
+| `src/preview/Preview.tsx`       | Defines nested routes and manages demonstration scenarios; authentication is supplied by AuthProvider since Task 11 |
+| `src/preview/PreviewScreen.tsx` | Connects matched routes and URL parameters to existing feature pages                                                |
+| `src/layouts/AppShell.tsx`      | Provides the shared application layout                                                                              |
 
 ### Route Inventory
 
@@ -356,31 +364,31 @@ This behavior represents a frontend preview rule, not authoritative backend enfo
 
 ### Protected Routes
 
-RequireSession redirects visitors without a temporary preview session to the login page.
+RequireSession redirects visitors without a mock session to the login page.
 
 The requested internal URL is retained in navigation state for return navigation after demonstration login.
 
 RequireAdmin redirects non-administrator users attempting to access administrative routes to the forbidden page.
 
-Administrative routes are derived from the existing management navigation configuration.
+Task 10 originally derived administrative routes from the management navigation configuration. Task 11 replaces this coupling with the independent access policy.
 
-### Temporary Preview Session
+### Temporary Preview Session (Task 10 — Historical)
 
-The application starts without a signed-in session.
+At the Task 10 stage, the application started without a signed-in session.
 
-Submitting the existing login form in its normal scenario establishes an in-memory demonstration session.
+Submitting the existing login form in its normal scenario established an in-memory demonstration session.
 
-No credentials are validated, transmitted, or persisted.
+No credentials were validated, transmitted, or persisted at that stage.
 
-Logging out clears the temporary session.
+Logging out cleared the temporary session.
 
-Reloading the application resets the temporary session. The requested internal route can be restored after demonstration login.
+Reloading the application reset the temporary session. The requested internal route could be restored after demonstration login.
 
-The preview role selector remains available for testing administrator and sales employee scenarios.
+The preview role selector was available for testing administrator and sales employee scenarios.
 
-Access to workspace preview pages requires a demonstration session.
+Access to workspace preview pages required a demonstration session.
 
-This temporary session will be replaced by the mock authentication architecture in Task 11.
+This mechanism has been superseded by the mock authentication architecture in Section 13.
 
 ### Security Boundaries
 
@@ -388,7 +396,7 @@ Client-side route guards do not provide production security.
 
 All sensitive data access and business operations must be protected by server-side authentication and authorization.
 
-Task 10 does not implement JWT, real credentials, secure token storage, or backend permission enforcement.
+Tasks 10 and 11 do not implement JWT, real credentials, secure token storage, or backend permission enforcement.
 
 ### Preview Scenarios
 
@@ -400,7 +408,7 @@ The existing quotation cancellation confirmation remains available. Global navig
 
 ### Browser History
 
-The application supports browser Back and Forward navigation, direct URL access, and client-side route transitions.
+The application is designed to support browser Back and Forward navigation, direct URL access, and client-side route transitions.
 
 The shared layout remains mounted during ordinary workspace navigation.
 
@@ -439,6 +447,56 @@ Actual verification results must be recorded after executing these checks.
 
 ### Next Development Stage
 
-Task 11 will establish mock authentication, shared authentication state, simulated user identities, and role-based application behavior.
+Task 11 establishes mock authentication, shared authentication state, simulated user identities, and role-based application behavior.
 
-The existing route guards will be connected to that architecture.
+The existing route guards are connected to that architecture.
+
+## 13. Mock Authentication and Role-Based UI
+
+Task 11 introduces centralized mock authentication through AuthProvider and AuthContext.
+
+The application composition root initializes BrowserRouter and AuthProvider before rendering the application routes.
+
+The authentication provider is responsible for the current user, authentication state, role derivation, login, logout, and temporary session restoration.
+
+The useAuth custom hook provides access to the authentication context.
+
+Fictional user records are shared between the authentication service and the existing preview fixtures.
+
+The current user identity is supplied to the existing layout and feature components without duplicating authentication state.
+
+### Authentication State
+
+AuthProvider maintains a single current-user state.
+
+Authentication status and administrator status are derived from that user.
+
+The Preview component no longer maintains independent signed-in and administrator state.
+
+### Route Guards and Access Policy
+
+RequireSession and RequireAdmin consume the authentication context directly.
+
+Administrator-only page classification is maintained independently in `app/access-policy.ts`.
+
+Navigation configuration remains responsible for interface presentation rather than access policy.
+
+### Session Restoration
+
+The mock authentication service stores only a fictional user identifier in sessionStorage.
+
+The current user is restored from the fictional account records when AuthProvider initializes, provided the stored identifier refers to an active account.
+
+Passwords, real access tokens, and refresh tokens are not persisted.
+
+### Integration Boundaries
+
+The authentication service remains local and synchronous.
+
+No ASP.NET Core authentication request is performed.
+
+The existing client-side route guards provide demonstration restrictions only.
+
+Production authentication and server-side authorization remain future development requirements.
+
+For account information, session behavior, security limitations, and integration preparation, see [Mock Authentication](./mock-authentication.md).
