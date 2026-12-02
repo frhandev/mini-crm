@@ -46,16 +46,19 @@ The application is organized using a feature-based architecture to improve maint
 
 ### Project Structure
 
-| Directory                | Responsibility                                                         |
-| ------------------------ | ---------------------------------------------------------------------- |
-| `src/components/ui/`     | shadcn/ui primitives                                                   |
-| `src/components/shared/` | Reusable application components                                        |
-| `src/features/`          | Feature-specific pages and components                                  |
-| `src/layouts/`           | Application shell and navigation layout                                |
-| `src/types/`             | Shared TypeScript models                                               |
-| `src/lib/`               | General utilities, formatters, and status labels                       |
-| `src/preview/`           | Temporary navigation, fixtures, scenarios, and indicative calculations |
-| `src/styles/`            | Design tokens, layout styles, and component styles                     |
+| Directory                 | Responsibility                                                         |
+| ------------------------- | ---------------------------------------------------------------------- |
+| `src/components/ui/`      | shadcn/ui primitives                                                   |
+| `src/components/shared/`  | Reusable application components                                        |
+| `src/features/`           | Feature-specific pages and components                                  |
+| `src/layouts/`            | Application shell and navigation layout                                |
+| `src/types/`              | Shared TypeScript models                                               |
+| `src/lib/`                | General utilities, formatters, and status labels                       |
+| `src/preview/`            | Temporary navigation, fixtures, scenarios, and indicative calculations |
+| `src/styles/`             | Design tokens, layout styles, and component styles                     |
+| `src/app/`                | Application configuration and navigation contracts                     |
+| `src/layouts/`            | Application shell and layout components                                |
+| `src/layouts/components/` | Sidebar and topbar components                                          |
 
 ### Feature Modules
 
@@ -148,7 +151,7 @@ Open the local URL displayed by Vite.
 
 **Status:** In Development
 
-**Current Stage:** UI Integration and Refactoring
+**Current Stage:** Phase 03 — Frontend Engineering
 
 **Frontend–Backend Integration:** Preparation Only
 
@@ -172,6 +175,22 @@ The application uses an explicit root component in `App.tsx`.
 Application-level navigation contracts are defined in `src/app/navigation.ts`, independently of preview-specific configuration.
 
 The temporary preview layer remains responsible for demonstration scenarios and page rendering until the application routing and functional features are implemented.
+
+### Application Layout and Navigation
+
+The application layout is composed of AppShell, AppSidebar, and AppTopbar.
+
+AppShell manages desktop sidebar expansion, mobile drawer visibility, and page content composition.
+
+Navigation items and active-section mappings are centralized in `src/app/navigation-config.ts`.
+
+The sidebar and topbar communicate navigation actions through typed callbacks.
+
+The current preview-based navigation remains operational until React Router is integrated.
+
+Role-based menu visibility remains a presentation concern and does not constitute secure authorization.
+
+No additional dependencies or backend integration are introduced by this layout refactoring.
 
 ### Architectural Principles
 
