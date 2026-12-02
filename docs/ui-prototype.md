@@ -139,7 +139,15 @@ Reusable application components are located in `components/shared/`.
 
 The shadcn/ui primitives remain in `components/ui/`.
 
-The application shell, sidebar, topbar, and navigation layout are managed by `layouts/AppShell.tsx`.
+The application layout is composed of `layouts/AppShell.tsx`, `layouts/components/AppSidebar.tsx`, and `layouts/components/AppTopbar.tsx`.
+
+Navigation groups and active-section mappings are defined in `app/navigation-config.ts`.
+
+AppShell manages shared layout state and forwards navigation callbacks to the existing preview navigation mechanism.
+
+The prototype remains operational during the transition to React Router and functional application services.
+
+The layout refactoring does not introduce production authentication, authorization, persistence, or backend integration.
 
 ### TypeScript Models
 
