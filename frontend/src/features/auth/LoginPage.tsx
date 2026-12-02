@@ -48,7 +48,7 @@ export function Login({ scenario }: LoginProps) {
               password,
             });
 
-            if (!result.ok) {
+            if (result.ok === false) {
               setError(result.message);
             }
           }}

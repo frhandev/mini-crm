@@ -23,7 +23,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   function login(credentials: LoginCredentials): LoginResult {
     const result = authenticate(credentials);
 
-    if (!result.ok) {
+    if (result.ok === false) {
       return result;
     }
 

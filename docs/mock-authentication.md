@@ -39,47 +39,6 @@ It does not satisfy the production security requirements independently.
 | `App.tsx`                            | Application provider composition                      |
 | `preview/Preview.tsx`                | Route composition and preview scenario management     |
 
-# Mini CRM — Mock Authentication
-
-## 1. Overview
-
-Task 11 introduces a centralized mock authentication architecture for the Mini CRM frontend.
-
-The implementation replaces the temporary signed-in and administrator state previously maintained by the Preview component.
-
-The authentication architecture supports fictional credential validation, centralized user identity, role-based interface behavior, temporary session restoration, logout, and client-side route restrictions.
-
-The implementation is intended exclusively for frontend development and testing.
-
-## 2. Related Requirements
-
-| Requirement | Description              |
-| ----------- | ------------------------ |
-| FR-01       | Authentication           |
-| FR-02       | Role-Based Authorization |
-| NFR-01      | Security                 |
-
-This implementation prepares the frontend for the authentication endpoints defined in the preliminary API contracts.
-
-It does not satisfy the production security requirements independently.
-
-## 3. Authentication Architecture
-
-| File                                 | Responsibility                                        |
-| ------------------------------------ | ----------------------------------------------------- |
-| `features/auth/auth.types.ts`        | Authentication contracts and result types             |
-| `features/auth/mock-accounts.ts`     | Fictional user records and demonstration credentials  |
-| `features/auth/mock-auth-service.ts` | Credential validation and temporary session storage   |
-| `features/auth/auth-context.ts`      | Authentication context definition                     |
-| `features/auth/AuthProvider.tsx`     | Centralized authentication state                      |
-| `features/auth/useAuth.ts`           | Authentication context access hook                    |
-| `features/auth/LoginPage.tsx`        | Login form and authentication feedback                |
-| `app/access-policy.ts`               | Administrator-only route classification               |
-| `app/RouteGuards.tsx`                | Session and administrator route guards                |
-| `app/route-paths.ts`                 | Route generation, matching, and return URL validation |
-| `App.tsx`                            | Application provider composition                      |
-| `preview/Preview.tsx`                | Route composition and preview scenario management     |
-
 Authentication state is maintained by AuthProvider rather than individual application screens.
 
 The existing Member type is reused to preserve compatibility with the application layout, profile page, customer details, and user management interfaces.
@@ -112,6 +71,8 @@ The mock service performs synchronous, local validation. No HTTP request or arti
 
 The existing loading and validation-error preview scenarios remain available for visual testing.
 
+The provider and login form use the explicit `result.ok === false` comparison for discriminated-union narrowing under the current TypeScript configuration.
+
 ## 6. Session Management
 
 The mock authentication state is maintained in memory and restored using browser sessionStorage.
@@ -139,6 +100,8 @@ The application then navigates to the login page.
 Protected routes require an authenticated user before rendering their content.
 
 Under normal browser storage conditions, refreshing the application after logout does not restore the previous session.
+
+If browser storage removal fails, in-memory logout still occurs, but an old stored identifier may remain. This mock-only limitation does not represent a production session termination mechanism.
 
 No server-side session revocation is performed.
 
@@ -217,3 +180,66 @@ Task 11 introduces functional mock authentication without a real backend connect
 Customer and quotation persistence, production credential validation, JWT authentication, secure session transport, server-side authorization, and database integration remain outside the current scope.
 
 Task 12 will introduce customer API contracts and mock customer services.
+
+## 14. Verification Results
+
+**Status:** Pending execution.
+
+**Reviewed baseline commit:** `5f6571d8b64e8f8a8635d135e3f72cef36d1357b`
+
+**Tested commit:** Pending
+
+**Execution date:** Pending
+
+**Browser and environment:** Pending
+
+**Review method:** Static source review of the baseline commit. The explicit TypeScript narrowing and documentation corrections require final local verification. No CI check runs were available at the reviewed baseline.
+
+### Automated Quality Checks
+
+Run the commands in `frontend/`. Record the actual result, relevant output, and tested commit before merging.
+
+| Check                     | Command                | Result  | Evidence |
+| ------------------------- | ---------------------- | ------- | -------- |
+| Formatting                | `npm run format`       | Pending | —        |
+| Formatting verification   | `npm run format:check` | Pending | —        |
+| ESLint                    | `npm run lint`         | Pending | —        |
+| TypeScript and Vite build | `npm run build`        | Pending | —        |
+
+### Authentication and Regression Tests
+
+Use fictional accounts only. Run the following checks in the browser and update each result to Pass or Fail based on the observed behavior. Record reproduction steps and console errors for failures.
+
+| ID      | Test                                                       | Expected Result                                                         | Actual Result |
+| ------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- | ------------- |
+| AUTH-01 | Admin login: selin@example.com / Demo123                   | Successful login; administrator navigation visible                      | Pending       |
+| AUTH-02 | Sales login: mert@example.com / Demo123                    | Successful login; administrator navigation hidden                       | Pending       |
+| AUTH-03 | Incorrect password                                         | Generic error; no session established                                   | Pending       |
+| AUTH-04 | Unknown account                                            | Same generic error; no session established                              | Pending       |
+| AUTH-05 | Disabled account: ayca@example.com / Demo123               | Same generic error; no session established                              | Pending       |
+| AUTH-06 | Admin accesses /users, /settings, /activity                | All three routes accessible                                             | Pending       |
+| AUTH-07 | Sales employee directly opens /users, /settings, /activity | Each redirects to /403                                                  | Pending       |
+| AUTH-08 | Refresh a protected page while signed in                   | Current user and route restored under normal storage conditions         | Pending       |
+| AUTH-09 | Store an invalid user ID and refresh                       | Session rejected; redirect to login                                     | Pending       |
+| AUTH-10 | Store the disabled account ID and refresh                  | Session rejected; redirect to login                                     | Pending       |
+| AUTH-11 | Logout and inspect sessionStorage                          | Mock session key removed; redirect to login                             | Pending       |
+| AUTH-12 | Browser Back and refresh after logout                      | Protected content not displayed                                         | Pending       |
+| AUTH-13 | Open /customers without a session, then sign in            | Return to /customers                                                    | Pending       |
+| AUTH-14 | Check /profile for each active account                     | Correct current user name, email, and role                              | Pending       |
+| AUTH-15 | View active customer details with each role                | Archive control visible only for Admin                                  | Pending       |
+| AUTH-16 | Navigate through the mobile drawer                         | Drawer and routes operate correctly                                     | Pending       |
+| AUTH-17 | Exercise login and workspace preview scenarios             | Scenario feedback works; direct role switching unavailable              | Pending       |
+| AUTH-18 | Inspect browser Console during tests                       | No new application errors                                               | Pending       |
+| AUTH-19 | Login using uppercase email                                | Email normalization permits login with correct password                 | Pending       |
+| AUTH-20 | Submit missing fields or malformed email                   | Native required-field or email validation prevents submission           | Pending       |
+| AUTH-21 | Inspect mock session storage                               | Only the fictional user identifier is stored under the mock session key | Pending       |
+| AUTH-22 | Preview the production build using `npm run preview`       | Login, refresh, logout, and role guards behave as expected              | Pending       |
+
+For AUTH-09 and AUTH-10, use the application origin's sessionStorage key `mini-crm:mock-session:v1`. The disabled account ID is `00000000-0000-4000-8000-000000003003`. Use an invalid identifier for AUTH-09. Reload after modifying storage and clean up the test value before continuing.
+
+### Final Verification Summary
+
+- Automated quality checks: pending.
+- Manual authentication and regression checks: pending.
+- Open runtime issues: not yet assessed.
+- Merge readiness: pending successful local checks and review of actual results.

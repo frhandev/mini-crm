@@ -39,7 +39,7 @@ The interactive UI prototype covers the following modules:
 - System and error states
 - Responsive application layout
 
-The application uses fictional fixture data, URL-based navigation through React Router, and temporary in-memory demonstration sessions.
+The application uses fictional fixture data, URL-based navigation through React Router, and centralized mock authentication with session restoration through sessionStorage.
 
 ## Frontend Architecture
 
@@ -47,33 +47,32 @@ The application is organized using a feature-based architecture to improve maint
 
 ### Project Structure
 
-| Directory                 | Responsibility                                                         |
-| ------------------------- | ---------------------------------------------------------------------- |
-| `src/components/ui/`      | shadcn/ui primitives                                                   |
-| `src/components/shared/`  | Reusable application components                                        |
-| `src/features/`           | Feature-specific pages and components                                  |
-| `src/types/`              | Shared TypeScript models                                               |
-| `src/lib/`                | General utilities, formatters, and status labels                       |
-| `src/preview/`            | Temporary navigation, fixtures, scenarios, and indicative calculations |
-| `src/styles/`             | Design tokens, layout styles, and component styles                     |
-| `src/app/`                | Application routing, route guards, and access policy                   |
-| `src/layouts/`            | Shared application layout                                              |
-| `src/layouts/components/` | Sidebar and topbar components                                          |
-| `src/preview/`            | Demonstration scenarios, fixtures, and route-to-page adapters          |
+| Directory                 | Responsibility                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| `src/components/ui/`      | shadcn/ui primitives                                                                   |
+| `src/components/shared/`  | Reusable application components                                                        |
+| `src/features/`           | Feature-specific pages and components                                                  |
+| `src/types/`              | Shared TypeScript models                                                               |
+| `src/lib/`                | General utilities, formatters, and status labels                                       |
+| `src/styles/`             | Design tokens, layout styles, and component styles                                     |
+| `src/app/`                | Application routing, route guards, and access policy                                   |
+| `src/layouts/`            | Shared application layout                                                              |
+| `src/layouts/components/` | Sidebar and topbar components                                                          |
+| `src/preview/`            | Demonstration scenarios, fixtures, indicative calculations, and route-to-page adapters |
 
 ### Feature Modules
 
-| Module        | Responsibility                                    |
-| ------------- | ------------------------------------------------- |
-| `auth/`       | Login interface and authentication preview        |
-| `dashboard/`  | Business metrics and quotation charts             |
-| `customers/`  | Customer listing, details, creation, and editing  |
-| `quotations/` | Quotation listing, details, creation, and editing |
-| `users/`      | User management                                   |
-| `settings/`   | Company settings                                  |
-| `activity/`   | Activity history                                  |
-| `profile/`    | User profile                                      |
-| `system/`     | Error and access-related screens                  |
+| Module        | Responsibility                                                                        |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `auth/`       | Mock authentication, session restoration, authentication context, and login interface |
+| `dashboard/`  | Business metrics and quotation charts                                                 |
+| `customers/`  | Customer listing, details, creation, and editing                                      |
+| `quotations/` | Quotation listing, details, creation, and editing                                     |
+| `users/`      | User management                                                                       |
+| `settings/`   | Company settings                                                                      |
+| `activity/`   | Activity history                                                                      |
+| `profile/`    | User profile                                                                          |
+| `system/`     | Error and access-related screens                                                      |
 
 ## Shared Components
 
@@ -110,11 +109,12 @@ The styling architecture preserves the original UI prototype's visual identity.
 ## Prototype Limitations
 
 - All displayed records are fictional.
-- Form submissions do not persist data.
-- Authentication and authorization are simulated for visual review.
+- Form submissions do not persist business data.
+- Authentication and authorization are simulated for frontend development and testing.
 - Quotation calculations are indicative only.
 - Navigation is URL-based, but authentication and application data remain demonstration-only.
-- Temporary sessions are not persisted.
+- Mock sessions are restored using sessionStorage when browser storage is available.
+- Application business data remains non-persistent.
 - Client-side guards do not enforce backend security.
 - No production API integration is implemented.
 - Final validation and business rules will be implemented in subsequent development tasks.
@@ -159,9 +159,9 @@ Open the local URL displayed by Vite.
 
 **Frontend–Backend Integration:** Preparation Only
 
-The frontend UI prototype is organized into a feature-based architecture in preparation for production routing, application logic, validation, and backend API integration.
+The frontend UI prototype is organized into a feature-based architecture with URL-based routing and mock authentication. Functional customer services, validation, and backend API integration remain in development.
 
-## Frontend Architecture
+## Application Architecture and Integration
 
 The Mini CRM frontend follows a modular, feature-oriented architecture built with React, TypeScript, and Vite.
 
@@ -171,14 +171,15 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - UI Component Organization: Completed
 - Frontend Engineering: In Progress
 - Backend Integration: Planned
+- Task 11 Mock Authentication: Implemented; final verification pending
 
 ### Application Foundation
 
-The application uses an explicit root component in `App.tsx`.
+The application uses an explicit root component in `App.tsx`, which initializes BrowserRouter and AuthProvider.
 
 Application-level navigation contracts are defined in `src/app/navigation.ts`, independently of preview-specific configuration.
 
-The temporary preview layer remains responsible for demonstration scenarios and page rendering until the application routing and functional features are implemented.
+The temporary preview layer remains responsible for demonstration scenarios, fixture-based page rendering, and route composition. Authentication state is managed by AuthProvider.
 
 ### Application Layout and Navigation
 
@@ -190,11 +191,11 @@ Navigation items and active-section mappings are centralized in `src/app/navigat
 
 The sidebar and topbar communicate navigation actions through typed callbacks.
 
-The current preview-based navigation remains operational until React Router is integrated.
+The application layout is integrated with React Router through typed navigation callbacks.
 
 Role-based menu visibility remains a presentation concern and does not constitute secure authorization.
 
-No additional dependencies or backend integration are introduced by this layout refactoring.
+The Task 09 layout refactoring introduced no additional dependencies or backend integration.
 
 ### Application Routing
 
@@ -208,7 +209,7 @@ Customer and quotation pages support dynamic record identifiers. The quotation c
 
 Unknown routes and record identifiers display the not-found interface.
 
-Session and administrator route guards provide demonstration-only navigation restrictions.
+Session and administrator route guards consume the authentication context and provide demonstration-only navigation restrictions. Administrator-only route classification is independent of navigation menus.
 
 ## Mock Authentication
 
@@ -216,11 +217,11 @@ The frontend uses centralized mock authentication through React Context.
 
 ### Development Accounts
 
-| Email             | Password | Role             |
-| ----------------- | -------- | ---------------- |
-| selin@example.com | Demo123  | Admin            |
-| mert@example.com  | Demo123  | Sales Employee   |
-| ayca@example.com  | Demo123  | Disabled account |
+| Email             | Password | Role           | Status   |
+| ----------------- | -------- | -------------- | -------- |
+| selin@example.com | Demo123  | Admin          | Active   |
+| mert@example.com  | Demo123  | Sales Employee | Active   |
+| ayca@example.com  | Demo123  | Sales Employee | Disabled |
 
 These accounts are fictional and intended only for local development.
 
