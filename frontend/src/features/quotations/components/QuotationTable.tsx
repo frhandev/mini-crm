@@ -1,8 +1,8 @@
+import type { Go } from '@/app/navigation';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Table } from '@/components/shared/Table';
 import { date, money } from '@/lib/formatters';
 import { total } from '@/preview/calculations';
-import type { Go } from '@/preview/types';
 import type { Customer } from '@/types/customer';
 import type { Quote } from '@/types/quotation';
 import { ArrowUpRight } from 'lucide-react';

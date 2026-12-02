@@ -3,7 +3,7 @@ import { Shell } from '@/layouts/AppShell';
 import { customers, quotes, members, activities } from './fixtures';
 import { SystemPage } from '@/features/system/SystemPage';
 import { Button } from '@/components/ui/button';
-import { type Page, type Go, type Scenario, pageNames } from './types';
+import { type Scenario } from './types';
 import { Modal } from '@/components/shared/Modal';
 import { Header } from '@/components/shared/Header';
 import { PreviewNotice } from './PreviewNotice';
@@ -19,25 +19,9 @@ import { CustomersPage } from '@/features/customers/CustomersPage';
 import { QuotationDetailsPage } from '@/features/quotations/QuotationDetailsPage';
 import { QuotationBuilderPage } from '@/features/quotations/QuotationBuilderPage';
 import { QuotationsPage } from '@/features/quotations/QuotationsPage';
-const labels: Record<Scenario, string> = {
-  normal: 'Standart',
-  empty: 'Boş',
-  error: 'Hata',
-  success: 'Başarı bildirimi',
-  loading: 'Yükleniyor',
-  invalid: 'Doğrulama hatası',
-  dirty: 'Kaydedilmemiş değişiklikler',
-};
-function options(page: Page): Scenario[] {
-  if (page === 'login') return ['normal', 'loading', 'error', 'invalid'];
-  if (['customers', 'quotes', 'dashboard'].includes(page))
-    return ['normal', 'empty', 'loading', 'error'];
-  if (page === 'editQuote' || page === 'newQuote')
-    return ['normal', 'dirty', 'loading', 'invalid', 'success'];
-  if (['quote', 'newCustomer', 'editCustomer'].includes(page))
-    return ['normal', 'invalid', 'loading', 'success'];
-  return ['normal'];
-}
+import { scenarioLabels, getAvailableScenarios } from './scenarios';
+import { pageNames, type Go, type Page } from '@/app/navigation';
+
 export default function Preview() {
   const [page, setPage] = useState<Page>('dashboard'),
     [id, setId] = useState<string>(),
@@ -87,9 +71,9 @@ export default function Preview() {
       <label className="field">
         Görünüm
         <select value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
-          {options(page).map((s) => (
+          {getAvailableScenarios(page).map((s) => (
             <option key={s} value={s}>
-              {labels[s]}
+              {scenarioLabels[s]}
             </option>
           ))}
         </select>

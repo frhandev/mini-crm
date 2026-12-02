@@ -273,3 +273,50 @@ The following are outside the scope of the current UI integration refactoring:
 **Production Authentication:** Not implemented
 
 **Production Routing:** Not implemented
+
+## UI Prototype Completion and Transition
+
+### Status
+
+The UI/UX prototyping phase has been completed.
+
+The project has entered the Frontend Engineering phase, where the existing interface will gradually become a functional application.
+
+### Transition Strategy
+
+The existing prototype remains temporarily available to preserve visual consistency and demonstration functionality.
+
+Task 08 establishes the application architecture foundation by:
+
+- Introducing an explicit application root component.
+- Separating application navigation contracts from preview-specific types.
+- Extracting preview scenario configuration into a dedicated module.
+- Improving architectural dependency boundaries.
+- Preserving all existing pages and visual behavior.
+
+### Preview Layer Responsibilities
+
+The preview layer temporarily retains responsibility for:
+
+- Demonstration page rendering.
+- Role switching.
+- UI scenario selection.
+- Static demonstration data.
+- Simulated user interactions.
+
+### Planned Replacement
+
+Preview-specific functionality will be progressively replaced through:
+
+1. Application layout integration.
+2. React Router integration.
+3. Mock authentication.
+4. Functional feature implementation.
+5. Mock API services.
+6. ASP.NET Core REST API integration.
+
+The prototype should not become a permanent application architecture.
+
+New functional features should progressively reduce their dependency on the preview layer.
+
+For more information, see the [Frontend Architecture](./frontend-architecture.md).

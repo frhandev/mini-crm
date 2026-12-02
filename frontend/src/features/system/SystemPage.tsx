@@ -1,6 +1,6 @@
 import { Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { pageNames, type Go, type Page } from '@/preview/types';
+import { pageNames, type Go, type Page } from '@/app/navigation';
 
 export function SystemPage({ page, go, retry }: { page: Page; go: Go; retry: () => void }) {
   return (

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Customer } from '@/types/customer';
-import type { Go, Scenario } from '@/preview/types';
+import type { Scenario } from '@/preview/types';
 import { Header } from '@/components/shared/Header';
 import { Panel } from '@/components/shared/Panel';
 import { Empty } from '@/components/shared/Empty';
@@ -12,6 +12,7 @@ import { Field } from '@/components/shared/Field';
 import { type Item, type Quote } from '@/types/quotation';
 import { total } from '@/preview/calculations';
 import { money } from '@/lib/formatters';
+import type { Go } from '@/app/navigation';
 
 export function QuotationBuilderPage({
   customers,

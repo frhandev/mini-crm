@@ -1,4 +1,3 @@
-import type { Go } from '@/preview/types';
 import type { Activity } from '@/types/activity';
 import type { Customer } from '@/types/customer';
 import type { Quote } from '@/types/quotation';
@@ -21,6 +20,7 @@ import { QuotationStatusChart } from './components/QuotationStatusChart';
 import { QuotationTrendChart } from './components/QuotationTrendChart';
 import { Panel } from '@/components/shared/Panel';
 import { QuotationTable } from '../quotations/components/QuotationTable';
+import type { Go } from '@/app/navigation';
 
 export function Dashboard({
   customers,

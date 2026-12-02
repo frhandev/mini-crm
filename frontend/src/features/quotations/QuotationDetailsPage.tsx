@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Customer } from '@/types/customer';
-import type { Go, Scenario } from '@/preview/types';
+import type { Scenario } from '@/preview/types';
 import { Header } from '@/components/shared/Header';
 import { Panel } from '@/components/shared/Panel';
 import { StatusBadge } from '@/components/shared/StatusBadge';
@@ -13,6 +13,7 @@ import { type Quote, type Status } from '@/types/quotation';
 import { date, money } from '@/lib/formatters';
 import { total } from '@/preview/calculations';
 import { statusLabels } from '@/lib/status-labels';
+import type { Go } from '@/app/navigation';
 
 export function QuotationDetailsPage({
   quote: q,
