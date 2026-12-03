@@ -173,7 +173,7 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Frontend Engineering: In Progress
 - Backend Integration: Planned
 - Task 11 Mock Authentication: Implemented; local verification passed as reported by the developer
-- Task 12 Customer Service: Implemented; full project verification pending; UI binding follows in Task 13
+- Task 12 Customer Service: Implemented; local verification passed as reported by the developer (24/24 service tests, 4/4 quality checks, 9/9 browser regression checks); UI binding follows in Task 13
 
 ### Application Foundation
 
@@ -283,3 +283,5 @@ node --test tests/customer-service.test.mjs
 ```
 
 For Node 22.12–22.17 use `node --experimental-strip-types --test tests/customer-service.test.mjs`.
+
+Task 12 local verification on Node.js 24.18.0 is documented in [Customer Service — Verification Results](../docs/customer-service.md#verification-results). The service tests and build checks have terminal evidence; the nine browser regression results are developer-reported.

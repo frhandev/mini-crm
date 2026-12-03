@@ -95,16 +95,122 @@ Manually verify that the existing dashboard, customer list, customer details, qu
 
 ### Verification Results
 
-| Check | Expected result | Result |
-| --- | --- | --- |
-| Isolated Node service tests | 24 passed, 0 failed | Passed in assistant preparation environment (Node 22.16.0 with type stripping); repeat locally |
-| Isolated TypeScript check | Delivered TS source type-checks against existing model shapes | Passed in preparation environment (TypeScript 5.8.3, strict; not full project build) |
-| `npm run format:check` | No formatting errors | Pending developer execution |
-| `npm run lint` | No lint errors | Pending developer execution |
-| `npm run build` | TypeScript and Vite build succeed | Pending developer execution |
-| Browser regression | Existing views and mock authentication unchanged | Pending developer execution |
+**Status:** Completed — all reported local checks passed.
 
-The 24 service tests cover list metadata, both roles, search, Turkish case normalization, archival filters, combined filtering, pagination, empty results, out-of-range pages, sorting and tie-breaking, invalid query parameters, detail lookup, malformed and missing IDs, creation, invalid data, updating, metadata protection, archived editing, idempotent archive, permission rejection, missing records, defensive copies, and instance isolation. The preparation environment did not run the complete application, CI, browser tests, or the developer's installed toolchain. Record actual local results, tested revision, environment, and any failures before merge.
+**Reviewed commit:** `b0daedf4aa98b9b1603c4e6112359491b82173ed`
+
+**Branch:** `feature/customer-service`
+
+**Report date:** 3 December 2026.
+
+**Tested revision:** Task 12 implementation as reported by the developer. The exact locally tested commit SHA was not included in the terminal output and has not been independently confirmed.
+
+**Environment:** Windows PowerShell, `D:\GitHub\mini-crm\frontend`; Node.js v24.18.0; Vite v8.3.8; development URL `http://localhost:5173/`. The browser version and exact execution timestamp were not supplied.
+
+**Evidence:** Developer-supplied terminal output for service tests, formatting, linting, compilation, build and development server startup; developer confirmation that all nine browser regression checks passed. The reviewer inspected the repository at the reviewed commit; independent browser execution and CI results were not available during this review.
+
+#### Preparation Environment Checks (Historical)
+
+| Check | Result |
+| --- | --- |
+| Isolated Node service tests | 24/24 passed in the assistant preparation environment (Node 22.16.0 with type stripping), as previously documented |
+| Isolated TypeScript check | Passed in the preparation environment (TypeScript 5.8.3, strict; not a full-project build), as previously documented |
+
+#### Local Automated Checks
+
+| Check | Command | Result | Evidence |
+| --- | --- | --- | --- |
+| Service unit tests | `node --test tests/customer-service.test.mjs` | Pass | 24 passed, 0 failed; 131.0577 ms total |
+| Formatting | `npm run format` | Pass | Prettier completed |
+| Formatting verification | `npm run format:check` | Pass | All matched files use Prettier code style |
+| ESLint | `npm run lint` | Pass | No errors reported in supplied output |
+| TypeScript and production build | `npm run build` | Pass | `tsc -b && vite build`; 2301 modules; built in 640 ms |
+| Development server startup | `npm run dev` | Pass | Vite ready in 424 ms |
+
+The formatting command reported rewriting some files. The subsequent formatting check passed. Repository comparison at the reviewed commit showed only the 11 intended Task 12 files changed relative to the baseline `454db2e2625d961555df1817655749d7af3c57f8`; the terminal output alone does not establish the exact tested tree.
+
+#### Node Test Runner Summary
+
+| Metric | Reported value |
+| --- | ---: |
+| Tests | 24 |
+| Passed | 24 |
+| Failed | 0 |
+| Cancelled | 0 |
+| Skipped | 0 |
+| Todo | 0 |
+| Total duration (ms) | 131.0577 |
+
+| ID | Unit test | Result |
+| --- | --- | --- |
+| CS-01 | default list returns all 12 records and correct metadata | Pass |
+| CS-02 | sales can list customers | Pass |
+| CS-03 | search matches company, name, and email | Pass |
+| CS-04 | Turkish case normalization matches IŞIK | Pass |
+| CS-05 | archive filters return 10 active and 2 archived records | Pass |
+| CS-06 | search and filter are combined before pagination | Pass |
+| CS-07 | pagination returns two distinct pages | Pass |
+| CS-08 | empty search and out-of-range page succeed with empty items | Pass |
+| CS-09 | oldest and newest ordering work | Pass |
+| CS-10 | equal creation timestamps use deterministic ID ordering | Pass |
+| CS-11 | invalid pagination parameters return 400 | Pass |
+| CS-12 | invalid search, archival filter, and sort order return 400 | Pass |
+| CS-13 | valid detail ID returns the requested record for either role | Pass |
+| CS-14 | malformed ID returns 400 and missing UUID returns 404 | Pass |
+| CS-15 | create generates ID and UTC timestamp, ignores protected fields, and adds a record | Pass |
+| CS-16 | invalid customer creation does not modify the store | Pass |
+| CS-17 | update preserves identifier, creation timestamp, and archive status | Pass |
+| CS-18 | invalid update leaves the original record unchanged | Pass |
+| CS-19 | archived record editing is provisional and does not restore the record | Pass |
+| CS-20 | admin archive preserves record identity and count; repeat is idempotent | Pass |
+| CS-21 | sales cannot archive a customer | Pass |
+| CS-22 | unauthenticated and disabled actors cannot perform any operation | Pass |
+| CS-23 | admin archiving a missing record returns 404 | Pass |
+| CS-24 | returned records are defensive copies and instances remain isolated | Pass |
+
+#### Browser Regression Checks
+
+All nine checks below were reported as passed by the developer. Individual browser logs, recordings and screenshots were not supplied; these results are developer-reported rather than independently executed by the reviewer.
+
+| ID | Check | Expected behavior | Result |
+| --- | --- | --- | --- |
+| REG-01 | Dashboard statistics | Existing dashboard statistics remain unchanged | Pass |
+| REG-02 | Customer list | All 12 original customers remain available | Pass |
+| REG-03 | Customer details | Requested customer details display correctly | Pass |
+| REG-04 | Quotation history | Original customer-to-quotation relationships remain intact | Pass |
+| REG-05 | New quotation customer selection | Active customers remain selectable | Pass |
+| REG-06 | Authentication and session restoration | Login, logout and session restoration continue to work | Pass |
+| REG-07 | Role-based access | Existing administrator and sales employee restrictions remain intact | Pass |
+| REG-08 | Preview scenarios | Loading, empty and error previews continue to work | Pass |
+| REG-09 | Browser Console | No new application console errors reported | Pass |
+
+#### Build and Development Server Evidence
+
+| Metric | Reported result |
+| --- | --- |
+| Node.js version | 24.18.0 |
+| Vite version | 8.3.8 |
+| Transformed modules | 2301 |
+| Vite build duration | 640 ms |
+| HTML output | 0.47 kB (gzip: 0.30 kB) |
+| CSS output | 43.64 kB (gzip: 9.62 kB) |
+| JavaScript output | 437.78 kB (gzip: 141.12 kB) |
+| Development server startup | Ready in 424 ms |
+| Local URL | `http://localhost:5173/` |
+
+These measurements describe the reported local build and startup. They do not establish production performance or the runtime cost of the customer service, which has not yet been bound to the UI.
+
+#### Final Verification Summary
+
+- Customer service unit tests: 24/24 passed; no failed, cancelled, skipped or todo tests (terminal evidence).
+- Standard quality checks: 4/4 passed (terminal evidence).
+- Development server startup: successful (terminal evidence).
+- Browser regression checks: 9/9 passed (developer-reported).
+- Open runtime issues: none reported.
+- Independent full-project or browser runtime verification during final review: not performed; no CI check runs were recorded at the reviewed commit.
+- Merge readiness: reported local verification requirements are satisfied; final repository review and merge are separate actions.
+
+This verification covers the standalone mock service and preservation of the existing fixture-backed UI. It does not establish production security, persistent storage, real HTTP behavior, or completed customer CRUD UI integration. The provisional policies remain subject to the open decisions documented above.
 
 ## 9. Next Development Stage
 

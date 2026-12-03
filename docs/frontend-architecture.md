@@ -511,4 +511,4 @@ The service checks the supplied mock actor, performs search, archival filtering,
 
 The service is not yet connected to the current UI. Before enabling mutations, integrate affected screens with the shared runtime service and eliminate stale snapshot reads. No production API or database connection is introduced.
 
-See [Customer Service Foundation](./customer-service.md) for contracts, provisional decisions, integration boundaries, and verification. Local full-project verification is pending.
+See [Customer Service Foundation](./customer-service.md) for contracts, provisional decisions, and integration boundaries. Task 12 local verification passed as reported by the developer: 24/24 service tests and 4/4 quality checks (terminal evidence), successful development server startup, and 9/9 browser regression checks (developer-reported). See [Verification Results](./customer-service.md#verification-results). Service-backed UI integration remains planned for subsequent tasks.
