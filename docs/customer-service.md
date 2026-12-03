@@ -1,0 +1,111 @@
+# Mini CRM — Customer Service Foundation
+
+## 1. Purpose and Status
+
+Task 12 introduces an asynchronous, in-memory customer service and typed contracts. It builds on the existing Customer and Member models, the Task 11 mock authentication architecture, and the preliminary API contracts in `docs/api-contracts.md` (Sections 2, 4, 7.1, and 7.2).
+
+Related requirements: FR-02, FR-03, FR-04, FR-05, BR-07, BR-08, NFR-02, NFR-03, NFR-06, and NFR-07. This task is a service foundation, not completion of the customer UI or backend requirements.
+
+## 2. Source Organization
+
+| File | Responsibility |
+| --- | --- |
+| `frontend/src/types/customer.ts` | Existing customer record model; unchanged |
+| `frontend/src/types/pagination.ts` | Generic paginated response |
+| `frontend/src/lib/api-error.ts` | Typed simulated API error |
+| `frontend/src/features/customers/customer-contracts.ts` | Request DTOs, query, response, and async service interface |
+| `frontend/src/features/customers/customer-seed.ts` | Single definition of the 12 original fictional customer records |
+| `frontend/src/features/customers/mock-customer-service.ts` | Isolated service factory and shared runtime service instance |
+| `frontend/src/preview/fixtures.ts` | Transitional customer snapshot plus unchanged quotation, activity, and user fixtures |
+| `frontend/tests/customer-service.test.mjs` | Independent executable service tests |
+
+## 3. Contracts
+
+The existing Customer model represents the returned record. CreateCustomerRequest and UpdateCustomerRequest contain only `name`, `companyName`, `email`, and `phone`. Both currently have the same field shape. The service selects those fields explicitly; caller-supplied `id`, `createdAt`, and `isArchived` cannot override system-managed metadata.
+
+The generic `PaginatedResponse<T>` contains `items`, `page`, `pageSize`, `totalCount`, and `totalPages`. `CustomerListResponse` uses Customer as T.
+
+All service operations return a Promise and use a Member or null as the mock actor. The UI will obtain the actor from useAuth. This argument is only for simulating permission checks; a future HTTP client must not send it as a trusted identity or role claim. The backend determines identity and authorization independently.
+
+| Service method | Future API | Success semantics |
+| --- | --- | --- |
+| `getCustomers(actor, query?)` | GET `/api/customers` | 200, paginated response |
+| `getCustomerById(actor, id)` | GET `/api/customers/{id}` | 200, customer record |
+| `createCustomer(actor, input)` | POST `/api/customers` | 201, created record |
+| `updateCustomer(actor, id, input)` | PUT `/api/customers/{id}` | 200, updated record |
+| `archiveCustomer(actor, id)` | PATCH `/api/customers/{id}/archive` | 204, no response body |
+
+No actual HTTP requests, headers, response status codes, Location headers, or network latency are produced by the mock. Success semantics above describe the preliminary future HTTP contract. Rejected Promises carry a local ApiError. Final Problem Details mapping remains open under OD-08.
+
+## 4. Query and Pagination Behavior
+
+The documented query names are `search`, `isArchived`, `page`, and `pageSize`. Search matches customer name, company name, or email with trimmed, Turkish case-insensitive substring matching. Search and archival filtering are applied before sorting and pagination. The default page is 1 and default page size is 20. An omitted archival filter returns all records in this mock. Sorting defaults to newest creation timestamp first and uses ID as the deterministic tie-breaker. `sortOrder` (`newest` or `oldest`) is a mock-only proposed extension to preserve the existing date-sort UI; it is not an approved HTTP query parameter.
+
+Non-positive, non-integer, unsafe, or oversized pagination values are rejected. A valid page outside the matching result set returns an empty items array with unchanged totalCount and totalPages. Zero matching records produce totalCount 0 and totalPages 0. The returned items are copies, not direct references to private data.
+
+## 5. Mutations and Mock Permissions
+
+Both active mock roles can list, retrieve, create, and update customers. Only an active administrator can archive a customer. Missing or inactive actors cause 401-style rejection; sales archive attempts cause 403-style rejection. Malformed UUIDs cause 400-style rejection; well-formed missing IDs cause 404-style rejection.
+
+Creation generates a UUID using crypto.randomUUID, a UTC ISO timestamp, and a false archival flag. Use localhost or HTTPS in the browser for crypto.randomUUID. Updating changes only editable fields. Archive sets isArchived to true without removing the record or changing its identifier. This preserves the identifier needed by existing quotation references. The service does not mutate quotation history or create an audit entry. There is no delete or restore method.
+
+## 6. Provisional Development Decisions
+
+The following are temporary frontend mock policies, not approved changes to the requirements or API contract:
+
+| Open decision | Temporary mock policy |
+| --- | --- |
+| OD-02 | All four editable fields must be non-empty strings; email receives a basic syntax check; phone is a non-empty string. No uniqueness rule or maximum field length is imposed. |
+| OD-03 | Both active roles can access all fictional customer records. Record ownership is unresolved. |
+| OD-04 | Omitted archival filter includes all records; editing an archived record is provisionally allowed without restoring it. |
+| OD-08 | Maximum page size 100; default newest-first ordering; Turkish substring search; mock-only sortOrder; ApiError with numeric status and message. |
+| OD-09 | Repeated archive calls are idempotent and complete without another state change. |
+
+Final field schemas and user-facing form validation belong to Task 15 and must reflect confirmed decisions. Backend authentication, authorization, concurrency, validation, and persistence remain authoritative future requirements.
+
+## 7. Data Lifecycle and Integration Boundaries
+
+Customer seed identifiers, names, emails, phone values, dates, ordering, and archival flags are retained from the original fixtures. The mock service factory creates an independent Map from copied seed records. The exported shared customerService is intended for functional UI integration, while automated tests create fresh instances. Data changes are held in memory and lost on page reload. No localStorage, sessionStorage, database, or HTTP persistence is added for business data.
+
+The current UI still uses its original fixture snapshot, so mutations through the standalone service are not yet reflected in existing pages. Do not connect a functional mutation while its destination still reads stale preview data. Task 13 begins service-backed list binding; Task 14 moves list query controls to the service; Tasks 15–18 connect creation, detail, editing, and archive workflows. Before enabling writes, connect all affected views to the shared runtime customer store or appropriate service-backed refresh mechanism, including dependent customer lookups used by quotation screens. Do not create a new service instance on each render. Subsequent quotation and dashboard integration must consume current service data rather than assume the seed is authoritative.
+
+Existing preview scenarios and the Task 11 authentication provider remain unchanged in this task. The API contracts and requirements files remain proposed baselines and are not rewritten as approved production policies.
+
+## 8. Testing
+
+From `frontend/`, run `node --version`. The standalone tests use Node's built-in test runner and erasable TypeScript syntax. Node 22.18+ or Node 24 LTS can run:
+
+```bash
+node --test tests/customer-service.test.mjs
+```
+
+For Node 22.12–22.17, use `node --experimental-strip-types --test tests/customer-service.test.mjs`. No additional dependency is required. The runtime imports inside the service use explicit `.ts` extensions for Node compatibility. Type-only aliases are erased. The existing application tsconfig already allows TypeScript import extensions. Node type stripping is not a substitute for TypeScript type-checking.
+
+Also run the project's standard checks:
+
+```bash
+npm run format
+npm run format:check
+npm run lint
+npm run build
+npm run dev
+```
+
+Manually verify that the existing dashboard, customer list, customer details, quotation details/customer relationships, new quotation customer selection, login/role restrictions, and preview scenarios still behave as before. The visible create/edit/archive forms remain previews in this task.
+
+### Verification Results
+
+| Check | Expected result | Result |
+| --- | --- | --- |
+| Isolated Node service tests | 24 passed, 0 failed | Passed in assistant preparation environment (Node 22.16.0 with type stripping); repeat locally |
+| Isolated TypeScript check | Delivered TS source type-checks against existing model shapes | Passed in preparation environment (TypeScript 5.8.3, strict; not full project build) |
+| `npm run format:check` | No formatting errors | Pending developer execution |
+| `npm run lint` | No lint errors | Pending developer execution |
+| `npm run build` | TypeScript and Vite build succeed | Pending developer execution |
+| Browser regression | Existing views and mock authentication unchanged | Pending developer execution |
+
+The 24 service tests cover list metadata, both roles, search, Turkish case normalization, archival filters, combined filtering, pagination, empty results, out-of-range pages, sorting and tie-breaking, invalid query parameters, detail lookup, malformed and missing IDs, creation, invalid data, updating, metadata protection, archived editing, idempotent archive, permission rejection, missing records, defensive copies, and instance isolation. The preparation environment did not run the complete application, CI, browser tests, or the developer's installed toolchain. Record actual local results, tested revision, environment, and any failures before merge.
+
+## 9. Next Development Stage
+
+Task 13 binds the existing CustomersPage table to the async customer service with loading, error, empty, and success behavior. Task 14 completes service-backed search, filters, ordering, and pagination. No new UI design is required.
