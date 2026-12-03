@@ -500,3 +500,15 @@ The existing client-side route guards provide demonstration restrictions only.
 Production authentication and server-side authorization remain future development requirements.
 
 For account information, session behavior, security limitations, and integration preparation, see [Mock Authentication](./mock-authentication.md).
+
+## 14. Customer Service Foundation — Task 12
+
+The frontend introduces a typed, asynchronous CustomerService contract and an independent mock service implementation. The existing Customer and Member models remain unchanged. Generic pagination and ApiError are reusable foundations for subsequent modules.
+
+The customer seed module is the single definition of the original fictional customer records. The preview fixtures retain a transitional snapshot while the shared runtime service owns its private in-memory store. Tests use independent service instances.
+
+The service checks the supplied mock actor, performs search, archival filtering, deterministic ordering and pagination, and implements create, update, and administrator-only archive operations. System-managed customer fields cannot be changed by request payloads. All permissions and data constraints remain subject to authoritative backend enforcement.
+
+The service is not yet connected to the current UI. Before enabling mutations, integrate affected screens with the shared runtime service and eliminate stale snapshot reads. No production API or database connection is introduced.
+
+See [Customer Service Foundation](./customer-service.md) for contracts, provisional decisions, and integration boundaries. Task 12 local verification passed as reported by the developer: 24/24 service tests and 4/4 quality checks (terminal evidence), successful development server startup, and 9/9 browser regression checks (developer-reported). See [Verification Results](./customer-service.md#verification-results). Service-backed UI integration remains planned for subsequent tasks.

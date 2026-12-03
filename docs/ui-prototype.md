@@ -391,3 +391,13 @@ All customer, quotation, administration, and profile data remain fictional and n
 Production authentication, secure session management, server-side permission enforcement, and REST API integration remain unimplemented.
 
 See [Mock Authentication](./mock-authentication.md) for authentication behavior and security boundaries.
+
+## Customer Service Foundation — Task 12
+
+The original fictional customer seed records now reside in `features/customers/customer-seed.ts`. Preview fixtures derive their customer snapshot from this source, preserving identifiers and existing quotation references.
+
+A standalone asynchronous customer service provides typed list, detail, creation, update, and archive operations using independent in-memory storage and simulated permission checks. The service has not yet been connected to the existing preview views; current form submissions and dialogs retain non-persistent preview behavior. Task 13 begins functional list integration.
+
+The UI does not yet reflect service mutations, and business data is not persisted across refreshes. Production authentication, authorization, and REST API integration remain pending. See [Customer Service Foundation](./customer-service.md).
+
+Task 12 local verification passed as reported by the developer: 24/24 service tests, 4/4 standard quality checks, successful development server startup, and 9/9 browser regression checks. The browser results are developer-reported. Existing preview behavior is preserved; functional customer UI binding is not yet implemented. See [Verification Results](./customer-service.md#verification-results).
