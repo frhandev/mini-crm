@@ -176,6 +176,7 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 11 Mock Authentication: Implemented; local verification passed as reported by the developer
 - Task 12 Customer Service: Implemented; local verification passed as reported by the developer (24/24 service tests, 4/4 quality checks, 9/9 browser regression checks)
 - Task 13 Customer List: Implemented; local verification passed as reported by the developer (32/32 automated tests, 4/4 quality checks, 13/13 browser regression checks)
+- Task 14 Customer List Query: Implemented; local verification passed as reported by the developer (44/44 automated tests, 4/4 quality checks, 9/9 manual regression checks)
 
 ### Application Foundation
 
@@ -299,3 +300,16 @@ node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs
 ```
 
 Task 13 local verification passed as reported by the developer: 32/32 automated tests (24 service and 8 loader tests), 4/4 standard quality checks, successful development server startup, and 13/13 browser regression checks. Automated results have terminal evidence; browser results are developer-reported. See [Customer List Integration](../docs/customer-list.md) for verification and scope.
+
+
+## Customer List Query Refinement — Task 14
+
+The existing service-backed customer list uses typed query controls, a 300 ms search debounce, reset and out-of-range page recovery. The service still owns filtering, ordering and pagination. No dependencies were added. See [Customer List Query Refinement](../docs/customer-list.md#8-query-controls-refinement--task-14).
+
+Run all customer tests from `frontend/` using Node 24 LTS:
+
+```bash
+node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs tests/customer-list-query.test.mjs
+```
+
+Task 14 local verification passed as reported by the developer: 44/44 automated tests (24 service, 8 loader and 12 query), 4/4 standard quality checks, successful development server startup, and 9/9 manual regression checks. Automated checks have terminal evidence; manual results are developer-reported. See [Task 14 verification](../docs/customer-list.md#local-verification-results--task-14). Existing Task 13 verification remains unchanged.

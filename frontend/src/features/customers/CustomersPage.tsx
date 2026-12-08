@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import { Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -11,10 +11,17 @@ import { Empty } from '@/components/shared/Empty';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 
 import { date } from '@/lib/formatters';
-
 import type { Go } from '@/app/navigation';
 
-import type { CustomerSortOrder } from './customer-contracts';
+import {
+  customerListReducer,
+  initialCustomerListControls,
+  isSearchPending,
+  toCustomerListQuery,
+  scheduleSearchCommit,
+  getPageRecovery,
+} from './customer-list-query';
+
 import { useCustomers } from './useCustomers';
 
 type CustomersPageProps = {
@@ -22,28 +29,26 @@ type CustomersPageProps = {
   empty?: boolean;
 };
 
-const PAGE_SIZE = 6;
-
 export function CustomersPage({ go, empty = false }: CustomersPageProps) {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('');
+  const [controls, dispatch] = useReducer(customerListReducer, initialCustomerListControls);
 
-  const [order, setOrder] = useState<CustomerSortOrder>('newest');
+  const pendingSearch = controls.searchInput.trim();
+  const searchPending = isSearchPending(controls);
 
-  const [page, setPage] = useState(1);
+  useEffect(() => {
+    if (!searchPending) return;
 
-  const { state, retry } = useCustomers(
-    {
-      search,
+    return scheduleSearchCommit(pendingSearch, (value) => {
+      dispatch({
+        type: 'searchCommitted',
+        value,
+      });
+    });
+  }, [pendingSearch, searchPending]);
 
-      isArchived: filter === '' ? undefined : filter === 'true',
+  const { state, retry } = useCustomers(toCustomerListQuery(controls), empty, !searchPending);
 
-      sortOrder: order,
-      page,
-      pageSize: PAGE_SIZE,
-    },
-    empty,
-  );
+  const recoveryPage = state.status === 'success' ? getPageRecovery(state.data) : null;
 
   return (
     <>
@@ -57,40 +62,59 @@ export function CustomersPage({ go, empty = false }: CustomersPageProps) {
       <Panel title="Müşteri listesi">
         <div className="toolbar">
           <SearchBox
-            value={search}
-            change={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
+            value={controls.searchInput}
+            change={(value) =>
+              dispatch({
+                type: 'searchChanged',
+                value,
+              })
+            }
             hint="Ad, şirket veya e-posta ara"
           />
 
           <select
             aria-label="Durum"
-            value={filter}
+            value={controls.filter}
             onChange={(event) => {
-              setFilter(event.target.value);
-              setPage(1);
+              const value = event.target.value;
+
+              if (value === 'all' || value === 'active' || value === 'archived') {
+                dispatch({
+                  type: 'filterChanged',
+                  value,
+                });
+              }
             }}
           >
-            <option value="">Tüm durumlar</option>
-            <option value="false">Aktif</option>
-            <option value="true">Arşivlendi</option>
+            <option value="all">Tüm durumlar</option>
+
+            <option value="active">Aktif</option>
+
+            <option value="archived">Arşivlendi</option>
           </select>
 
           <select
             aria-label="Tarihe göre sırala"
-            value={order}
+            value={controls.sortOrder}
             onChange={(event) => {
-              setOrder(event.target.value === 'oldest' ? 'oldest' : 'newest');
+              const value = event.target.value;
 
-              setPage(1);
+              if (value === 'newest' || value === 'oldest') {
+                dispatch({
+                  type: 'sortChanged',
+                  value,
+                });
+              }
             }}
           >
             <option value="newest">En yeni önce</option>
 
             <option value="oldest">En eski önce</option>
           </select>
+
+          <Button variant="outline" onClick={() => dispatch({ type: 'reset' })}>
+            Temizle
+          </Button>
         </div>
 
         {state.status === 'loading' && (
@@ -109,20 +133,30 @@ export function CustomersPage({ go, empty = false }: CustomersPageProps) {
 
         {state.status === 'success' && (
           <>
-            {state.data.items.length === 0 ? (
-              state.data.totalCount > 0 ? (
-                <>
-                  <Empty text="Bu sayfada kayıt bulunamadı." />
+            {recoveryPage !== null ? (
+              <>
+                <Empty text="Bu sayfada kayıt bulunamadı." />
 
-                  <Button variant="outline" onClick={() => setPage(1)}>
-                    İlk sayfaya dön
-                  </Button>
-                </>
-              ) : (
-                <Empty
-                  text={search || filter ? 'Aramanızla eşleşen kayıt bulunamadı.' : undefined}
-                />
-              )
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    dispatch({
+                      type: 'pageChanged',
+                      value: recoveryPage,
+                    })
+                  }
+                >
+                  Geçerli sayfaya dön ({recoveryPage})
+                </Button>
+              </>
+            ) : state.data.items.length === 0 ? (
+              <Empty
+                text={
+                  controls.search || controls.filter !== 'all'
+                    ? 'Aramanızla eşleşen kayıt bulunamadı.'
+                    : undefined
+                }
+              />
             ) : (
               <Table
                 heads={['Şirket / Yetkili', 'E-posta', 'Telefon', 'Durum', 'Oluşturulma', 'İşlem']}
@@ -138,6 +172,7 @@ export function CustomersPage({ go, empty = false }: CustomersPageProps) {
                     </td>
 
                     <td>{customer.email}</td>
+
                     <td>{customer.phone}</td>
 
                     <td>
@@ -156,12 +191,17 @@ export function CustomersPage({ go, empty = false }: CustomersPageProps) {
               </Table>
             )}
 
-            {(state.data.items.length > 0 || state.data.totalCount === 0) && (
+            {recoveryPage === null && (
               <Pages
                 count={state.data.totalCount}
-                page={state.data.totalCount === 0 ? 1 : state.data.page}
+                page={state.data.page}
                 size={state.data.pageSize}
-                change={setPage}
+                change={(value) =>
+                  dispatch({
+                    type: 'pageChanged',
+                    value,
+                  })
+                }
               />
             )}
           </>

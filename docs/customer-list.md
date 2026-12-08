@@ -169,3 +169,152 @@ The verification is limited to mock list integration. Customer writes, other fix
 ## 7. Next stage
 
 Task 14 improves the service-backed query controls with debouncing, query-state management, page-boundary recovery and focused tests. Do not duplicate the list filtering logic. Tasks 15–18 enable mutations and related data reads only after addressing the transitional fixture boundaries.
+
+
+## 8. Query controls refinement — Task 14
+
+### Scope
+
+Task 14 builds on the approved Task 13 implementation at commit `16d54bd5806d409e1604fd092ebedea14141d727`. Task 13 was merged into main at commit `ccbd745f4e063c3e72239a74877bb534b622de3f`, the baseline of the reviewed Task 14 branch. No service, API contract, preview router, authentication, shared UI component or dependency changes are required. The service remains authoritative for filtering, sorting, pagination and result metadata; the list continues to request six records per page. Task 13 verification above remains historical and unchanged.
+
+### Implementation
+
+| File | Responsibility |
+| --- | --- |
+| `frontend/src/features/customers/customer-list-query.ts` | Typed query controls and reducer, query conversion, search debounce timer, page recovery |
+| `frontend/src/features/customers/useCustomers.ts` | Existing async request lifecycle with optional enabled flag |
+| `frontend/src/features/customers/CustomersPage.tsx` | Existing table and controls, reducer dispatch, debounce cleanup, reset button and recovery action |
+| `frontend/tests/customer-list-query.test.mjs` | Twelve focused query-control, debounce and service-integration tests |
+
+The reducer separates the raw search input from the committed trimmed search. A meaningful search change waits 300 ms after the last meaningful input change; cleanup cancels the previous timer. Stale commit actions whose trimmed value no longer matches the draft are ignored. Whitespace-only changes that preserve the trimmed query do not trigger a search. When committed search changes, the requested page resets to one. Reverting to the current committed value before the timer expires does not change the page.
+
+The page passes `enabled = !searchPending` to the existing hook. While a search is pending, no new service request starts, previous effects are cleaned up, and stale results are not rendered. A committed search, current filter, sort order and page are sent together after the timer. Filter and sort changes reset the page to one; with no pending search, they take effect immediately. During pending search, the latest filter and sort are applied with the committed search. The forced empty preview takes precedence and never calls the service.
+
+The archive filter is typed as `all | active | archived`, mapped to `undefined | false | true` respectively. The sort order remains `newest | oldest`. `Temizle` restores the default empty search, all statuses, newest-first order and page one, cancelling any obsolete pending search. The reducer rejects invalid page numbers (non-positive, non-integer or unsafe).
+
+A response with a page beyond the available range shows an explicit recovery button to the last valid page (or page one if zero pages exist). The page is not automatically changed by an effect. A valid empty page remains a successful zero-record response; the normal shared pagination is retained. Recovery uses the existing response metadata, not a second local calculation of matching records. The mock-only sort query, default API page size and provisional decisions from Task 12 are unchanged.
+
+### Verification instructions
+
+From `frontend/`:
+
+```bash
+node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs tests/customer-list-query.test.mjs
+npm run format
+npm run format:check
+npm run lint
+npm run build
+npm run dev
+```
+
+The target is 44 tests (24 service, 8 loader, 12 query). Node 24 LTS is the intended local runtime. Node 22.12–22.17 requires `--experimental-strip-types` for the test command. The debounce tests use the built-in Node test runner's mock timers; an experimental API warning may appear on Node 22.16 and is not a test failure.
+
+### Preparation verification
+
+| Check | Result |
+| --- | --- |
+| New query tests | 12/12 passed, Node 22.16.0 with type stripping |
+| Combined isolated tests | 44/44 passed, 0 failed, 0 cancelled, 0 skipped, 0 todo; 318.155615 ms |
+| Isolated strict TypeScript check | Passed with TypeScript 5.8.3 for the query helper, loader, service and model dependencies (not the React files or full project) |
+| Existing regression test sources | Task 12 and 13 delivery archives used; their blobs differ from the later committed formatted test blobs. Run the full suite on the merged local repository. |
+| Full-project formatting, ESLint, build and browser checks | Pending at preparation time; subsequent local results are recorded below. |
+
+The customer contract, service and seed recovered from the delivery archive matched the reviewed Git blob hashes. The model types used for the isolated compilation also matched the reviewed blobs. No independent full React application run, CI run, or browser verification was performed.
+
+### Local verification results — Task 14
+
+**Status:** Completed — all reported local checks passed.
+
+**Report date:** 8 December 2026.
+
+**Reviewed implementation:** `b365139f111ffe102cc53b74c2ecd568bd16ef7c` on `feature/customer-list-query`, based on merged Task 13 main commit `ccbd745f4e063c3e72239a74877bb534b622de3f`.
+
+**Tested revision:** Task 14 implementation as reported by the developer. The exact local tested SHA was not printed and has not been independently confirmed.
+
+**Environment:** Windows PowerShell, `D:\GitHub\mini-crm\frontend`, Vite 8.3.8. Node.js v24.18.0 was reported in Task 12; the Node version was not reprinted in the Task 14 output. Browser version and exact execution time were not supplied.
+
+**Evidence:** Developer-supplied terminal output for all 44 automated tests and the quality checks, plus confirmation that all nine manual regression checks passed. Static repository review confirmed the four intended source/test files changed relative to main, with zero CI check runs at the reviewed commit. The reviewer did not independently run the full application or browser tests.
+
+| Check | Command | Result | Evidence |
+| --- | --- | --- | --- |
+| Combined customer tests | `node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs tests/customer-list-query.test.mjs` | Pass | 44/44 passed; 162.8321 ms |
+| Prettier formatting | `npm run format` | Pass | Prettier completed |
+| Prettier verification | `npm run format:check` | Pass | All matched files use Prettier code style |
+| ESLint | `npm run lint` | Pass | No errors reported in supplied output |
+| TypeScript and Vite build | `npm run build` | Pass | 2306 modules transformed; 629 ms |
+| Development server startup | `npm run dev` | Pass | Ready in 486 ms |
+
+The format command reported rewriting some previously existing files as well. Only the four intended Task 14 source/test files are present in the reviewed implementation diff; exact local working-tree equivalence cannot be established from the terminal output. Review local diffs before staging unrelated changes.
+
+#### Automated test results
+
+| Suite | Passed | Failed |
+| --- | ---: | ---: |
+| Customer service (Task 12) | 24 | 0 |
+| Customer list loader (Task 13) | 8 | 0 |
+| Customer query (Task 14) | 12 | 0 |
+| Total | 44 | 0 |
+
+Node reported zero cancelled, skipped and todo tests, and zero suites (top-level tests). Total duration: 162.8321 ms. All 32 previously existing tests also passed.
+
+| ID | Query test | Result | Duration (ms) |
+| --- | --- | --- | ---: |
+| QT-01 | initial controls map to the existing service query | Pass | 1.6561 |
+| QT-02 | typing changes only draft search until the query is committed | Pass | 0.2468 |
+| QT-03 | stale search commit cannot overwrite a newer draft | Pass | 0.1301 |
+| QT-04 | whitespace-only edits do not create a new committed search | Pass | 0.1282 |
+| QT-05 | typed archive filters map to API booleans and reset the page | Pass | 0.6947 |
+| QT-06 | sort change resets the page and preserves the selected filter | Pass | 0.1303 |
+| QT-07 | page changes reject invalid numbers and preserve the query | Pass | 0.1431 |
+| QT-08 | reset restores defaults and ignores an obsolete search commit | Pass | 0.128 |
+| QT-09 | debounce waits 300 ms and cancellation suppresses the previous timer | Pass | 0.7465 |
+| QT-10 | cleanup prevents a pending debounce from committing after unmount or reset | Pass | 0.2309 |
+| QT-11 | page recovery returns the last valid page, including an empty result | Pass | 0.1502 |
+| QT-12 | service-backed filter on page two returns the archived records on page one | Pass | 0.4777 |
+
+#### Build and development server evidence
+
+| Metric | Reported result |
+| --- | --- |
+| Vite | 8.3.8 |
+| Transformed modules | 2306 |
+| Production build duration | 629 ms |
+| HTML | 0.47 kB (gzip: 0.30 kB) |
+| CSS | 43.64 kB (gzip: 9.62 kB) |
+| JavaScript | 442.81 kB (gzip: 143.01 kB) |
+| Development server startup | 486 ms |
+| Development URL | `http://localhost:5173/` |
+
+These local build and startup measurements are not production performance measurements.
+
+#### Manual regression checks
+
+All nine checks were reported as passed by the developer. Individual browser logs or recordings were not supplied. The timer and page recovery unit tests do not constitute automated React DOM integration tests.
+
+| ID | Manual check | Expected result | Result |
+| --- | --- | --- | --- |
+| CQ-01 | Search rapidly for Atlas | Only latest committed search is displayed; no stale results during typing | Pass |
+| CQ-02 | Change search on page two | Search commits after 300 ms and returns to page one | Pass |
+| CQ-03 | Filter on page two | Active 10, archived 2, all 12; page resets | Pass |
+| CQ-04 | Sort oldest/newest with filter | Correct order, filter retained, page one | Pass |
+| CQ-05 | Change filter during pending search | Final request uses the latest filter and committed search | Pass |
+| CQ-06 | Click Temizle during pending search | All defaults restored; old timer does not overwrite | Pass |
+| CQ-07 | No-match search and pagination | Empty success, no error, disabled pagination on empty first page | Pass |
+| CQ-08 | Both roles and existing routes | Customer list, details, edit, new customer links still work | Pass |
+| CQ-09 | Preview and responsive checks | Loading, empty and error previews work; no new console errors or unintended mobile overflow | Pass |
+
+#### Final verification summary
+
+- Automated tests: 44/44 passed (terminal evidence).
+- Standard quality checks: 4/4 passed (terminal evidence).
+- Development server startup: successful (terminal evidence).
+- Manual regression: 9/9 passed (developer-reported).
+- Open runtime issues: none reported.
+- Independent full-project/browser execution and CI results: unavailable during review; exact local tested SHA unconfirmed.
+- Merge readiness: local verification requirements reported satisfied; documentation commit and final review remain separate.
+
+The out-of-range response recovery is covered by the helper's unit test. The current fixed seed dataset and disabled pagination controls make this path difficult to trigger in normal UI use; do not mutate production code just to demonstrate it. A targeted integration test can be added when mutations and changing datasets are enabled.
+
+### Next stage
+
+Task 15 introduces functional customer creation and Zod validation. Before enabling mutations, address the transitional fixture reads in dependent screens so new or changed records are consistently visible. Task 14 does not enable writes or establish real backend authorization, persistence or HTTP behavior.
