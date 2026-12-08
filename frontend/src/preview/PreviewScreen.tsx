@@ -13,6 +13,8 @@ import { CustomersPage } from '@/features/customers/CustomersPage';
 import { CustomerDetail } from '@/features/customers/CustomerDetailsPage';
 import { CustomerForm } from '@/features/customers/CustomerFormPage';
 import { useCustomerDirectory } from '@/features/customers/useCustomerDirectory';
+import { useCustomerDetails } from '@/features/customers/useCustomerDetails';
+
 import { QuotationsPage } from '@/features/quotations/QuotationsPage';
 import { QuotationDetailsPage } from '@/features/quotations/QuotationDetailsPage';
 import { QuotationBuilderPage } from '@/features/quotations/QuotationBuilderPage';
@@ -39,26 +41,21 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
 
   const [searchParams] = useSearchParams();
 
-  const needsDirectory = [
-    'dashboard',
-    'customer',
-    'editCustomer',
-    'quotes',
-    'quote',
-    'newQuote',
-    'editQuote',
-  ].includes(page);
+  const normalRead = scenario !== 'loading' && scenario !== 'error';
 
-  const { state, retry } = useCustomerDirectory(
-    member,
-    needsDirectory && scenario !== 'loading' && scenario !== 'error',
-  );
+  const needsDirectory = ['dashboard', 'quotes', 'quote', 'newQuote', 'editQuote'].includes(page);
+
+  const needsDetails = page === 'customer' || page === 'editCustomer';
+
+  const { state, retry } = useCustomerDirectory(member, needsDirectory && normalRead);
+
+  const details = useCustomerDetails(member, id, needsDetails && normalRead);
 
   const quote = quotes.find((record) => record.id === id);
 
   const selectedCustomerId = searchParams.get('customerId') || undefined;
 
-  if (scenario === 'loading' || state.status === 'loading') {
+  if (scenario === 'loading' || state.status === 'loading' || details.state.status === 'loading') {
     return (
       <>
         <Header title={pageNames[page]} description="Kayıtlar yükleniyor…" />
@@ -76,9 +73,11 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
     return <SystemPage page="error" go={go} retry={retry} />;
   }
 
-  const customers = state.customers;
+  if (details.state.status === 'error') {
+    return <SystemPage page="error" go={go} retry={details.retry} />;
+  }
 
-  const customer = customers.find((record) => record.id === id);
+  const customers = state.customers;
 
   switch (page) {
     case 'dashboard':
@@ -96,21 +95,22 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
       return <CustomersPage go={go} empty={scenario === 'empty'} />;
 
     case 'customer':
-      if (!customer) {
+    case 'editCustomer': {
+      if (details.state.status !== 'success') {
         return <Navigate to={routePaths.missing} replace />;
       }
 
-      return <CustomerDetail customer={customer} admin={member.admin} go={go} quotes={quotes} />;
+      const customer = details.state.customer;
+
+      return page === 'customer' ? (
+        <CustomerDetail customer={customer} admin={member.admin} go={go} quotes={quotes} />
+      ) : (
+        <CustomerForm customer={customer} go={go} scenario={scenario} />
+      );
+    }
 
     case 'newCustomer':
       return <CustomerForm go={go} scenario={scenario} />;
-
-    case 'editCustomer':
-      if (!customer) {
-        return <Navigate to={routePaths.missing} replace />;
-      }
-
-      return <CustomerForm customer={customer} go={go} scenario={scenario} />;
 
     case 'quotes':
       return (
