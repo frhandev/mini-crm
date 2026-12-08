@@ -1,21 +1,18 @@
 import { Navigate, useParams, useSearchParams } from 'react-router';
 
 import { pageNames, type Go, type Page } from '@/app/navigation';
-
 import { getPagePath, routePaths } from '@/app/route-paths';
 
 import type { Member } from '@/types/user';
 
 import { Header } from '@/components/shared/Header';
-
 import { SystemPage } from '@/features/system/SystemPage';
-
 import { Dashboard } from '@/features/dashboard/DashboardPage';
 
 import { CustomersPage } from '@/features/customers/CustomersPage';
 import { CustomerDetail } from '@/features/customers/CustomerDetailsPage';
 import { CustomerForm } from '@/features/customers/CustomerFormPage';
-
+import { useCustomerDirectory } from '@/features/customers/useCustomerDirectory';
 import { QuotationsPage } from '@/features/quotations/QuotationsPage';
 import { QuotationDetailsPage } from '@/features/quotations/QuotationDetailsPage';
 import { QuotationBuilderPage } from '@/features/quotations/QuotationBuilderPage';
@@ -25,7 +22,7 @@ import { Profile } from '@/features/profile/ProfilePage';
 import { Settings } from '@/features/settings/SettingsPage';
 import { History } from '@/features/activity/ActivityPage';
 
-import { customers, quotes, members, activities } from './fixtures';
+import { quotes, members, activities } from './fixtures';
 
 import type { Scenario } from './types';
 
@@ -42,13 +39,26 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
 
   const [searchParams] = useSearchParams();
 
-  const customer = customers.find((record) => record.id === id);
+  const needsDirectory = [
+    'dashboard',
+    'customer',
+    'editCustomer',
+    'quotes',
+    'quote',
+    'newQuote',
+    'editQuote',
+  ].includes(page);
+
+  const { state, retry } = useCustomerDirectory(
+    member,
+    needsDirectory && scenario !== 'loading' && scenario !== 'error',
+  );
 
   const quote = quotes.find((record) => record.id === id);
 
   const selectedCustomerId = searchParams.get('customerId') || undefined;
 
-  if (scenario === 'loading') {
+  if (scenario === 'loading' || state.status === 'loading') {
     return (
       <>
         <Header title={pageNames[page]} description="Kayıtlar yükleniyor…" />
@@ -61,6 +71,14 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
   if (scenario === 'error') {
     return <SystemPage page="error" go={go} retry={onRetry} />;
   }
+
+  if (state.status === 'error') {
+    return <SystemPage page="error" go={go} retry={retry} />;
+  }
+
+  const customers = state.customers;
+
+  const customer = customers.find((record) => record.id === id);
 
   switch (page) {
     case 'dashboard':
