@@ -12,7 +12,7 @@ import {
 
 import { customerService } from './mock-customer-service';
 
-export function useCustomers(query: CustomerListQuery, forceEmpty = false) {
+export function useCustomers(query: CustomerListQuery, forceEmpty = false, enabled = true) {
   const { user } = useAuth();
 
   const [attempt, setAttempt] = useState(0);
@@ -32,9 +32,10 @@ export function useCustomers(query: CustomerListQuery, forceEmpty = false) {
       },
 
       forceEmpty,
+      enabled,
       attempt,
     }),
-    [user, search, isArchived, page, pageSize, sortOrder, forceEmpty, attempt],
+    [user, search, isArchived, page, pageSize, sortOrder, forceEmpty, enabled, attempt],
   );
 
   const [completed, setCompleted] = useState<{
@@ -43,7 +44,7 @@ export function useCustomers(query: CustomerListQuery, forceEmpty = false) {
   } | null>(null);
 
   useEffect(() => {
-    if (request.forceEmpty) {
+    if (request.forceEmpty || !request.enabled) {
       return;
     }
 
@@ -59,7 +60,6 @@ export function useCustomers(query: CustomerListQuery, forceEmpty = false) {
   if (forceEmpty) {
     state = {
       status: 'success',
-
       data: {
         items: [],
         page: 1,
@@ -68,7 +68,7 @@ export function useCustomers(query: CustomerListQuery, forceEmpty = false) {
         totalPages: 0,
       },
     };
-  } else if (completed?.request === request) {
+  } else if (enabled && completed?.request === request) {
     state = completed.result;
   }
 
