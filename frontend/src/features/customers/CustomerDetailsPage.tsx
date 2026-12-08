@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Building2, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -14,18 +14,25 @@ import { type Quote } from '@/types/quotation';
 import { date } from '@/lib/formatters';
 
 import { Modal } from '@/components/shared/Modal';
-import { PreviewNotice } from '@/preview/PreviewNotice';
-
 import { Tabs } from 'radix-ui';
 
 import { QuotationTable } from '../quotations/components/QuotationTable';
 
 import type { Go } from '@/app/navigation';
+import { useAuth } from '@/features/auth/useAuth';
 
 import { getCustomerQuotationHistory } from './customer-details';
 
+import {
+  archiveCustomerRecord,
+  canArchiveCustomer,
+  getCustomerArchiveError,
+} from './customer-archive';
+
+import { customerService } from './mock-customer-service';
+
 export function CustomerDetail({
-  customer: c,
+  customer,
   quotes,
   go,
   admin,
@@ -35,10 +42,63 @@ export function CustomerDetail({
   go: Go;
   admin: boolean;
 }) {
-  const [archive, setArchive] = useState(false),
-    [done, setDone] = useState(false);
+  const { user } = useAuth();
+
+  const saving = useRef(false);
+
+  const [archive, setArchive] = useState(false);
+
+  const [pending, setPending] = useState(false);
+
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+
+  const [archivedCustomer, setArchivedCustomer] = useState<Customer | null>(null);
+
+  const c = archivedCustomer ?? customer;
+
+  const canArchive = admin && canArchiveCustomer(user, c);
 
   const history = getCustomerQuotationHistory(quotes, c.id);
+
+  function openArchive() {
+    if (!canArchive || saving.current) return;
+
+    setArchiveError(null);
+    setArchive(true);
+  }
+
+  function closeArchive() {
+    if (saving.current) return;
+
+    setArchiveError(null);
+    setArchive(false);
+  }
+
+  async function confirmArchive() {
+    if (!canArchive || saving.current) return;
+
+    saving.current = true;
+
+    setPending(true);
+    setArchiveError(null);
+
+    try {
+      const updated = await archiveCustomerRecord(customerService, user, c);
+
+      setArchivedCustomer(updated);
+
+      setArchive(false);
+
+      // Keep the lock after success
+      // until this route unmounts.
+    } catch (error) {
+      saving.current = false;
+
+      setArchiveError(getCustomerArchiveError(error));
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
     <>
@@ -54,6 +114,12 @@ export function CustomerDetail({
           </Button>
         )}
       </Header>
+
+      {archivedCustomer && (
+        <p role="status" className="notice">
+          Müşteri arşivlendi. Kayıt ve teklif geçmişi korundu.
+        </p>
+      )}
 
       <Tabs.Root defaultValue="details" className="stack">
         <Tabs.List aria-label="Müşteri kaydı" className="record-tabs">
@@ -86,9 +152,9 @@ export function CustomerDetail({
               </div>
             </dl>
 
-            {admin && !c.isArchived && (
+            {canArchive && (
               <div className="panel-foot">
-                <Button variant="outline" onClick={() => setArchive(true)}>
+                <Button variant="outline" onClick={openArchive}>
                   Müşteriyi arşivle
                 </Button>
               </div>
@@ -104,30 +170,35 @@ export function CustomerDetail({
       </Tabs.Root>
 
       {archive && (
-        <Modal title="Müşteri arşivlensin mi?" close={() => setArchive(false)}>
+        <Modal title="Müşteri arşivlensin mi?" close={closeArchive}>
           <p>
             {c.companyName} arşive taşınır. Kayıt ve teklif geçmişi korunur. Arşivlenen müşteri için
             yeni teklif oluşturulamaz.
           </p>
 
+          {archiveError && (
+            <p role="alert" className="invalid">
+              {archiveError}
+            </p>
+          )}
+
           <div className="actions">
-            <Button variant="outline" onClick={() => setArchive(false)}>
+            <Button type="button" variant="outline" disabled={pending} onClick={closeArchive}>
               Vazgeç
             </Button>
 
             <Button
+              type="button"
+              disabled={pending || !canArchive}
               onClick={() => {
-                setArchive(false);
-                setDone(true);
+                void confirmArchive();
               }}
             >
-              Arşivlemeyi önizle
+              {pending ? 'Arşivleniyor…' : 'Arşivle'}
             </Button>
           </div>
         </Modal>
       )}
-
-      {done && <PreviewNotice />}
     </>
   );
 }
