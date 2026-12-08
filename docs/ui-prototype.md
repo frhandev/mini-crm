@@ -396,8 +396,16 @@ See [Mock Authentication](./mock-authentication.md) for authentication behavior 
 
 The original fictional customer seed records now reside in `features/customers/customer-seed.ts`. Preview fixtures derive their customer snapshot from this source, preserving identifiers and existing quotation references.
 
-A standalone asynchronous customer service provides typed list, detail, creation, update, and archive operations using independent in-memory storage and simulated permission checks. The service has not yet been connected to the existing preview views; current form submissions and dialogs retain non-persistent preview behavior. Task 13 begins functional list integration.
+A standalone asynchronous customer service provides typed list, detail, creation, update, and archive operations using independent in-memory storage and simulated permission checks. At the Task 12 stage the service was not connected to preview views. Task 13 connects the customer list; form submissions and dialogs retain non-persistent preview behavior.
 
 The UI does not yet reflect service mutations, and business data is not persisted across refreshes. Production authentication, authorization, and REST API integration remain pending. See [Customer Service Foundation](./customer-service.md).
 
-Task 12 local verification passed as reported by the developer: 24/24 service tests, 4/4 standard quality checks, successful development server startup, and 9/9 browser regression checks. The browser results are developer-reported. Existing preview behavior is preserved; functional customer UI binding is not yet implemented. See [Verification Results](./customer-service.md#verification-results).
+Task 12 local verification passed as reported by the developer: 24/24 service tests, 4/4 standard quality checks, successful development server startup, and 9/9 browser regression checks. The browser results are developer-reported. Existing preview behavior was preserved at the Task 12 stage; Task 13 adds functional list binding. See [Verification Results](./customer-service.md#verification-results).
+
+## Customer List Integration — Task 13
+
+The customer list now obtains records and pagination metadata from the shared mock customer service. The existing table, search, archival status, date ordering, pagination and navigation controls are retained. Search, filtering and sorting execute in the service.
+
+Normal list loading and service failures use the new request lifecycle. The existing forced loading and error previews continue to be rendered by PreviewScreen. The forced empty preview does not query or mutate the store. Returning to the normal scenario restores the service-backed list.
+
+Customer details, edit and create forms, dashboard and quotation-dependent customer views still use fixture snapshots or preview-only interactions. Writes are not enabled. Task 13 local verification passed as reported by the developer: 32/32 automated tests (24 service and 8 loader tests), 4/4 standard quality checks, successful development server startup, and 13/13 browser regression checks. Automated results have terminal evidence; browser results are developer-reported. See [Task 13 verification](./customer-list.md#local-verification-results).

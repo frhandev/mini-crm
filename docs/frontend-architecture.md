@@ -509,6 +509,16 @@ The customer seed module is the single definition of the original fictional cust
 
 The service checks the supplied mock actor, performs search, archival filtering, deterministic ordering and pagination, and implements create, update, and administrator-only archive operations. System-managed customer fields cannot be changed by request payloads. All permissions and data constraints remain subject to authoritative backend enforcement.
 
-The service is not yet connected to the current UI. Before enabling mutations, integrate affected screens with the shared runtime service and eliminate stale snapshot reads. No production API or database connection is introduced.
+At the Task 12 stage the service was not yet connected to the UI. Task 13 connects the customer list to the service. Before enabling mutations, integrate affected screens with the shared runtime service and eliminate stale snapshot reads. No production API or database connection is introduced.
 
-See [Customer Service Foundation](./customer-service.md) for contracts, provisional decisions, and integration boundaries. Task 12 local verification passed as reported by the developer: 24/24 service tests and 4/4 quality checks (terminal evidence), successful development server startup, and 9/9 browser regression checks (developer-reported). See [Verification Results](./customer-service.md#verification-results). Service-backed UI integration remains planned for subsequent tasks.
+See [Customer Service Foundation](./customer-service.md) for contracts, provisional decisions, and integration boundaries. Task 12 local verification passed as reported by the developer: 24/24 service tests and 4/4 quality checks (terminal evidence), successful development server startup, and 9/9 browser regression checks (developer-reported). See [Verification Results](./customer-service.md#verification-results). Task 13 introduces service-backed list integration as described in Section 15.
+
+## 15. Customer List Integration — Task 13
+
+CustomersPage calls useCustomers with the current list query and obtains the current actor through the existing authentication context. The hook owns request identity, derived loading state and retry. The framework-independent customer-list-loader starts a service request, maps errors to user-safe messages, and ignores outcomes after cleanup. It does not abort network requests.
+
+The list consumes service response items and pagination metadata directly. Existing controls remain usable, with a six-record page size and a reset to page one when search, filter or ordering changes. The service remains the only list filtering and ordering implementation. Existing preview loading and error scenarios continue through PreviewScreen; the empty preview bypasses the list request without changing stored records.
+
+Only the customer list is connected to the shared runtime store. Other customer-dependent views still read fixture snapshots. No write operation is enabled through the UI in this task. Before enabling writes, migrate all affected readers or provide a shared refresh mechanism.
+
+See [Customer List Integration](./customer-list.md) for implementation boundaries and verification. Task 13 local verification passed as reported by the developer: 32/32 automated tests (24 service and 8 loader tests), 4/4 standard quality checks, successful development server startup, and 13/13 browser regression checks. Automated results have terminal evidence; browser results are developer-reported. See [Task 13 verification](./customer-list.md#local-verification-results). Task 14 refines the existing query flow rather than reimplementing list operations.
