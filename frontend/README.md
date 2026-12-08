@@ -109,7 +109,7 @@ The styling architecture preserves the original UI prototype's visual identity.
 ## Prototype Limitations
 
 - All displayed records are fictional.
-- Form submissions do not persist business data.
+- Normal customer creation updates the in-memory mock store (Task 15); other business form submissions remain previews. No business data survives a full page reload.
 - Authentication and authorization are simulated for frontend development and testing.
 - Quotation calculations are indicative only.
 - Navigation is URL-based, but authentication and application data remain demonstration-only.
@@ -152,6 +152,7 @@ Open the local URL displayed by Vite.
 - [Mock Authentication](../docs/mock-authentication.md)
 - [Customer Service Foundation](../docs/customer-service.md)
 - [Customer List Integration](../docs/customer-list.md)
+- [Customer Creation & Validation](../docs/customer-creation.md)
 
 ## Project Status
 
@@ -177,6 +178,7 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 12 Customer Service: Implemented; local verification passed as reported by the developer (24/24 service tests, 4/4 quality checks, 9/9 browser regression checks)
 - Task 13 Customer List: Implemented; local verification passed as reported by the developer (32/32 automated tests, 4/4 quality checks, 13/13 browser regression checks)
 - Task 14 Customer List Query: Implemented; local verification passed as reported by the developer (44/44 automated tests, 4/4 quality checks, 9/9 manual regression checks)
+- Task 15 Customer Creation: Local verification passed; final repository review pending (54/54 automated tests before fix, 4/4 quality checks after fix, 10/10 developer-reported manual checks)
 
 ### Application Foundation
 
@@ -277,7 +279,7 @@ For detailed information about the frontend architecture, directory responsibili
 
 ## Customer Service Foundation — Task 12
 
-The existing Customer model is reused with typed request DTOs and generic pagination. The mock service implements list, details, create, update, and archive operations with simulated API errors and role checks. Customer seed records preserve their original identifiers. The customer list now reads the shared service (Task 13); other views remain fixture-backed until subsequent integration tasks. See [Customer Service Foundation](../docs/customer-service.md) for the contracts, provisional policies, and verification instructions.
+The existing Customer model is reused with typed request DTOs and generic pagination. The mock service implements list, details, create, update, and archive operations with simulated API errors and role checks. Customer seed records preserve their original identifiers. The customer list reads the shared service (Task 13); Task 15 enables creation and connects dependent customer readers to the shared directory. See [Customer Service Foundation](../docs/customer-service.md) for the contracts, provisional policies, and verification instructions.
 
 Run the service tests with Node 22.18+ or Node 24 LTS from `frontend/`:
 
@@ -301,6 +303,7 @@ node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs
 
 Task 13 local verification passed as reported by the developer: 32/32 automated tests (24 service and 8 loader tests), 4/4 standard quality checks, successful development server startup, and 13/13 browser regression checks. Automated results have terminal evidence; browser results are developer-reported. See [Customer List Integration](../docs/customer-list.md) for verification and scope.
 
+
 ## Customer List Query Refinement — Task 14
 
 The existing service-backed customer list uses typed query controls, a 300 ms search debounce, reset and out-of-range page recovery. The service still owns filtering, ordering and pagination. No dependencies were added. See [Customer List Query Refinement](../docs/customer-list.md#8-query-controls-refinement--task-14).
@@ -312,3 +315,19 @@ node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs 
 ```
 
 Task 14 local verification passed as reported by the developer: 44/44 automated tests (24 service, 8 loader and 12 query), 4/4 standard quality checks, successful development server startup, and 9/9 manual regression checks. Automated checks have terminal evidence; manual results are developer-reported. See [Task 14 verification](../docs/customer-list.md#local-verification-results--task-14). Existing Task 13 verification remains unchanged.
+
+## Customer Creation & Validation — Task 15
+
+Install the new form dependencies from `frontend/`:
+
+```bash
+npm install react-hook-form@7 zod@4 @hookform/resolvers@5
+```
+
+Commit the resulting package.json and package-lock.json. Normal customer creation uses schema validation and the existing shared service. Customer details, dashboard and quotation-dependent views read the current service directory; edit and archive remain previews. Records are in memory until full reload. Run the combined suite:
+
+```bash
+node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs tests/customer-list-query.test.mjs tests/customer-directory.test.mjs tests/customer-schema.test.mjs
+```
+
+Task 15 local verification: 54/54 automated tests passed before the submit-handler fix (terminal evidence), all 4/4 standard quality checks passed after the fix (terminal evidence), development server startup succeeded, and 10/10 manual regression checks passed as reported by the developer. The fixed commit has not yet been verified on GitHub. The non-blocking Vite chunk-size warning remains. See [Task 15 verification](../docs/customer-creation.md#local-verification-results).

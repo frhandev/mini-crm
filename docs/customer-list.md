@@ -318,3 +318,9 @@ The out-of-range response recovery is covered by the helper's unit test. The cur
 ### Next stage
 
 Task 15 introduces functional customer creation and Zod validation. Before enabling mutations, address the transitional fixture reads in dependent screens so new or changed records are consistently visible. Task 14 does not enable writes or establish real backend authorization, persistence or HTTP behavior.
+
+## 9. Customer creation integration — Task 15
+
+The Task 14 list and query behavior is retained without modification. Normal creation writes to the shared customer service; returning to the list remounts the existing service-backed reader. Customer-dependent routes use a fresh directory read, so newly created records are available in details, dashboard and quotation selection. See [Customer Creation & Validation](./customer-creation.md). Task 14 verification above remains historical and unchanged.
+
+Task 15 local verification: 54/54 automated tests passed before the submit-handler fix (terminal evidence), all 4/4 standard quality checks passed after the fix (terminal evidence), development server startup succeeded, and 10/10 manual regression checks passed as reported by the developer. The fixed commit has not yet been verified on GitHub. The non-blocking Vite chunk-size warning remains. See [Task 15 verification](./customer-creation.md#local-verification-results).
