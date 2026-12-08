@@ -109,7 +109,7 @@ The styling architecture preserves the original UI prototype's visual identity.
 ## Prototype Limitations
 
 - All displayed records are fictional.
-- Normal customer creation and editing update the in-memory mock store (Tasks 15 and 17); archive and other business form submissions remain previews. No business data survives a full page reload.
+- Normal customer creation, editing and administrator archival update the in-memory mock store (Tasks 15, 17 and 18); quotation and other business form submissions remain previews. No business data survives a full page reload.
 - Authentication and authorization are simulated for frontend development and testing.
 - Quotation calculations are indicative only.
 - Navigation is URL-based, but authentication and application data remain demonstration-only.
@@ -155,6 +155,7 @@ Open the local URL displayed by Vite.
 - [Customer Creation & Validation](../docs/customer-creation.md)
 - [Customer Details & Quotation History](../docs/customer-details.md)
 - [Edit Customer & Form State Management](../docs/customer-editing.md)
+- [Customer Archive Workflow](../docs/customer-archive.md)
 
 ## Project Status
 
@@ -182,7 +183,8 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 14 Customer List Query: Implemented; local verification passed as reported by the developer (44/44 automated tests, 4/4 quality checks, 9/9 manual regression checks)
 - Task 15 Customer Creation: Approved and merged (54/54 automated tests before fix, 4/4 quality checks after fix, 10/10 developer-reported manual checks)
 - Task 16 Customer Details: Approved; 64/64 automated tests and 4/4 quality checks passed; 8/8 developer-reported manual regression checks passed
-- Task 17 Customer Editing: Implemented; local verification passed (73/73 automated tests, 4/4 quality checks, 10/10 developer-reported manual checks)
+- Task 17 Customer Editing: Approved and merged (73/73 automated tests, 4/4 quality checks, 10/10 developer-reported manual checks)
+- Task 18 Customer Archive: Implemented; local verification passed (82/82 automated tests, 4/4 quality checks, 9/9 developer-reported manual checks)
 
 ### Application Foundation
 
@@ -358,3 +360,15 @@ node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs 
 ```
 
 Task 17 local verification: 73/73 automated tests passed (terminal evidence), 4/4 standard quality checks passed, and development server startup succeeded. All 10/10 manual regression checks passed as confirmed by the developer on 8 December 2026. The existing non-blocking Vite chunk-size warning remains. No independent browser execution is claimed. See [Task 17 verification](../docs/customer-editing.md#local-verification-results--task-17).
+
+## Customer Archive Workflow — Task 18
+
+The existing customer detail dialog invokes `archiveCustomer` for active administrators. The operation preserves the customer record, fields, identifier and quotation history. The successful service response updates the route-local view; later routes reload the shared store. New quotation selection excludes archived customers. Existing draft editing/sending policy remains provisional (OD-04). No new dependency or production API integration is introduced. See [Customer Archive Workflow](../docs/customer-archive.md).
+
+Run the complete customer suite from `frontend/` (82 tests expected):
+
+```bash
+node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs tests/customer-list-query.test.mjs tests/customer-directory.test.mjs tests/customer-schema.test.mjs tests/customer-details.test.mjs tests/customer-form.test.mjs tests/customer-archive.test.mjs
+```
+
+Task 18 local verification: 82/82 automated tests passed (terminal evidence), 4/4 standard quality checks passed, and development server startup succeeded. All 9/9 manual regression checks passed as confirmed by the developer. No independent browser execution is claimed. The existing non-blocking Vite chunk-size warning remains. See [Task 18 verification](../docs/customer-archive.md#local-verification-results--task-18).
