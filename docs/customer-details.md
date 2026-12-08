@@ -150,3 +150,7 @@ Prettier reported rewriting some existing files locally. The committed compariso
 ## 5. Next stage
 
 Task 17 activates the edit form using the existing schema, direct customer read and `updateCustomer` service method. Task 18 activates administrator archive with history preservation. Task 19 tests the complete module. Real backend authentication, authorization, durable persistence and quotation integration remain future work.
+
+## 6. Subsequent integration — Task 17
+
+Task 16 was approved at `99d059c35ec403d8e7903b9f4411d2d249a48155` and merged into main at `ec7a7186eb05f2da4f0c2aa4691893999966764d`. Task 17 consumes the existing direct customer read without changing the loader or route adapter; the edit route now mounts the unified functional form with the returned values. Returning after a successful update reloads the same ID from the shared store. Quotation relationships and archived state are preserved. Archive remains preview-only. See [Edit Customer & Form State Management](./customer-editing.md). Task 17 local verification: 73/73 automated tests passed (terminal evidence), 4/4 standard quality checks passed, and development server startup succeeded. All 10/10 manual regression checks passed as confirmed by the developer on 8 December 2026. The existing non-blocking Vite chunk-size warning remains. No independent browser execution is claimed. See [Task 17 verification](./customer-editing.md#local-verification-results--task-17).
