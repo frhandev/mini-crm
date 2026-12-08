@@ -151,6 +151,7 @@ Open the local URL displayed by Vite.
 - [UI Prototype](../docs/ui-prototype.md)
 - [Mock Authentication](../docs/mock-authentication.md)
 - [Customer Service Foundation](../docs/customer-service.md)
+- [Customer List Integration](../docs/customer-list.md)
 
 ## Project Status
 
@@ -173,7 +174,8 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Frontend Engineering: In Progress
 - Backend Integration: Planned
 - Task 11 Mock Authentication: Implemented; local verification passed as reported by the developer
-- Task 12 Customer Service: Implemented; local verification passed as reported by the developer (24/24 service tests, 4/4 quality checks, 9/9 browser regression checks); UI binding follows in Task 13
+- Task 12 Customer Service: Implemented; local verification passed as reported by the developer (24/24 service tests, 4/4 quality checks, 9/9 browser regression checks)
+- Task 13 Customer List: Implemented; local verification passed as reported by the developer (32/32 automated tests, 4/4 quality checks, 13/13 browser regression checks)
 
 ### Application Foundation
 
@@ -274,7 +276,7 @@ For detailed information about the frontend architecture, directory responsibili
 
 ## Customer Service Foundation — Task 12
 
-The existing Customer model is reused with typed request DTOs and generic pagination. The mock service implements list, details, create, update, and archive operations with simulated API errors and role checks. Customer seed records preserve their original identifiers. The current UI remains fixture-backed until subsequent integration tasks. See [Customer Service Foundation](../docs/customer-service.md) for the contracts, provisional policies, and verification instructions.
+The existing Customer model is reused with typed request DTOs and generic pagination. The mock service implements list, details, create, update, and archive operations with simulated API errors and role checks. Customer seed records preserve their original identifiers. The customer list now reads the shared service (Task 13); other views remain fixture-backed until subsequent integration tasks. See [Customer Service Foundation](../docs/customer-service.md) for the contracts, provisional policies, and verification instructions.
 
 Run the service tests with Node 22.18+ or Node 24 LTS from `frontend/`:
 
@@ -285,3 +287,15 @@ node --test tests/customer-service.test.mjs
 For Node 22.12–22.17 use `node --experimental-strip-types --test tests/customer-service.test.mjs`.
 
 Task 12 local verification on Node.js 24.18.0 is documented in [Customer Service — Verification Results](../docs/customer-service.md#verification-results). The service tests and build checks have terminal evidence; the nine browser regression results are developer-reported.
+
+## Customer List Integration — Task 13
+
+The existing CustomersPage table reads a paginated result through useCustomers and the shared customer service. The list loader maps errors and ignores obsolete responses. No new dependencies or production API calls are introduced. The six-row table, search, archive filter, ordering and navigation remain available. Only the list reads the runtime service; customer mutations remain preview-only.
+
+Run the existing and new service/loader tests from `frontend/` with Node.js 24 LTS:
+
+```bash
+node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs
+```
+
+Task 13 local verification passed as reported by the developer: 32/32 automated tests (24 service and 8 loader tests), 4/4 standard quality checks, successful development server startup, and 13/13 browser regression checks. Automated results have terminal evidence; browser results are developer-reported. See [Customer List Integration](../docs/customer-list.md) for verification and scope.
