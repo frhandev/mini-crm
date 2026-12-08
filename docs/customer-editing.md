@@ -151,3 +151,7 @@ Development URL: `http://localhost:5173/`. The earlier development startup in th
 ## 5. Next stage
 
 Task 18 connects the administrator-only archive action, retaining customer identity and quotation history and refreshing affected readers. Task 19 completes the customer module regression and refinement. The existing minified bundle-size warning remains deferred to the performance stage.
+
+## 6. Subsequent integration — Task 18
+
+Task 18 activates administrator-only customer archival on the existing detail page. The existing Modal, archiveCustomer operation, and shared store are reused. The detail component displays a route-local archived snapshot only after service success; subsequent navigation rereads the authoritative mock service. Record identity, contact fields, creation time, quotation relationships and total customer count remain unchanged. The existing archive filter and new-quotation selection guard consume updated data. No restoration, deletion, audit write, real HTTP or persistent storage is introduced. See [Customer Archive Workflow](./customer-archive.md). Task 18 local verification: 82/82 automated tests passed (terminal evidence), 4/4 standard quality checks passed, and development server startup succeeded. All 9/9 manual regression checks passed as confirmed by the developer. No independent browser execution is claimed. The existing non-blocking Vite chunk-size warning remains. See [Task 18 verification](./customer-archive.md#local-verification-results--task-18).
