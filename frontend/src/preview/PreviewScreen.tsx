@@ -75,7 +75,7 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
       );
 
     case 'customers':
-      return <CustomersPage customers={scenario === 'empty' ? [] : customers} go={go} />;
+      return <CustomersPage go={go} empty={scenario === 'empty'} />;
 
     case 'customer':
       if (!customer) {
