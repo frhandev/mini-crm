@@ -146,3 +146,9 @@ Development URL: `http://localhost:5173/`. The existing chunk-size warning remai
 ## 5. Next stage
 
 Task 19 performs module-wide customer regression and refinement. Future quotation and ASP.NET Core stages enforce actual server-side business rules, authorization, concurrency and persistence.
+
+## 6. Module closure — Task 19
+
+Task 19 adds two cross-feature integration tests and the dependency-free `npm test` command. Customer creation, list/query, detail, editing and administrator archive use one shared in-memory service. No application component, service, API contract, CSS or dependency is changed. Task 19 local verification: 84/84 automated tests passed via `npm test` (terminal evidence), 4/4 standard quality checks passed, and development server startup succeeded. All 4/4 final manual acceptance checks passed as confirmed by the developer on 9 December 2026. No independent browser execution or CI result is claimed. The existing non-blocking Vite chunk-size warning remains. Final documentation repository review is pending. See [Customer Module Testing & Refinement](./customer-module.md).
+
+See [Task 19 local verification](./customer-module.md#local-verification-results--task-19).

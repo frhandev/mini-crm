@@ -39,7 +39,7 @@ The interactive UI prototype covers the following modules:
 - System and error states
 - Responsive application layout
 
-The application uses fictional fixture data, URL-based navigation through React Router, and centralized mock authentication with session restoration through sessionStorage.
+The application uses URL-based navigation through React Router, centralized mock authentication with session restoration through sessionStorage, and a shared in-memory customer service initialized with fictional seed data. Customer listing, search, details, creation, editing and administrator archival are functional against that service. Quotation and activity data remain fixtures; no production API or durable storage is implemented.
 
 ## Frontend Architecture
 
@@ -124,6 +124,7 @@ The styling architecture preserves the original UI prototype's visual identity.
 | Command                | Description                          |
 | ---------------------- | ------------------------------------ |
 | `npm ci`               | Install project dependencies         |
+| `npm test`             | Run all Node test files              |
 | `npm run dev`          | Start the development server         |
 | `npm run build`        | Type-check and build the application |
 | `npm run preview`      | Preview the production build         |
@@ -156,6 +157,7 @@ Open the local URL displayed by Vite.
 - [Customer Details & Quotation History](../docs/customer-details.md)
 - [Edit Customer & Form State Management](../docs/customer-editing.md)
 - [Customer Archive Workflow](../docs/customer-archive.md)
+- [Customer Module Testing & Refinement](../docs/customer-module.md)
 
 ## Project Status
 
@@ -165,7 +167,7 @@ Open the local URL displayed by Vite.
 
 **Frontend–Backend Integration:** Preparation Only
 
-The frontend UI prototype is organized into a feature-based architecture with URL-based routing and mock authentication. The asynchronous mock customer service is implemented; functional UI binding, final validation, and backend API integration remain in development.
+The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are implemented against the shared asynchronous mock customer service; Task 19 local module acceptance passed; final documentation repository review is pending. Quotation workflows and real backend integration remain in development.
 
 ## Application Architecture and Integration
 
@@ -335,7 +337,7 @@ Commit the resulting package.json and package-lock.json. Normal customer creatio
 node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs tests/customer-list-query.test.mjs tests/customer-directory.test.mjs tests/customer-schema.test.mjs
 ```
 
-Task 15 local verification: 54/54 automated tests passed before the submit-handler fix (terminal evidence), all 4/4 standard quality checks passed after the fix (terminal evidence), development server startup succeeded, and 10/10 manual regression checks passed as reported by the developer. The fixed commit has not yet been verified on GitHub. The non-blocking Vite chunk-size warning remains. See [Task 15 verification](../docs/customer-creation.md#local-verification-results).
+Task 15 local verification: 54/54 automated tests passed before the submit-handler fix (terminal evidence), all 4/4 standard quality checks passed after the fix (terminal evidence), development server startup succeeded, and 10/10 manual regression checks passed as reported by the developer. The Task 15 fix was subsequently approved and merged; see the Task 16 integration note in the customer creation document. The non-blocking Vite chunk-size warning remains. See [Task 15 verification](../docs/customer-creation.md#local-verification-results).
 
 ## Customer Details & Quotation History — Task 16
 
@@ -372,3 +374,17 @@ node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs 
 ```
 
 Task 18 local verification: 82/82 automated tests passed (terminal evidence), 4/4 standard quality checks passed, and development server startup succeeded. All 9/9 manual regression checks passed as confirmed by the developer. No independent browser execution is claimed. The existing non-blocking Vite chunk-size warning remains. See [Task 18 verification](../docs/customer-archive.md#local-verification-results--task-18).
+
+## Customer Module Testing & Refinement — Task 19
+
+Task 19 adds two cross-feature integration tests and the dependency-free `npm test` command. Customer creation, list/query, detail, editing and administrator archive use one shared in-memory service. No application component, service, API contract, CSS or dependency is changed. Task 19 local verification: 84/84 automated tests passed via `npm test` (terminal evidence), 4/4 standard quality checks passed, and development server startup succeeded. All 4/4 final manual acceptance checks passed as confirmed by the developer on 9 December 2026. No independent browser execution or CI result is claimed. The existing non-blocking Vite chunk-size warning remains. Final documentation repository review is pending. See [Customer Module Testing & Refinement](../docs/customer-module.md).
+
+Run the full frontend suite from `frontend/` with Node 24 LTS:
+
+```bash
+npm test
+```
+
+Local result: 84/84 tests passed, including all 82 existing tests and two lifecycle integration tests. Older task sections are historical verification records, not the current feature status.
+
+See [Task 19 local verification](../docs/customer-module.md#local-verification-results--task-19).
