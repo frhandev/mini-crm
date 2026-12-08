@@ -104,7 +104,13 @@ function CreateCustomerForm({ go, scenario }: Omit<CustomerFormProps, 'customer'
       <Header title="Yeni Müşteri" description="Şirket ve yetkili kişi bilgilerini girin." />
 
       <Panel title="İletişim bilgileri">
-        <form className="form" noValidate onSubmit={handleSubmit(save)}>
+        <form
+          className="form"
+          noValidate
+          onSubmit={(event) => {
+            void handleSubmit(save)(event);
+          }}
+        >
           <div className="fields">
             <Field
               label="Yetkili adı"
