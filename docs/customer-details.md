@@ -71,20 +71,81 @@ Target: 64 tests (54 previous, 10 new). Node 24 LTS is the intended local enviro
 | DT-09 | History isolates customer, retains all statuses, orders deterministically without reordering source | Pass |
 | DT-10 | Archived history remains; unknown customer history empty | Pass |
 
-### Local browser checklist (pending)
+### Local browser checklist (developer-reported pass)
 
-| ID | Check | Expected result |
+| ID | Check | Expected result | Result |
+| --- | --- | --- | --- |
+| CD-01 | Existing customer details from list and direct URL | Correct contact fields and status for both roles | Pass |
+| CD-02 | History tab | Correct matching records, count, newest-first order and quotation links | Pass |
+| CD-03 | Create a customer then open details and edit preview | New record resolves; history empty; edit remains non-mutating | Pass |
+| CD-04 | Malformed ID and valid nonexistent UUID on detail/edit URLs | Existing 404 screen; no crash | Pass |
+| CD-05 | Archived record | History retained, New Quote hidden, archive preview not offered | Pass |
+| CD-06 | Admin vs sales, navigate rapidly and return | Archive preview restricted; correct record; no stale details | Pass |
+| CD-07 | Dashboard, quotations, new quote selection, existing preview scenarios | Prior behavior and shared current records preserved | Pass |
+| CD-08 | Responsive and console | Existing layout; no new console errors | Pass |
+
+The fixed mock service normally resolves immediately. Loader tests cover failure, retry and stale outcomes; no actual UI failure-injection or React DOM test is claimed. Local test, lint, build and developer-reported manual results are recorded below; final repository verification remains required. The Task 15 bundle-size warning is existing technical debt, not addressed here.
+
+### Local verification results — Task 16
+
+**Status:** Code review passed; reported automated and quality checks passed; 8/8 developer-reported manual regression checks passed.
+
+**Report date:** 8 December 2026.
+
+**Reviewed implementation:** `943c6f66ae99e70a6b3528bd60f2e417e3b66060` on `feature/customer-details`, based on merged Task 15 main commit `23c6cfd7b34aae81db8ad7d61b1727d7ab2eff15`.
+
+**Environment:** Windows PowerShell, `D:\GitHub\mini-crm\frontend`, Vite 8.3.8. Node version, browser version and exact tested local SHA were not printed. The developer supplied terminal output; the reviewer inspected the five source/test files in the committed diff. All nine changed files are within the intended Task 16 scope. No CI check runs were recorded. The reviewer did not independently run the full application or browser tests.
+
+| Suite | Passed | Failed |
+| --- | ---: | ---: |
+| Customer service | 24 | 0 |
+| Customer list loader | 8 | 0 |
+| Customer query | 12 | 0 |
+| Customer directory | 4 | 0 |
+| Zod schema | 6 | 0 |
+| Customer details/history | 10 | 0 |
+| Total | 64 | 0 |
+
+Total duration: 338.9883 ms. Zero cancelled, skipped or todo tests; zero suites (top-level tests). All 54 prior tests, including the six Zod tests unavailable during preparation, passed locally.
+
+| ID | New test (terminal output) | Result | Duration (ms) |
+| --- | --- | --- | ---: |
+| DT-01 | detail reader calls only getCustomerById with the requested actor and ID | Pass | 2.4552 |
+| DT-02 | both active roles can read an existing customer including archived records | Pass | 1.5904 |
+| DT-03 | new customer can be read directly and starts with empty quotation history | Pass | 3.6233 |
+| DT-04 | missing, malformed and unknown identifiers map to missing state | Pass | 0.3229 |
+| DT-05 | authentication and unexpected service failures remain errors, not missing records | Pass | 0.3418 |
+| DT-06 | a new detail request can succeed after a failed request | Pass | 0.2497 |
+| DT-07 | cleanup ignores an obsolete successful result after a newer request | Pass | 4.986 |
+| DT-08 | cleanup ignores a late rejection after leaving the detail page | Pass | 0.7101 |
+| DT-09 | history includes only matching customer quotations, all statuses and deterministic newest-first order | Pass | 16.0977 |
+| DT-10 | archived customer retains history and unknown customer has empty history | Pass | 0.3289 |
+
+| Check | Command | Result |
 | --- | --- | --- |
-| CD-01 | Existing customer details from list and direct URL | Correct contact fields and status for both roles |
-| CD-02 | History tab | Correct matching records, count, newest-first order and quotation links |
-| CD-03 | Create a customer then open details and edit preview | New record resolves; history empty; edit remains non-mutating |
-| CD-04 | Malformed ID and valid nonexistent UUID on detail/edit URLs | Existing 404 screen; no crash |
-| CD-05 | Archived record | History retained, New Quote hidden, archive preview not offered |
-| CD-06 | Admin vs sales, navigate rapidly and return | Archive preview restricted; correct record; no stale details |
-| CD-07 | Dashboard, quotations, new quote selection, existing preview scenarios | Prior behavior and shared current records preserved |
-| CD-08 | Responsive and console | Existing layout; no new console errors |
+| Formatting | `npm run format` | Pass |
+| Formatting verification | `npm run format:check` | Pass; all matched files use Prettier code style |
+| Lint | `npm run lint` | Pass; no errors reported |
+| TypeScript and production build | `npm run build` | Pass with existing chunk-size warning |
+| Development server | `npm run dev` | Started successfully |
 
-The fixed mock service normally resolves immediately. Loader tests cover failure, retry and stale outcomes; no actual UI failure-injection or React DOM test is claimed. Record real local test, lint, build and manual results before final merge. The Task 15 bundle-size warning is existing technical debt, not addressed here.
+| Build metric | Reported result |
+| --- | ---: |
+| Vite version | 8.3.8 |
+| Transformed modules | 2409 |
+| Build duration | 661 ms |
+| HTML (gzip) | 0.47 kB (0.30 kB) |
+| CSS (gzip) | 43.69 kB (9.64 kB) |
+| JavaScript (gzip) | 565.34 kB (181.08 kB) |
+| Dev startup | 452 ms |
+
+Development URL: `http://localhost:5173/`. The existing minified JavaScript chunk exceeds 500 kB; build succeeded. Code splitting remains deferred to performance refinement. These are local build metrics, not production performance benchmarks.
+
+Prettier reported rewriting some existing files locally. The committed comparison against main contains only the intended nine files; exact local working-tree equivalence is unconfirmed. Review `git status` before staging unrelated changes.
+
+**Manual verification:** The developer subsequently confirmed that all eight manual regression checks passed on 8 December 2026 (CD-01 through CD-08). This is a developer-reported result, not independent browser evidence; no individual screenshots, recordings, React DOM tests or browser failure-injection test were supplied. Loader and selector tests alone do not establish actual navigation or visual fidelity.
+
+**Final review gate:** commit the final documentation and verify the new commit. The eight manual checks are confirmed by the developer. No additional source changes were identified in the static review. The mock store, quotation fixtures, and provisional authorization rules remain unchanged; real HTTP, backend authorization and persistent storage are not established.
 
 ## 5. Next stage
 

@@ -180,7 +180,7 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 13 Customer List: Implemented; local verification passed as reported by the developer (32/32 automated tests, 4/4 quality checks, 13/13 browser regression checks)
 - Task 14 Customer List Query: Implemented; local verification passed as reported by the developer (44/44 automated tests, 4/4 quality checks, 9/9 manual regression checks)
 - Task 15 Customer Creation: Approved and merged (54/54 automated tests before fix, 4/4 quality checks after fix, 10/10 developer-reported manual checks)
-- Task 16 Customer Details: Prepared; local full-project verification pending
+- Task 16 Customer Details: Implemented; 64/64 automated tests and 4/4 quality checks passed; 8/8 developer-reported manual regression checks passed
 
 ### Application Foundation
 
@@ -343,4 +343,4 @@ Run the complete customer suite from `frontend/` (64 tests expected):
 node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs tests/customer-list-query.test.mjs tests/customer-directory.test.mjs tests/customer-schema.test.mjs tests/customer-details.test.mjs
 ```
 
-Task 16 local verification is pending. Preparation: 58/58 isolated tests passed, including all ten new tests; six existing Zod tests require local installed dependencies. See the detailed verification limitations in the linked document.
+Task 16 local verification: 64/64 automated tests passed (terminal evidence), all 4/4 standard quality checks passed, and the development server started successfully. All 8/8 manual regression checks passed as confirmed by the developer on 8 December 2026; no independent browser execution is claimed. The existing non-blocking Vite chunk-size warning remains. See [Task 16 verification](../docs/customer-details.md#local-verification-results--task-16).
