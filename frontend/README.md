@@ -153,6 +153,7 @@ Open the local URL displayed by Vite.
 - [Customer Service Foundation](../docs/customer-service.md)
 - [Customer List Integration](../docs/customer-list.md)
 - [Customer Creation & Validation](../docs/customer-creation.md)
+- [Customer Details & Quotation History](../docs/customer-details.md)
 
 ## Project Status
 
@@ -178,7 +179,8 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 12 Customer Service: Implemented; local verification passed as reported by the developer (24/24 service tests, 4/4 quality checks, 9/9 browser regression checks)
 - Task 13 Customer List: Implemented; local verification passed as reported by the developer (32/32 automated tests, 4/4 quality checks, 13/13 browser regression checks)
 - Task 14 Customer List Query: Implemented; local verification passed as reported by the developer (44/44 automated tests, 4/4 quality checks, 9/9 manual regression checks)
-- Task 15 Customer Creation: Local verification passed; final repository review pending (54/54 automated tests before fix, 4/4 quality checks after fix, 10/10 developer-reported manual checks)
+- Task 15 Customer Creation: Approved and merged (54/54 automated tests before fix, 4/4 quality checks after fix, 10/10 developer-reported manual checks)
+- Task 16 Customer Details: Prepared; local full-project verification pending
 
 ### Application Foundation
 
@@ -303,7 +305,6 @@ node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs
 
 Task 13 local verification passed as reported by the developer: 32/32 automated tests (24 service and 8 loader tests), 4/4 standard quality checks, successful development server startup, and 13/13 browser regression checks. Automated results have terminal evidence; browser results are developer-reported. See [Customer List Integration](../docs/customer-list.md) for verification and scope.
 
-
 ## Customer List Query Refinement — Task 14
 
 The existing service-backed customer list uses typed query controls, a 300 ms search debounce, reset and out-of-range page recovery. The service still owns filtering, ordering and pagination. No dependencies were added. See [Customer List Query Refinement](../docs/customer-list.md#8-query-controls-refinement--task-14).
@@ -331,3 +332,15 @@ node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs 
 ```
 
 Task 15 local verification: 54/54 automated tests passed before the submit-handler fix (terminal evidence), all 4/4 standard quality checks passed after the fix (terminal evidence), development server startup succeeded, and 10/10 manual regression checks passed as reported by the developer. The fixed commit has not yet been verified on GitHub. The non-blocking Vite chunk-size warning remains. See [Task 15 verification](../docs/customer-creation.md#local-verification-results).
+
+## Customer Details & Quotation History — Task 16
+
+Details and edit preview now use a direct `getCustomerById` read rather than fetching the full customer directory. The existing detail tabs display matching quotation fixtures, newest first; invalid or missing IDs use the existing 404 route, and other service failures offer retry. Creation, list, dashboard and quotation selection retain their previous behavior. No new dependencies. See [Customer Details & Quotation History](../docs/customer-details.md).
+
+Run the complete customer suite from `frontend/` (64 tests expected):
+
+```bash
+node --test tests/customer-service.test.mjs tests/customer-list-loader.test.mjs tests/customer-list-query.test.mjs tests/customer-directory.test.mjs tests/customer-schema.test.mjs tests/customer-details.test.mjs
+```
+
+Task 16 local verification is pending. Preparation: 58/58 isolated tests passed, including all ten new tests; six existing Zod tests require local installed dependencies. See the detailed verification limitations in the linked document.

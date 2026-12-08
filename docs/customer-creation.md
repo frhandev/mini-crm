@@ -144,3 +144,7 @@ Service-side failure is exercised by existing service tests; UI failure/retry re
 ## 5. Next stage
 
 Task 16 refines customer detail loading and quotation history. Current detail routing uses the directory only as a transitional solution; preserve the successful create-to-detail workflow. Tasks 17–18 enable editing and archiving through the same shared service. Task 19 performs module-wide refinement and verification. Real HTTP API, authentication, server validation and persistent storage are future tasks.
+
+## 6. Subsequent integration — Task 16
+
+Task 15 was approved at `10365a24aa6a7a24e0bf17c6e3ca7f41ec45f4c4` and merged into main at `23c6cfd7b34aae81db8ad7d61b1727d7ab2eff15`. The historical local verification above is preserved. Task 16 replaces the directory read on customer details and edit-preview routes with a direct `getCustomerById` request; newly created records remain accessible from the same shared store. The dashboard and quotation-dependent views retain the directory. See [Customer Details & Quotation History](./customer-details.md). No new mutation is enabled.
