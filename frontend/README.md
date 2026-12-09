@@ -158,6 +158,7 @@ Open the local URL displayed by Vite.
 - [Edit Customer & Form State Management](../docs/customer-editing.md)
 - [Customer Archive Workflow](../docs/customer-archive.md)
 - [Customer Module Testing & Refinement](../docs/customer-module.md)
+- [Quotation Service Foundation](../docs/quotation-service.md)
 
 ## Project Status
 
@@ -167,7 +168,7 @@ Open the local URL displayed by Vite.
 
 **Frontend–Backend Integration:** Preparation Only
 
-The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are implemented against the shared asynchronous mock customer service; Task 19 local module acceptance passed; final documentation repository review is pending. Quotation workflows and real backend integration remain in development.
+The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope (Task 19 approved and merged at `1bfcba577cb37e089e6f7f660f6008b6a5fedd50`). Task 20 implements the mock quotation service and passes local verification; quotation UI integration and real backend integration remain in development.
 
 ## Application Architecture and Integration
 
@@ -388,3 +389,13 @@ npm test
 Local result: 84/84 tests passed, including all 82 existing tests and two lifecycle integration tests. Older task sections are historical verification records, not the current feature status.
 
 See [Task 19 local verification](../docs/customer-module.md#local-verification-results--task-19).
+
+## Quotation Types, Contracts & Mock Service — Task 20
+
+Task 20 introduces a shared mock quotation service and its typed DTOs. The original 36-record quotation seed is extracted without changing its data. The factory uses the existing customer service for live eligibility checks, and supports reference search, filters, pagination, draft writes and guarded state transitions. The current UI still consumes a separate read-only preview snapshot; functional readers must be migrated before UI writes. Sixteen new service tests and 78 prior non-Zod tests passed in isolation (94/94). The preparation target was 100 tests, including six Zod tests not run in isolation. Monetary precision, archived draft/reassignment policy, reference format, access, pagination and concurrency decisions remain provisional. See [Quotation Service Foundation](../docs/quotation-service.md).
+
+```bash
+npm test
+```
+
+Task 20 local verification: 100/100 automated tests passed via `npm test` (terminal evidence), including all 84 prior tests and 16 new quotation service tests. All 4/4 standard quality checks passed, and the development server started successfully. All 4/4 manual regression checks passed as confirmed by the developer. No independent browser execution, CI result or exact tested local SHA is claimed. Final documentation repository review is pending. The existing non-blocking Vite chunk-size warning remains. See [Task 20 local verification](../docs/quotation-service.md#local-verification-results--task-20).
