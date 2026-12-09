@@ -136,3 +136,9 @@ Development URL: `http://localhost:5173/`. The JS and CSS asset names and sizes 
 - Static GitHub source/configuration review: passed. Final documentation commit verification: pending.
 
 After approval, Task 20 begins quotation types/contracts and mock quotation service. Customer CRUD (create/read/update/archive) is complete only at the current mock frontend scope, not as a production full-stack feature.
+
+## 7. Subsequent integration — Task 20
+
+Task 20 introduces a shared mock quotation service and its typed DTOs. The original 36-record quotation seed is extracted without changing its data. The factory uses the existing customer service for live eligibility checks, and supports reference search, filters, pagination, draft writes and guarded state transitions. The current UI still consumes a separate read-only preview snapshot; functional readers must be migrated before UI writes. Sixteen new service tests and 78 prior non-Zod tests passed in isolation (94/94). The preparation target was 100 tests, including six Zod tests not run in isolation. Monetary precision, archived draft/reassignment policy, reference format, access, pagination and concurrency decisions remain provisional. See [Quotation Service Foundation](./quotation-service.md).
+
+Task 20 local verification: 100/100 automated tests passed via `npm test` (terminal evidence), including all 84 prior tests and 16 new quotation service tests. All 4/4 standard quality checks passed, and the development server started successfully. All 4/4 manual regression checks passed as confirmed by the developer. No independent browser execution, CI result or exact tested local SHA is claimed. Final documentation repository review is pending. The existing non-blocking Vite chunk-size warning remains. See [Task 20 local verification](./quotation-service.md#local-verification-results--task-20).
