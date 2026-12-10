@@ -173,3 +173,21 @@ Task 21 integrates list/search/filter/pagination. Task 22 integrates quotation d
 Task 21 connects only the quotation list to the shared `quotationService` via `useQuotations` and a cancellable-result loader. Reference search is debounced by 300 ms; status/customer filters and newest/oldest ordering reset pagination. Six records per page are requested from the service; filtering and sorting precede slicing. `sortOrder` is a mock-only OD-08 extension, not a finalized HTTP parameter. The existing table, toolbar, customer directory, pagination and empty-state components remain in use. Archived customers remain available as historical quotation filters. Loading, safe errors, retry, empty results and out-of-range recovery are supported. Details, customer history, dashboard and draft editors still use their previous quotation snapshot until Task 22; UI mutations remain disabled. Ten new automated tests passed in isolation; combined non-Zod regression 104/104. Full local target: 110 tests. See [Quotation List](./quotation-list.md).
 
 Task 21 local verification: 110/110 automated tests passed via `npm test` (terminal evidence), including all 100 previous tests and 10 new quotation list tests. All 4/4 standard quality checks passed, and the development server started successfully. All 6/6 manual acceptance checks passed as confirmed by the developer. No independent browser execution, CI result or exact tested local SHA is claimed. Final documentation repository review is pending. The existing non-blocking Vite chunk-size warning remains. See [Task 21 local verification](./quotation-list.md#local-verification-results--task-21).
+
+## 7. Subsequent integration — Task 22
+
+Task 22 migrates quotation details, draft editor, customer history and Dashboard to the existing shared quotation service. Direct detail requests use the route ID; history uses the canonical customer filter and Dashboard reads the full paginated directory. Existing list, layout and mock mutation rules remain unchanged. Only design-review sample navigation still uses quotation fixture IDs; no functional screen reads quotation content from fixtures. Eight new tests and 104 previous non-Zod tests passed in isolation (112/112); full local target is 118 tests. UI quotation writes remain previews until Tasks 23–26. Dynamic dashboard periods, monetary precision and production persistence/authorization remain future work. See [Quotation Details & History](./quotation-details.md).
+
+### Task 22 — Shared Reader Integration Review
+
+The shared quotation service is now consumed by the quotation list, direct details, customer history, Dashboard and draft editor.
+
+The reviewed implementation uses the same singleton service without introducing an additional functional quotation store. Customer history preserves archived relationships, and the directory reader supports multiple pages.
+
+The QD-08 integration test verifies consistency across service read paths after isolated quotation creation, updates and status transitions.
+
+UI quotation writes remain disabled at this stage. Task 23 introduces the first functional quotation creation workflow.
+
+Reviewed implementation: `be7a51a8b20ca948ccc1b59346933c4000e76011`.
+
+See [Quotation Details & History](./quotation-details.md).
