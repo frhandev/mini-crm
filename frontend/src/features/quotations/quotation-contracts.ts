@@ -8,10 +8,9 @@ export type CreateQuotationRequest = {
 };
 
 export type UpdateQuotationRequest = CreateQuotationRequest;
+export type ChangeQuotationStatusRequest = { status: Status };
 
-export type ChangeQuotationStatusRequest = {
-  status: Status;
-};
+export type QuotationSortOrder = 'newest' | 'oldest';
 
 export type QuotationListQuery = {
   search?: string;
@@ -19,29 +18,23 @@ export type QuotationListQuery = {
   customerId?: string;
   page?: number;
   pageSize?: number;
+  // Mock-only ordering proposal (OD-08).
+  sortOrder?: QuotationSortOrder;
 };
 
-// Provisional response shape; rounding
-// and currency are open (OD-06).
-export type QuotationResponse = Quote & {
-  totalAmount: number;
-};
-
+// Provisional response shape; rounding and currency are open (OD-06).
+export type QuotationResponse = Quote & { totalAmount: number };
 export type QuotationListResponse = PaginatedResponse<QuotationResponse>;
 
 export interface QuotationService {
   getQuotations(actor: Member | null, query?: QuotationListQuery): Promise<QuotationListResponse>;
-
   getQuotationById(actor: Member | null, id: string): Promise<QuotationResponse>;
-
   createQuotation(actor: Member | null, input: CreateQuotationRequest): Promise<QuotationResponse>;
-
   updateQuotation(
     actor: Member | null,
     id: string,
     input: UpdateQuotationRequest,
   ): Promise<QuotationResponse>;
-
   changeQuotationStatus(
     actor: Member | null,
     id: string,

@@ -14,7 +14,6 @@ import { CustomerDetail } from '@/features/customers/CustomerDetailsPage';
 import { CustomerForm } from '@/features/customers/CustomerFormPage';
 import { useCustomerDirectory } from '@/features/customers/useCustomerDirectory';
 import { useCustomerDetails } from '@/features/customers/useCustomerDetails';
-
 import { QuotationsPage } from '@/features/quotations/QuotationsPage';
 import { QuotationDetailsPage } from '@/features/quotations/QuotationDetailsPage';
 import { QuotationBuilderPage } from '@/features/quotations/QuotationBuilderPage';
@@ -42,9 +41,7 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
   const [searchParams] = useSearchParams();
 
   const normalRead = scenario !== 'loading' && scenario !== 'error';
-
   const needsDirectory = ['dashboard', 'quotes', 'quote', 'newQuote', 'editQuote'].includes(page);
-
   const needsDetails = page === 'customer' || page === 'editCustomer';
 
   const { state, retry } = useCustomerDirectory(member, needsDirectory && normalRead);
@@ -116,7 +113,7 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
       return (
         <QuotationsPage
           customers={scenario === 'empty' ? [] : customers}
-          quotes={scenario === 'empty' ? [] : quotes}
+          empty={scenario === 'empty'}
           go={go}
         />
       );

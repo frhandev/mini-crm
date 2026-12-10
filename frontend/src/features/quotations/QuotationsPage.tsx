@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useReducer } from 'react';
+
 import { Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -14,36 +15,46 @@ import { QuotationTable } from './components/QuotationTable';
 import { statusLabels } from '@/lib/status-labels';
 
 import type { Customer } from '@/types/customer';
-import type { Quote } from '@/types/quotation';
 import type { Go } from '@/app/navigation';
+
+import { scheduleSearchCommit, getPageRecovery } from '../customers/customer-list-query';
+
+import {
+  initialQuotationListControls,
+  quotationListReducer,
+  isQuotationSearchPending,
+  toQuotationListQuery,
+} from './quotation-list-query';
+
+import { useQuotations } from './useQuotations';
 
 type QuotationsPageProps = {
   customers: Customer[];
-  quotes: Quote[];
   go: Go;
+  empty?: boolean;
 };
 
-export function QuotationsPage({ customers, quotes, go }: QuotationsPageProps) {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('');
-  const [company, setCompany] = useState('');
-  const [order, setOrder] = useState('new');
-  const [page, setPage] = useState(1);
+export function QuotationsPage({ customers, go, empty = false }: QuotationsPageProps) {
+  const [controls, dispatch] = useReducer(quotationListReducer, initialQuotationListControls);
 
-  const query = search.trim().toLocaleLowerCase('tr');
-  const size = 6;
+  const pendingSearch = controls.searchInput.trim();
 
-  const offers = quotes
-    .filter(
-      (q) =>
-        (!filter || q.status === filter) &&
-        (!company || q.customerId === company) &&
-        q.reference.toLowerCase().includes(query),
-    )
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) * (order === 'new' ? -1 : 1));
+  const searchPending = isQuotationSearchPending(controls);
 
-  const count = offers.length;
-  const start = (page - 1) * size;
+  useEffect(() => {
+    if (!searchPending) return;
+
+    return scheduleSearchCommit(pendingSearch, (value) => {
+      dispatch({
+        type: 'searchCommitted',
+        value,
+      });
+    });
+  }, [pendingSearch, searchPending]);
+
+  const { state, retry } = useQuotations(toQuotationListQuery(controls), empty, !searchPending);
+
+  const recoveryPage = state.status === 'success' ? getPageRecovery(state.data) : null;
 
   return (
     <>
@@ -56,23 +67,35 @@ export function QuotationsPage({ customers, quotes, go }: QuotationsPageProps) {
 
       <Panel title="Teklif listesi">
         <div className="toolbar">
-          {/* Search */}
           <SearchBox
-            value={search}
-            change={(v) => {
-              setSearch(v);
-              setPage(1);
-            }}
+            value={controls.searchInput}
+            change={(value) =>
+              dispatch({
+                type: 'searchChanged',
+                value,
+              })
+            }
             hint="Teklif numarası ara"
           />
 
-          {/* Quotation status filter */}
           <select
             aria-label="Durum"
-            value={filter}
-            onChange={(e) => {
-              setFilter(e.target.value);
-              setPage(1);
+            value={controls.status}
+            onChange={(event) => {
+              const value = event.target.value;
+
+              if (
+                value === '' ||
+                value === 'Draft' ||
+                value === 'Sent' ||
+                value === 'Accepted' ||
+                value === 'Rejected'
+              ) {
+                dispatch({
+                  type: 'statusChanged',
+                  value,
+                });
+              }
             }}
           >
             <option value="">Tüm durumlar</option>
@@ -84,48 +107,104 @@ export function QuotationsPage({ customers, quotes, go }: QuotationsPageProps) {
             ))}
           </select>
 
-          {/* Customer filter */}
           <select
             aria-label="Müşteri"
-            value={company}
-            onChange={(e) => {
-              setCompany(e.target.value);
-              setPage(1);
-            }}
+            value={controls.customerId}
+            onChange={(event) =>
+              dispatch({
+                type: 'customerChanged',
+                value: event.target.value,
+              })
+            }
           >
             <option value="">Tüm müşteriler</option>
 
-            {customers.map((c) => (
-              <option value={c.id} key={c.id}>
-                {c.companyName}
+            {customers.map((customer) => (
+              <option value={customer.id} key={customer.id}>
+                {customer.companyName}
               </option>
             ))}
           </select>
 
-          {/* Sorting */}
           <select
             aria-label="Tarihe göre sırala"
-            value={order}
-            onChange={(e) => {
-              setOrder(e.target.value);
-              setPage(1);
+            value={controls.sortOrder}
+            onChange={(event) => {
+              const value = event.target.value;
+
+              if (value === 'newest' || value === 'oldest') {
+                dispatch({
+                  type: 'sortChanged',
+                  value,
+                });
+              }
             }}
           >
-            <option value="new">En yeni önce</option>
-            <option value="old">En eski önce</option>
+            <option value="newest">En yeni önce</option>
+
+            <option value="oldest">En eski önce</option>
           </select>
         </div>
 
-        {/* Quotation table */}
-        {!count ? (
-          <Empty
-            text={search || filter || company ? 'Aramanızla eşleşen kayıt bulunamadı.' : undefined}
-          />
-        ) : (
-          <QuotationTable rows={offers.slice(start, start + size)} customers={customers} go={go} />
+        {state.status === 'loading' && (
+          <div role="status" aria-label="Teklifler yükleniyor" className="skeleton" />
         )}
 
-        <Pages count={count} page={page} size={size} change={setPage} />
+        {state.status === 'error' && (
+          <div className="empty">
+            <p role="alert">{state.message}</p>
+
+            <Button variant="outline" onClick={retry}>
+              Tekrar dene
+            </Button>
+          </div>
+        )}
+
+        {state.status === 'success' && (
+          <>
+            {recoveryPage !== null ? (
+              <>
+                <Empty text="Bu sayfada kayıt bulunamadı." />
+
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    dispatch({
+                      type: 'pageChanged',
+                      value: recoveryPage,
+                    })
+                  }
+                >
+                  Geçerli sayfaya dön ({recoveryPage})
+                </Button>
+              </>
+            ) : state.data.items.length === 0 ? (
+              <Empty
+                text={
+                  controls.search || controls.status || controls.customerId
+                    ? 'Aramanızla eşleşen kayıt bulunamadı.'
+                    : undefined
+                }
+              />
+            ) : (
+              <QuotationTable rows={state.data.items} customers={customers} go={go} />
+            )}
+
+            {recoveryPage === null && (
+              <Pages
+                count={state.data.totalCount}
+                page={state.data.page}
+                size={state.data.pageSize}
+                change={(value) =>
+                  dispatch({
+                    type: 'pageChanged',
+                    value,
+                  })
+                }
+              />
+            )}
+          </>
+        )}
       </Panel>
     </>
   );
