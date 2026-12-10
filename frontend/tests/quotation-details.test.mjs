@@ -72,8 +72,16 @@ test('QD-03: absent, malformed and unknown IDs map to missing; failures remain e
   }
   const id = quotationSeed[0].id;
   assert.deepEqual(await readDetail(service, null, id), { status: 'error' });
-  for (const error of [new ApiError(403, 'private'), new ApiError(500, 'private'), new Error('private')]) {
-    const reader = { getQuotationById: async () => { throw error; } };
+  for (const error of [
+    new ApiError(403, 'private'),
+    new ApiError(500, 'private'),
+    new Error('private'),
+  ]) {
+    const reader = {
+      getQuotationById: async () => {
+        throw error;
+      },
+    };
     assert.deepEqual(await readDetail(reader, admin, id), { status: 'error' });
   }
   assert.equal((await readDetail(service, admin, id)).status, 'success');
@@ -86,8 +94,18 @@ test('QD-04: detail cleanup suppresses obsolete success and rejection', async ()
   const received = [];
   const callback = (result) => received.push(result);
   const id = quotationSeed[0].id;
-  const cancelOld = startQuotationDetailRequest({ getQuotationById: () => old.promise }, admin, id, callback);
-  const cancelLate = startQuotationDetailRequest({ getQuotationById: () => late.promise }, admin, id, callback);
+  const cancelOld = startQuotationDetailRequest(
+    { getQuotationById: () => old.promise },
+    admin,
+    id,
+    callback,
+  );
+  const cancelLate = startQuotationDetailRequest(
+    { getQuotationById: () => late.promise },
+    admin,
+    id,
+    callback,
+  );
   cancelOld();
   cancelLate();
   const currentId = quotationSeed[1].id;
@@ -96,7 +114,9 @@ test('QD-04: detail cleanup suppresses obsolete success and rejection', async ()
   old.resolve(await service.getQuotationById(admin, id));
   late.reject(new Error('late failure'));
   await setImmediate();
-  assert.deepEqual(received, [{ status: 'success', quotation: await service.getQuotationById(admin, currentId) }]);
+  assert.deepEqual(received, [
+    { status: 'success', quotation: await service.getQuotationById(admin, currentId) },
+  ]);
 });
 
 test('QD-05: directory returns all pages in newest order and forwards the customer filter', async () => {
@@ -118,16 +138,28 @@ test('QD-05: directory returns all pages in newest order and forwards the custom
   };
   const result = await readQuotationDirectory(reader, sales, base.customerId);
   assert.equal(result.length, 205);
-  assert.deepEqual(result.map((q) => q.id), [...seed].reverse().map((q) => q.id));
-  assert.deepEqual(queries, [1, 2, 3].map((page) => ({
-    customerId: base.customerId, page, pageSize: 100, sortOrder: 'newest',
-  })));
+  assert.deepEqual(
+    result.map((q) => q.id),
+    [...seed].reverse().map((q) => q.id),
+  );
+  assert.deepEqual(
+    queries,
+    [1, 2, 3].map((page) => ({
+      customerId: base.customerId,
+      page,
+      pageSize: 100,
+      sortOrder: 'newest',
+    })),
+  );
 });
 
 test('QD-06: history keeps every status, archived relationships and empty results', async () => {
   const { service } = setup();
   const directory = await readQuotationDirectory(service, admin);
-  assert.deepEqual(directory.map((q) => q.id), quotationSeed.map((q) => q.id));
+  assert.deepEqual(
+    directory.map((q) => q.id),
+    quotationSeed.map((q) => q.id),
+  );
   for (const customer of customerSeed) {
     const history = await readQuotationDirectory(service, sales, customer.id);
     assert.deepEqual(history, getCustomerQuotationHistory(directory, customer.id));
@@ -158,21 +190,34 @@ test('QD-07: a failed directory page rejects the whole read and a retry starts a
 test('QD-08: list, details, history and dashboard directory see the same new and updated quote', async () => {
   const { service, customers } = setup([]);
   const customer = await customers.createCustomer(sales, {
-    name: 'New Contact', companyName: 'New Company', email: 'new@example.com', phone: '5551234567',
+    name: 'New Contact',
+    companyName: 'New Company',
+    email: 'new@example.com',
+    phone: '5551234567',
   });
-  const input = { customerId: customer.id, items: [{ description: 'Support', quantity: 2, unitPrice: 125 }] };
+  const input = {
+    customerId: customer.id,
+    items: [{ description: 'Support', quantity: 2, unitPrice: 125 }],
+  };
   const created = await service.createQuotation(sales, input);
   const updated = await service.updateQuotation(admin, created.id, {
-    ...input, items: [{ ...input.items[0], quantity: 3 }],
+    ...input,
+    items: [{ ...input.items[0], quantity: 3 }],
   });
   assert.equal(updated.totalAmount, 375);
-  assert.deepEqual(await readDetail(service, sales, created.id), { status: 'success', quotation: updated });
+  assert.deepEqual(await readDetail(service, sales, created.id), {
+    status: 'success',
+    quotation: updated,
+  });
   const sent = await service.changeQuotationStatus(admin, created.id, { status: 'Sent' });
   await customers.archiveCustomer(admin, customer.id);
   const accepted = await service.changeQuotationStatus(sales, created.id, { status: 'Accepted' });
   assert.equal(sent.reference, accepted.reference);
   assert.deepEqual((await service.getQuotations(admin)).items, [accepted]);
-  assert.deepEqual(await readDetail(service, sales, created.id), { status: 'success', quotation: accepted });
+  assert.deepEqual(await readDetail(service, sales, created.id), {
+    status: 'success',
+    quotation: accepted,
+  });
   assert.deepEqual(await readQuotationDirectory(service, sales, customer.id), [accepted]);
   assert.deepEqual(await readQuotationDirectory(service, admin), [accepted]);
 });

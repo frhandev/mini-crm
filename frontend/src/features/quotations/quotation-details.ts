@@ -3,9 +3,7 @@ import { ApiError } from '../../lib/api-error.ts';
 import type { QuotationResponse, QuotationService } from './quotation-contracts.ts';
 
 export type QuotationDetailResult =
-  | { status: 'success'; quotation: QuotationResponse }
-  | { status: 'missing' }
-  | { status: 'error' };
+  { status: 'success'; quotation: QuotationResponse } | { status: 'missing' } | { status: 'error' };
 
 export function startQuotationDetailRequest(
   service: Pick<QuotationService, 'getQuotationById'>,

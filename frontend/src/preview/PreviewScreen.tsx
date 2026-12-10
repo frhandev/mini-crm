@@ -57,7 +57,9 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
   );
 
   const historyCustomerId =
-    page === 'customer' && details.state.status === 'success' ? details.state.customer.id : undefined;
+    page === 'customer' && details.state.status === 'success'
+      ? details.state.customer.id
+      : undefined;
 
   const quotationDirectory = useQuotationDirectory(
     member,
@@ -166,7 +168,9 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
           return <Navigate to={getPagePath('quote', quote.id)} replace />;
         }
 
-        return <QuotationBuilderPage quote={quote} customers={customers} go={go} scenario={scenario} />;
+        return (
+          <QuotationBuilderPage quote={quote} customers={customers} go={go} scenario={scenario} />
+        );
       }
 
       return (
