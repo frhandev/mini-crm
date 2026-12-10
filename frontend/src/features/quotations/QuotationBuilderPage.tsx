@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+
+import { useForm, useFieldArray, useWatch } from 'react-hook-form';
+
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -19,15 +23,20 @@ import { total } from '@/preview/calculations';
 import { money } from '@/lib/formatters';
 
 import { useAuth } from '@/features/auth/useAuth';
-
 import { quotationService } from './mock-quotation-service';
 
 import {
   getQuotationCustomerError,
   getQuotationCreationError,
-  isValidQuotationItem,
   saveNewQuotation,
 } from './quotation-creation';
+
+import {
+  quotationFormSchema,
+  getQuotationFormDefaults,
+  createEmptyQuotationItem,
+  type QuotationFormValues,
+} from './quotation-schema';
 
 type QuotationBuilderProps = {
   customers: Customer[];
@@ -35,10 +44,6 @@ type QuotationBuilderProps = {
   customerId?: string;
   go: Go;
   scenario: Scenario;
-};
-
-type EditableItem = Item & {
-  key: number;
 };
 
 export function QuotationBuilderPage({
@@ -53,23 +58,45 @@ export function QuotationBuilderPage({
   const saving = useRef(false);
   const mounted = useRef(false);
 
-  const [selected, setSelected] = useState(quote?.customerId ?? customerId ?? '');
-
-  const [lines, setLines] = useState<EditableItem[]>(() =>
-    (quote?.items ?? []).map((item, key) => ({
-      ...item,
-      key,
-    })),
-  );
-
-  const [dirty, setDirty] = useState(scenario === 'dirty');
-
+  const [isSaving, setIsSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [done, setDone] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
 
-  const [serverError, setServerError] = useState<string | undefined>();
+  const {
+    register,
+    control,
+    handleSubmit,
+    setError,
+    clearErrors,
+    formState: { errors, isDirty },
+  } = useForm<QuotationFormValues>({
+    resolver: zodResolver(quotationFormSchema),
+
+    defaultValues: getQuotationFormDefaults(quote, customerId),
+
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: 'items',
+  });
+
+  const selected = useWatch({
+    control,
+    name: 'customerId',
+  });
+
+  const items =
+    useWatch({
+      control,
+      name: 'items',
+    }) ?? [];
+
+  const dirty = isDirty || scenario === 'dirty';
+
+  const customer = customers.find((record) => record.id === selected);
 
   useEffect(() => {
     mounted.current = true;
@@ -79,58 +106,27 @@ export function QuotationBuilderPage({
     };
   }, []);
 
-  const customer = customers.find((record) => record.id === selected);
-
-  const customerError = quote
-    ? !selected
-      ? 'Bir müşteri seçin.'
-      : undefined
-    : getQuotationCustomerError(customers, selected);
-
-  const showErrors = submitted || scenario === 'invalid';
-
   function nextPage() {
     go(quote ? 'quote' : 'quotes', quote?.id);
   }
 
-  function markChanged() {
-    setDirty(true);
+  function clearFeedback() {
     setDone(false);
-    setServerError(undefined);
-  }
-
-  function change(key: number, values: Partial<Item>) {
-    if (saving.current) return;
-
-    setLines((previous) =>
-      previous.map((item) => (item.key === key ? { ...item, ...values } : item)),
-    );
-
-    markChanged();
+    clearErrors('root');
   }
 
   function addLine() {
     if (saving.current) return;
 
-    setLines((previous) => [
-      ...previous,
-      {
-        key: (previous.at(-1)?.key ?? 0) + 1,
-        description: '',
-        quantity: 1,
-        unitPrice: 0,
-      },
-    ]);
-
-    markChanged();
+    append(createEmptyQuotationItem());
+    clearFeedback();
   }
 
-  function removeLine(key: number) {
+  function removeLine(index: number) {
     if (saving.current) return;
 
-    setLines((previous) => previous.filter((item) => item.key !== key));
-
-    markChanged();
+    remove(index);
+    clearFeedback();
   }
 
   function cancel() {
@@ -143,63 +139,92 @@ export function QuotationBuilderPage({
     }
   }
 
-  async function save() {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
     if (saving.current) return;
 
-    setSubmitted(true);
-    setServerError(undefined);
-    setDone(false);
-
-    if (
-      scenario === 'invalid' ||
-      customerError ||
-      lines.some((item) => !isValidQuotationItem(item))
-    ) {
-      return;
-    }
-
-    // Updating existing drafts belongs to Task 26.
-    if (quote) {
-      setDone(true);
-      return;
-    }
-
     saving.current = true;
-    setIsSaving(true);
 
-    let result: Awaited<ReturnType<typeof saveNewQuotation>>;
+    let created = false;
+
+    clearFeedback();
 
     try {
-      result = await saveNewQuotation(quotationService, user, scenario, selected, lines);
+      await handleSubmit(async (values) => {
+        if (!mounted.current || scenario === 'invalid') {
+          return;
+        }
+
+        // Preserve the historical customer in
+        // an existing draft preview.
+        const retainsOriginalCustomer =
+          quote?.customerId === values.customerId &&
+          customers.some((record) => record.id === values.customerId);
+
+        const customerError = retainsOriginalCustomer
+          ? undefined
+          : getQuotationCustomerError(customers, values.customerId);
+
+        if (customerError) {
+          setError('customerId', {
+            type: 'validate',
+            message: customerError,
+          });
+
+          return;
+        }
+
+        // Existing draft writes belong to Task 26.
+        if (quote) {
+          setDone(true);
+          return;
+        }
+
+        setIsSaving(true);
+
+        const result = await saveNewQuotation(
+          quotationService,
+          user,
+          scenario,
+          values.customerId,
+          values.items,
+        );
+
+        if (result.status === 'created') {
+          created = true;
+
+          if (mounted.current) {
+            go('quote', result.quotation.id);
+          }
+
+          return;
+        }
+
+        if (mounted.current) {
+          setDone(true);
+        }
+      })();
     } catch (error) {
-      saving.current = false;
-
       if (mounted.current) {
-        setIsSaving(false);
-
-        setServerError(getQuotationCreationError(error));
+        setError('root.server', {
+          message: getQuotationCreationError(error),
+        });
       }
+    } finally {
+      // Keep the lock after a successful creation.
+      if (!created) {
+        saving.current = false;
 
-      return;
+        if (mounted.current) {
+          setIsSaving(false);
+        }
+      }
     }
-
-    if (!mounted.current) return;
-
-    if (result.status === 'preview') {
-      saving.current = false;
-      setIsSaving(false);
-      setDone(true);
-      return;
-    }
-
-    // Retain the lock until navigation unmounts the form.
-    setDirty(false);
-
-    go('quote', result.quotation.id);
   }
 
-  function displayTotal(items: Item[]) {
-    const amount = total(items);
+  function displayTotal(values: Item[]) {
+    const amount = total(values);
 
     return Number.isFinite(amount) ? money(amount) : '—';
   }
@@ -214,9 +239,9 @@ export function QuotationBuilderPage({
       <form
         className="stack"
         noValidate
+        onChange={clearFeedback}
         onSubmit={(event) => {
-          event.preventDefault();
-          void save();
+          void submit(event);
         }}
       >
         <Panel title="Müşteri">
@@ -224,18 +249,10 @@ export function QuotationBuilderPage({
             <label className="field">
               Şirket
               <select
-                value={selected}
+                {...register('customerId')}
                 disabled={isSaving}
-                aria-invalid={showErrors && !!customerError}
-                aria-describedby={
-                  showErrors && customerError ? 'quotation-customer-error' : undefined
-                }
-                onChange={(event) => {
-                  if (saving.current) return;
-
-                  setSelected(event.target.value);
-                  markChanged();
-                }}
+                aria-invalid={!!errors.customerId}
+                aria-describedby={errors.customerId ? 'quotation-customer-error' : undefined}
               >
                 <option value="">Müşteri seçin</option>
 
@@ -255,9 +272,9 @@ export function QuotationBuilderPage({
               </p>
             )}
 
-            {showErrors && customerError && (
+            {errors.customerId?.message && (
               <p id="quotation-customer-error" className="invalid" role="alert">
-                {customerError}
+                {errors.customerId.message}
               </p>
             )}
           </div>
@@ -272,95 +289,84 @@ export function QuotationBuilderPage({
             </Button>
           }
         >
-          {!lines.length && <Empty text="Taslağa ilk teklif kalemini ekleyin." />}
+          {!fields.length && <Empty text="Taslağa ilk teklif kalemini ekleyin." />}
 
-          {lines.map((item, index) => (
-            <div className="item-row" key={item.key}>
-              <Field
-                label={'Kalem ' + (index + 1)}
-                placeholder="Hizmet açıklaması"
-                value={item.description}
-                disabled={isSaving}
-                error={showErrors && !item.description.trim() ? 'Açıklama girin.' : undefined}
-                onChange={(event) =>
-                  change(item.key, {
-                    description: event.target.value,
-                  })
-                }
-              />
+          {fields.map((field, index) => {
+            const item = items[index];
 
-              <Field
-                label="Miktar"
-                type="number"
-                min="0"
-                step="any"
-                disabled={isSaving}
-                value={Number.isNaN(item.quantity) ? '' : item.quantity}
-                error={
-                  showErrors && (!Number.isFinite(item.quantity) || item.quantity <= 0)
-                    ? "Miktar 0'dan büyük olmalıdır."
-                    : undefined
-                }
-                onChange={(event) =>
-                  change(item.key, {
-                    quantity: event.currentTarget.valueAsNumber,
-                  })
-                }
-              />
+            return (
+              <div className="item-row" key={field.id}>
+                <Field
+                  label={'Kalem ' + (index + 1)}
+                  placeholder="Hizmet açıklaması"
+                  {...register(`items.${index}.description`)}
+                  readOnly={isSaving}
+                  error={errors.items?.[index]?.description?.message}
+                />
 
-              <Field
-                label="Birim fiyat (₺)"
-                type="number"
-                min="0"
-                step="any"
-                disabled={isSaving}
-                value={Number.isNaN(item.unitPrice) ? '' : item.unitPrice}
-                error={
-                  showErrors && (!Number.isFinite(item.unitPrice) || item.unitPrice < 0)
-                    ? 'Geçerli bir birim fiyat girin.'
-                    : undefined
-                }
-                onChange={(event) =>
-                  change(item.key, {
-                    unitPrice: event.currentTarget.valueAsNumber,
-                  })
-                }
-              />
+                <Field
+                  label="Miktar"
+                  type="number"
+                  min="0"
+                  step="any"
+                  {...register(`items.${index}.quantity`, {
+                    valueAsNumber: true,
+                  })}
+                  readOnly={isSaving}
+                  error={errors.items?.[index]?.quantity?.message}
+                />
 
-              <strong>{displayTotal([item])}</strong>
+                <Field
+                  label="Birim fiyat (₺)"
+                  type="number"
+                  min="0"
+                  step="any"
+                  {...register(`items.${index}.unitPrice`, {
+                    valueAsNumber: true,
+                  })}
+                  readOnly={isSaving}
+                  error={errors.items?.[index]?.unitPrice?.message}
+                />
 
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={isSaving}
-                aria-label={'Kalem ' + (index + 1) + ' sil'}
-                onClick={() => removeLine(item.key)}
-              >
-                <Trash2 />
-              </Button>
-            </div>
-          ))}
+                <strong>{item ? displayTotal([item]) : '—'}</strong>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={isSaving}
+                  aria-label={'Kalem ' + (index + 1) + ' sil'}
+                  onClick={() => removeLine(index)}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            );
+          })}
 
           <div className="summary">
             Teklif toplamı
-            <strong>{displayTotal(lines)}</strong>
+            <strong>{displayTotal(items)}</strong>
           </div>
         </Panel>
 
-        {serverError && (
+        {errors.root?.server?.message && (
           <p className="invalid" role="alert">
-            {serverError}
+            {errors.root.server.message}
           </p>
         )}
 
-        {dirty && <p className="muted">Kaydedilmemiş değişiklikler var.</p>}
+        {dirty && (
+          <p className="muted" role="status">
+            Kaydedilmemiş değişiklikler var.
+          </p>
+        )}
 
         {scenario === 'invalid' && (
           <p className="invalid">Örnek doğrulama hatası: Kalem bilgilerini kontrol edin.</p>
         )}
 
         <div className="actions">
-          <Button type="submit" disabled={isSaving}>
+          <Button type="submit" disabled={isSaving || scenario === 'invalid'}>
             {isSaving ? 'Kaydediliyor…' : 'Taslağı kaydet'}
           </Button>
 
