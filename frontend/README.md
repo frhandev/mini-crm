@@ -411,3 +411,18 @@ Task 21 local verification: 110/110 automated tests passed via `npm test` (termi
 ## Quotation Details & History — Task 22
 
 Task 22 migrates quotation details, draft editor, customer history and Dashboard to the existing shared quotation service. Direct detail requests use the route ID; history uses the canonical customer filter and Dashboard reads the full paginated directory. Existing list, layout and mock mutation rules remain unchanged. Only design-review sample navigation still uses quotation fixture IDs; no functional screen reads quotation content from fixtures. Eight new tests and 104 previous non-Zod tests passed in isolation (112/112); full local target is 118 tests. UI quotation writes remain previews until Tasks 23–26. Dynamic dashboard periods, monetary precision and production persistence/authorization remain future work. See [Quotation Details & History](../docs/quotation-details.md).
+
+### Task 22 — Review Status
+
+- Static implementation review: Approved.
+- Shared quotation reader integration: Completed.
+- New automated test definitions: 8.
+- Expected full automated test count: 118.
+- Local testing: Passed, developer-reported.
+- Independent test execution: Not performed.
+- Final documentation verification: Pending.
+- Quotation creation workflow: Planned for Task 23.
+
+Reviewed implementation: `be7a51a8b20ca948ccc1b59346933c4000e76011`.
+
+See [Task 22 repository review](../docs/quotation-details.md#6-final-repository-review--task-22).

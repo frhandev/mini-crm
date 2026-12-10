@@ -67,3 +67,64 @@ Preview error/loading checks are not real failed-request injection. Do not claim
 ## 5. Closure and next stage
 
 The intended closure gate is 118/118 local tests, four quality commands, dev startup, six manual checks, and repository review. All functional quotation readers are prepared for Task 23 creation, subject to local verification. The full directory is transitional, not a scalable replacement for targeted history queries or the future dashboard aggregate endpoint. Real authorization, durability, decimal arithmetic, audit history, dynamic dashboard periods, and concurrency remain future work.
+
+## 6. Final Repository Review — Task 22
+
+**Review date:** 11 December 2026.
+
+**Reviewed implementation:** `be7a51a8b20ca948ccc1b59346933c4000e76011`
+
+**Branch:** `feature/quotation-details`
+
+**Baseline:** `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`
+
+### Repository verification
+
+The implementation branch is one commit ahead and zero commits behind main. The comparison contains ten changed files, with 453 additions and 20 deletions.
+
+All reviewed changes are related to Task 22. No dependency, stylesheet, service contract, database schema, or quotation mutation rule changes were introduced.
+
+### Implementation verification
+
+- Quotation details use direct service lookup.
+- Customer quotation history uses the canonical customer identifier.
+- Dashboard quotation data uses the shared paginated directory.
+- Draft editing resolves quotation data from the shared service.
+- Non-Draft editing routes redirect to quotation details.
+- Functional quotation fixture reads were removed from PreviewScreen.
+- Design-review sample navigation retains fixture identifiers only.
+- Loading, error, missing-record and retry handling are preserved.
+- Obsolete asynchronous results are prevented from updating the current view.
+- Existing quotation mutation controls remain previews.
+
+### Automated verification
+
+All eight new test cases, QD-01 through QD-08, are present in the reviewed commit.
+
+| Verification | Result |
+| --- | --- |
+| Previous approved automated tests | 110 |
+| New automated test definitions | 8 |
+| Expected full suite | 118 |
+| Documented preparation tests | 8/8 passed |
+| Documented preparation regression | 112/112 passed |
+| Local automated testing | Passed, developer-reported |
+| Exact local test count | Not independently verified |
+| Independent execution during final review | Not performed |
+| Browser automation | Not performed |
+
+The developer confirmed successful local testing before pushing the implementation. Exact terminal output, execution duration, tested working-tree equivalence and individual quality command results were not supplied for this review.
+
+### Review limitations
+
+The repository review establishes the implementation structure and static correctness of the inspected read paths. It does not establish independent browser execution or a fresh automated test run.
+
+The full directory reader remains a transitional implementation. Production dashboard aggregation, HTTP request cancellation, monetary precision, durable persistence and audit history remain future work.
+
+### Review decision
+
+Static implementation review: Approved.
+
+No mandatory implementation change was identified within the reviewed Task 22 scope.
+
+Final documentation verification and confirmation of the local acceptance results remain the closure requirements before merging.

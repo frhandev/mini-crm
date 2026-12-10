@@ -177,3 +177,17 @@ Task 21 local verification: 110/110 automated tests passed via `npm test` (termi
 ## 7. Subsequent integration — Task 22
 
 Task 22 migrates quotation details, draft editor, customer history and Dashboard to the existing shared quotation service. Direct detail requests use the route ID; history uses the canonical customer filter and Dashboard reads the full paginated directory. Existing list, layout and mock mutation rules remain unchanged. Only design-review sample navigation still uses quotation fixture IDs; no functional screen reads quotation content from fixtures. Eight new tests and 104 previous non-Zod tests passed in isolation (112/112); full local target is 118 tests. UI quotation writes remain previews until Tasks 23–26. Dynamic dashboard periods, monetary precision and production persistence/authorization remain future work. See [Quotation Details & History](./quotation-details.md).
+
+### Task 22 — Shared Reader Integration Review
+
+The shared quotation service is now consumed by the quotation list, direct details, customer history, Dashboard and draft editor.
+
+The reviewed implementation uses the same singleton service without introducing an additional functional quotation store. Customer history preserves archived relationships, and the directory reader supports multiple pages.
+
+The QD-08 integration test verifies consistency across service read paths after isolated quotation creation, updates and status transitions.
+
+UI quotation writes remain disabled at this stage. Task 23 introduces the first functional quotation creation workflow.
+
+Reviewed implementation: `be7a51a8b20ca948ccc1b59346933c4000e76011`.
+
+See [Quotation Details & History](./quotation-details.md).
