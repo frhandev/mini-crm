@@ -1,0 +1,69 @@
+# Mini CRM — Quotation Details & History (Task 22)
+
+## 1. Scope and baseline
+
+Baseline: `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2` (Task 21 merged into main). Task 22 migrates the remaining functional quotation readers to the shared mock `quotationService`. No UI mutation, HTTP endpoint, new dependency, CSS, service contract or database change is introduced. The existing visual components, table, customer tabs and draft editor remain unchanged.
+
+| Consumer | Read path |
+| --- | --- |
+| Quotation list | Existing `useQuotations` (Task 21) |
+| Quotation details | `useQuotationDetails` / `getQuotationById` |
+| Draft editor | Same direct lookup; non-Draft redirects to detail |
+| Customer history | `useQuotationDirectory` with canonical customer ID |
+| Dashboard | `useQuotationDirectory` without a customer filter |
+
+The `quotes` fixture is no longer imported by `PreviewScreen`. The design-review selector in `Preview.tsx` still uses stable sample IDs from fixtures to choose an example route; it does not provide record content to any screen. All functional record content is resolved from the service. A sample draft ID may later become non-Draft and redirect to details. Activity records remain demonstration fixtures.
+
+## 2. Implementation
+
+`quotation-details.ts` calls `getQuotationById(actor, id)` directly; absent IDs and ApiError 400/404 map to missing, whereas authorization and unexpected errors map to error. Cleanup suppresses obsolete callbacks. `useQuotationDetails.ts` associates results with the actor, ID, enabled flag and retry attempt. Disabled reads return idle; missing IDs return missing without a service call.
+
+`quotation-directory.ts` requests pages of 100 in newest-first order until `totalPages` is reached. Customer history passes `customerId` on every request; Dashboard requests all records. A failed page rejects the entire read. `useQuotationDirectory.ts` memoizes the actor, filter, enabled flag and retry attempt; obsolete callbacks cannot update current results. Disabled reads return an empty success without reading the store.
+
+`PreviewScreen.tsx` calls all hooks unconditionally but enables only the needed reads. Customer history waits for a successful customer lookup and uses its canonical ID. Quote detail/edit routes resolve the related customer from the existing customer directory, including archived customers; missing records/relationships redirect to `/404`. Non-Draft editor URLs redirect to details. The Dashboard empty preview skips quotation reads. Existing route-level loading/error scenarios and retry controls are retained; each failed reader has its own retry. Navigation remounts the screen and reloads data from the same singleton. There is no live subscription or cross-store transaction.
+
+The existing customer history selector is retained, including all quotation statuses and deterministic ordering. Dashboard totals, recent quotation list and status distribution consume the service records. Its fixed date caption and June–November preview trend window are unchanged and must be made dynamic in Task 27; the trend does not yet represent every new month. The displayed quotation status timeline is derived from the current status, not a persisted audit history. Monetary rounding is still Task 25 scope. Draft editing/sending and creation controls remain previews until Tasks 23–26.
+
+## 3. Automated verification
+
+Run from `frontend/` with the existing dependencies and intended Node 24 LTS:
+
+```powershell
+node --test tests/quotation-details.test.mjs
+npm test
+npm run format
+npm run format:check
+npm run lint
+npm run build
+npm run dev
+```
+
+| ID | Coverage | Preparation |
+| --- | --- | --- |
+| QD-01 | Direct detail actor/ID forwarding and complete response | Pass |
+| QD-02 | Both roles, archived customer history and empty draft | Pass |
+| QD-03 | Missing vs error mapping and subsequent successful read | Pass |
+| QD-04 | Obsolete success and rejection suppression | Pass |
+| QD-05 | All 205 records over three pages, customer filter and order | Pass |
+| QD-06 | All statuses, archived relationships and empty results | Pass |
+| QD-07 | Failed directory page rejects whole read; retry from page one | Pass |
+| QD-08 | Cross-reader consistency after isolated service writes | Pass |
+
+Preparation: Node 22.16.0 with `--experimental-strip-types`; 8/8 new tests passed in 146.190407 ms; combined non-Zod regression 112/112 passed in 726.394497 ms, zero failed/cancelled/skipped/todo. Strict TypeScript 5.8.3 no-emit compilation passed for the non-React read helpers and imported service/types. The test tree uses earlier delivery copies, not an exact checkout of main. Customer service/contracts/seed, pagination, Customer/Member/Quote types and ApiError match the current Git blob hashes; other restored source/tests may differ, including formatting. Six existing Zod tests were not executed because dependencies are unavailable. Full local target: 118 tests (110 previous + 8 new). React hook/component build, ESLint, browser and CI remain pending. QD-08 writes only to independent test service instances, not the UI or shared application store.
+
+## 4. Manual acceptance checklist
+
+| ID | Scenario | Expected |
+| --- | --- | --- |
+| QD-M01 | Open normal detail and empty draft as Admin and Sales | Reference, customer, items, total and status match the list; empty item view intact |
+| QD-M02 | Open a Draft edit URL and a non-Draft edit URL | Existing editor data populated; non-Draft redirects to details; saving remains a preview |
+| QD-M03 | Open active/archived customer histories, then a newly created customer | Matching historical quotes and links only; archived history retained; new customer empty |
+| QD-M04 | Open Dashboard, verify counts, amounts, recent records and status distribution; use empty preview | Original 36 seed quotations; newest records first; empty scenario shows zero without quotation read |
+| QD-M05 | Open malformed and unknown quotation IDs; exercise available preview loading/error controls | Missing route shows 404; loading/error screens remain usable; no console errors |
+| QD-M06 | Navigate quickly between list, details, customer history and editor; inspect responsive UI | No stale record flash or broken navigation; existing layout retained |
+
+Preview error/loading checks are not real failed-request injection. Do not claim independent browser automation or actual UI quotation persistence from this checklist.
+
+## 5. Closure and next stage
+
+The intended closure gate is 118/118 local tests, four quality commands, dev startup, six manual checks, and repository review. All functional quotation readers are prepared for Task 23 creation, subject to local verification. The full directory is transitional, not a scalable replacement for targeted history queries or the future dashboard aggregate endpoint. Real authorization, durability, decimal arithmetic, audit history, dynamic dashboard periods, and concurrency remain future work.

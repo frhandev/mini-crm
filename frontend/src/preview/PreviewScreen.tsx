@@ -17,13 +17,15 @@ import { useCustomerDetails } from '@/features/customers/useCustomerDetails';
 import { QuotationsPage } from '@/features/quotations/QuotationsPage';
 import { QuotationDetailsPage } from '@/features/quotations/QuotationDetailsPage';
 import { QuotationBuilderPage } from '@/features/quotations/QuotationBuilderPage';
+import { useQuotationDetails } from '@/features/quotations/useQuotationDetails';
+import { useQuotationDirectory } from '@/features/quotations/useQuotationDirectory';
 
 import { UserList } from '@/features/users/UsersPage';
 import { Profile } from '@/features/profile/ProfilePage';
 import { Settings } from '@/features/settings/SettingsPage';
 import { History } from '@/features/activity/ActivityPage';
 
-import { quotes, members, activities } from './fixtures';
+import { members, activities } from './fixtures';
 
 import type { Scenario } from './types';
 
@@ -48,11 +50,30 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
 
   const details = useCustomerDetails(member, id, needsDetails && normalRead);
 
-  const quote = quotes.find((record) => record.id === id);
+  const quotation = useQuotationDetails(
+    member,
+    id,
+    normalRead && (page === 'quote' || page === 'editQuote'),
+  );
+
+  const historyCustomerId =
+    page === 'customer' && details.state.status === 'success' ? details.state.customer.id : undefined;
+
+  const quotationDirectory = useQuotationDirectory(
+    member,
+    normalRead && ((page === 'dashboard' && scenario !== 'empty') || !!historyCustomerId),
+    historyCustomerId,
+  );
 
   const selectedCustomerId = searchParams.get('customerId') || undefined;
 
-  if (scenario === 'loading' || state.status === 'loading' || details.state.status === 'loading') {
+  if (
+    scenario === 'loading' ||
+    state.status === 'loading' ||
+    details.state.status === 'loading' ||
+    quotation.state.status === 'loading' ||
+    quotationDirectory.state.status === 'loading'
+  ) {
     return (
       <>
         <Header title={pageNames[page]} description="Kayıtlar yükleniyor…" />
@@ -74,7 +95,16 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
     return <SystemPage page="error" go={go} retry={details.retry} />;
   }
 
+  if (quotation.state.status === 'error') {
+    return <SystemPage page="error" go={go} retry={quotation.retry} />;
+  }
+
+  if (quotationDirectory.state.status === 'error') {
+    return <SystemPage page="error" go={go} retry={quotationDirectory.retry} />;
+  }
+
   const customers = state.customers;
+  const quotes = quotationDirectory.state.quotations;
 
   switch (page) {
     case 'dashboard':
@@ -118,15 +148,25 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
         />
       );
 
-    case 'quote': {
-      if (!quote) {
+    case 'quote':
+    case 'editQuote': {
+      if (quotation.state.status !== 'success') {
         return <Navigate to={routePaths.missing} replace />;
       }
 
+      const quote = quotation.state.quotation;
       const quoteCustomer = customers.find((record) => record.id === quote.customerId);
 
       if (!quoteCustomer) {
         return <Navigate to={routePaths.missing} replace />;
+      }
+
+      if (page === 'editQuote') {
+        if (quote.status !== 'Draft') {
+          return <Navigate to={getPagePath('quote', quote.id)} replace />;
+        }
+
+        return <QuotationBuilderPage quote={quote} customers={customers} go={go} scenario={scenario} />;
       }
 
       return (
@@ -154,19 +194,6 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
         />
       );
     }
-
-    case 'editQuote':
-      if (!quote) {
-        return <Navigate to={routePaths.missing} replace />;
-      }
-
-      if (quote.status !== 'Draft') {
-        return <Navigate to={getPagePath('quote', quote.id)} replace />;
-      }
-
-      return (
-        <QuotationBuilderPage quote={quote} customers={customers} go={go} scenario={scenario} />
-      );
 
     case 'users':
       return <UserList members={members} />;
