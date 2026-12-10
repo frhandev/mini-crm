@@ -191,3 +191,17 @@ UI quotation writes remain disabled at this stage. Task 23 introduces the first 
 Reviewed implementation: `be7a51a8b20ca948ccc1b59346933c4000e76011`.
 
 See [Quotation Details & History](./quotation-details.md).
+
+## 8. Subsequent Integration — Task 23
+
+The existing createQuotation method is now integrated into the frontend quotation builder.
+
+The frontend submits customer identifiers and mapped item values. The shared service validates customer eligibility and quotation data and generates identifiers, references, timestamps, totals and initial Draft status.
+
+All functional quotation readers use the same service store. No additional quotation store or dependency was introduced.
+
+Local verification passed with 126/126 automated tests and 7/7 developer-reported manual checks.
+
+Existing draft updates and status transitions remain deferred to Task 26.
+
+See [Quotation Creation & Customer Selection](./quotation-creation.md).

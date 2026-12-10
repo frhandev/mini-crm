@@ -582,3 +582,17 @@ All eight new automated test definitions were verified. Local testing was report
 Static implementation review passed. Final documentation and local acceptance confirmation remain pending.
 
 See [Task 22 repository review](./quotation-details.md#6-final-repository-review--task-22).
+
+## 25. Quotation Creation & Customer Selection — Task 23
+
+Task 23 introduces functional quotation creation through the existing shared quotation service.
+
+The quotation builder supports active customer selection, empty drafts, valid initial items, duplicate submission protection, safe error handling and navigation to the created quotation's details.
+
+The existing architecture and visual components are preserved. Design preview scenarios and existing draft editing remain non-mutating.
+
+Local verification passed: 126/126 automated tests, 7/7 developer-reported manual acceptance checks and 4/4 quality checks.
+
+The implementation was reviewed on main at commit `a40229875d746d0bc85a1a7353e6fbe938c95664`.
+
+See [Quotation Creation & Customer Selection](./quotation-creation.md).

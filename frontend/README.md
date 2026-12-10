@@ -426,3 +426,30 @@ Task 22 migrates quotation details, draft editor, customer history and Dashboard
 Reviewed implementation: `be7a51a8b20ca948ccc1b59346933c4000e76011`.
 
 See [Task 22 repository review](../docs/quotation-details.md#6-final-repository-review--task-22).
+
+## Quotation Creation & Customer Selection — Task 23
+
+Functional quotation creation is implemented using the existing shared mock quotation service.
+
+- Active customer selection and preselection.
+- Empty draft creation.
+- Valid initial quotation items.
+- Duplicate submission protection.
+- Safe validation and service error messages.
+- Navigation to the created quotation's details.
+- Consistent quotation data across functional readers.
+- Non-mutating design previews.
+
+Verification results:
+
+- Automated tests: 126/126 passed.
+- Manual acceptance: 7/7 passed, developer-reported.
+- Quality checks: 4/4 passed.
+- Production build: Passed.
+- Static code review: Approved.
+
+Implementation commit: `a40229875d746d0bc85a1a7353e6fbe938c95664`.
+
+Existing draft updates and quotation status transitions remain planned for Task 26.
+
+See [Quotation Creation & Customer Selection](../docs/quotation-creation.md).
