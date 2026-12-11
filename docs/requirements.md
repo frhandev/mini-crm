@@ -274,6 +274,12 @@ stateDiagram-v2
 
 All other state-changing transitions shall be rejected with `409 Conflict`. Repeated requests targeting the current state are addressed in Section 8.
 
+#### Task 26 — Mock lifecycle policy (OD-04 and OD-09)
+
+The mock UI and service allow both active roles to edit Draft quotations, including empty drafts, and to replace the customer with an existing active customer. An archived customer cannot remain the selected customer when saving a normal draft update, and a draft associated with an archived customer cannot be sent. Draft -> Sent requires at least one valid line and valid monetary amounts. Sent -> Accepted or Rejected remains possible after customer archival. Sent and terminal quotations cannot be edited; repeated, reverse and otherwise disallowed transitions return 409 in the mock. Marking Sent does not send email. OD-04 and OD-09 production approval, transaction boundaries, stale-client versioning and distributed concurrency remain open.
+
+See [Task 26 implementation and verification](quotation-mutations.md).
+
 Changing a quotation to Sent records its status; it does not imply automatic email delivery.
 
 ### 5.2 Quotation Calculation Rules
@@ -436,12 +442,12 @@ The following decisions require confirmation before implementation of the affect
 | OD-01 | JWT and session management | Define token transport, storage, expiration, refresh, and server-side logout/revocation behavior. |
 | OD-02 | Customer validation | Define mandatory and optional fields, maximum lengths, and any uniqueness constraints. |
 | OD-03 | Record-level access | Confirm whether sales employees can access all customers and quotations or only assigned records. |
-| OD-04 | Archived customers | Define default list filtering, whether archived records may be edited or restored, and whether existing drafts for archived customers may be edited or sent. |
+| OD-04 | Archived customers | Task 26 mock quotation policy implemented: archived-customer drafts cannot be saved for the same archived customer or sent; active reassignment is allowed; prior Sent outcomes may be recorded after archival. Production business approval, default list filtering and customer edit/restore policy remain open. |
 | OD-05 | Quotation reference format | Confirm the generation format; proposed example: `QUO-2026-0001`. |
 | OD-06 | Currency and rounding | Task 25 mock MVP implemented and tested: TRY, quantity scale 3, price scale 2, half-up per line, sum rounded lines; limits and validation defined in Section 5.2. Production business approval, decimal wire/storage enforcement and any future tax/discount policy remain unresolved. |
 | OD-07 | Dashboard metrics | Define inclusion of archived customers and quotation statuses, aggregation periods, and sales overview metrics. |
 | OD-08 | API conventions | Confirm standardized error format, maximum page size, default ordering, and query parameter names. |
-| OD-09 | Repeated requests and concurrency | Define behavior for repeated archive/status requests and concurrent quotation edits or status transitions. |
+| OD-09 | Repeated requests and concurrency | Mock: repeated customer archive is idempotent; repeated/disallowed quotation transitions return 409; overlapping quotation mutations use snapshot comparison within one store. Task 26 adds UI request locking. Production idempotency, version/ETag, transaction and concurrency policy remain open. |
 | OD-10 | Optional features | Confirm scope, permissions (including PDF export), and API contracts for FR-11 through FR-14 if selected. |
 | OD-11 | Performance testing | Confirm the test environment, workload duration, and request mix for NFR-02. |
 | OD-12 | Initial user provisioning | Define how Admin and Sales Employee accounts will be provisioned if the user management feature is deferred. |

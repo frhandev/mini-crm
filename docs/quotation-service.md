@@ -2,7 +2,7 @@
 
 ## 1. Scope and baseline
 
-**Reading guide:** Sections 1–5 record the Task 20 service foundation and its historical verification state. Sections 6–10 track later integration. The current UI supports normal draft creation, dynamic items and shared fixed-point monetary validation; existing draft updates and status changes remain deferred to Task 26. See Section 10 for the Task 25 results.
+**Reading guide:** Sections 1–5 record the Task 20 service foundation and its historical verification state. Sections 6–11 track later integration. The current UI supports normal draft creation, dynamic items, shared fixed-point monetary validation, draft updates and permitted status changes. See Section 11 for the Task 26 results.
 
 Task 19 was approved at `69e43ed54edb5086c3cac4e0ce59cff2f2b8b284` and merged into main at `1bfcba577cb37e089e6f7f660f6008b6a5fedd50`. Task 20 establishes the mock quotation data/service layer while preserving existing customer behavior and UI design. The current `Quote`, `Item`, `Status`, `Member`, `PaginatedResponse<T>` and `ApiError` types are reused. No new dependency, route, component, CSS, HTTP endpoint implementation or persistent storage is introduced.
 
@@ -227,3 +227,13 @@ The mock service calls `quotationTotalAmount` for response totals and validates 
 Local verification: 7/7 monetary unit tests (290.898 ms), 5/5 monetary integration tests (406.3811 ms), 146/146 full regression tests (1322.0559 ms), 8/8 developer-reported manual acceptance checks and 4/4 quality checks passed. Production build and development startup succeeded. No failed, cancelled, skipped or todo tests. Reviewed implementation: `966c8c44d398644b0cb9650efd21c6fd9a90818b`. Static code review: approved (97/100), with documentation verification and merge pending at the review snapshot. Full-suite execution and manual browser verification were developer-performed; independent full execution, CI results and exact tested working-tree equivalence are not claimed.
 
 See [Monetary Calculations & Validation](./quotation-money.md).
+
+## 11. Subsequent Integration — Task 26
+
+The existing service implementation and contracts are unchanged. Task 26 connects its existing draft update and status methods to the UI. Request mapping sends only editable fields; response totals, metadata and allowed status transitions remain service-controlled. Snapshot comparison in the service prevents a mutation that awaited customer lookup from overwriting a newer quotation snapshot within the same store.
+
+The mock UI and service allow both active roles to edit Draft quotations, including empty drafts, and to replace the customer with an existing active customer. An archived customer cannot remain the selected customer when saving a normal draft update, and a draft associated with an archived customer cannot be sent. Draft -> Sent requires at least one valid line and valid monetary amounts. Sent -> Accepted or Rejected remains possible after customer archival. Sent and terminal quotations cannot be edited; repeated, reverse and otherwise disallowed transitions return 409 in the mock. Marking Sent does not send email. OD-04 and OD-09 production approval, transaction boundaries, stale-client versioning and distributed concurrency remain open.
+
+Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full regression tests (1978.3039 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. Reviewed implementation: `afcb5052844a3ee9256293328903b65be098bd6b`. Static code review: approved (97/100); documentation review and merge pending at this snapshot. The complete local suite and manual checks were developer-performed; independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Edit Draft & Status Transitions](./quotation-mutations.md).

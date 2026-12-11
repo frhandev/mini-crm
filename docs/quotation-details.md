@@ -132,3 +132,11 @@ The documentation was subsequently reviewed and Task 22 was approved for merge (
 ## 7. Subsequent Verification — Tasks 23 and 24
 
 All eight QD tests passed in the developer-supplied Task 23 and Task 24 full regression logs. Task 23 local verification passed 126/126 automated tests and 4/4 quality checks; Task 24 passed 134/134 automated tests and 4/4 quality checks. Both tasks' seven manual acceptance scenarios passed according to developer confirmation. These results do not establish a separate historical Task 22 manual checklist or independent browser run. The quotation creation workflow and dynamic forms reuse the same read service; existing draft updates and status changes remain deferred to Task 26. See [Task 23 verification](./quotation-creation.md#12-final-verification-results--task-23) and [Task 24 verification](./quotation-items.md#6-automated-verification).
+
+## 8. Subsequent Integration — Task 26
+
+The details page now performs permitted status changes via the existing shared service after confirmation. It renders the returned snapshot only after success; failed operations keep the dialog open with a safe error. The edit action is restricted to Draft, and direct non-Draft edit routes redirect to details using the existing route guard. The timeline remains derived from status, not a persisted audit trail. List, history and Dashboard readers obtain updated records on navigation.
+
+Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full regression tests (1978.3039 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. Reviewed implementation: `afcb5052844a3ee9256293328903b65be098bd6b`. Static code review: approved (97/100); documentation review and merge pending at this snapshot. The complete local suite and manual checks were developer-performed; independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Edit Draft & Status Transitions](./quotation-mutations.md).

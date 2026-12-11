@@ -28,6 +28,7 @@ import {
   getQuotationCreationError,
   saveNewQuotation,
 } from './quotation-creation';
+import { getQuotationMutationError, saveDraftQuotation } from './quotation-mutations';
 
 import {
   quotationFormSchema,
@@ -137,42 +138,53 @@ export function QuotationBuilderPage({
 
     saving.current = true;
     setIsSaving(true);
-    let created = false;
+    let saved = false;
     clearFeedback();
 
     try {
       await handleSubmit(async (values) => {
         if (!mounted.current || scenario === 'invalid') return;
 
-        const retainsOriginalCustomer =
+        // Historical archived selections remain available in design previews only.
+        const retainsPreviewCustomer =
+          scenario !== 'normal' &&
           quote?.customerId === values.customerId &&
           customers.some((record) => record.id === values.customerId);
-
-        const customerError = retainsOriginalCustomer
+        const customerError = retainsPreviewCustomer
           ? undefined
           : getQuotationCustomerError(customers, values.customerId);
 
         if (customerError) {
-          setError('customerId', { type: 'validate', message: customerError });
+          setError('customerId', {
+            type: 'validate',
+            message:
+              quote &&
+              customers.some((record) => record.id === values.customerId && record.isArchived)
+                ? 'Arşivlenen müşteri için taslak kaydedilemez. Aktif bir müşteri seçin.'
+                : customerError,
+          });
           return;
         }
 
-        // Existing draft writes belong to Task 26.
-        if (quote) {
-          setDone(true);
-          return;
-        }
+        const result = quote
+          ? await saveDraftQuotation(
+              quotationService,
+              user,
+              scenario,
+              quote.id,
+              values.customerId,
+              values.items,
+            )
+          : await saveNewQuotation(
+              quotationService,
+              user,
+              scenario,
+              values.customerId,
+              values.items,
+            );
 
-        const result = await saveNewQuotation(
-          quotationService,
-          user,
-          scenario,
-          values.customerId,
-          values.items,
-        );
-
-        if (result.status === 'created') {
-          created = true;
+        if (result.status !== 'preview') {
+          saved = true;
           if (mounted.current) go('quote', result.quotation.id);
           return;
         }
@@ -181,11 +193,15 @@ export function QuotationBuilderPage({
       })();
     } catch (error) {
       if (mounted.current) {
-        setError('root.server', { message: getQuotationCreationError(error) });
+        setError('root.server', {
+          message: quote
+            ? getQuotationMutationError(error, 'update')
+            : getQuotationCreationError(error),
+        });
       }
     } finally {
-      // Keep the lock after successful creation.
-      if (!created) {
+      // Keep the lock after a successful write until navigation unmounts the form.
+      if (!saved) {
         saving.current = false;
         if (mounted.current) setIsSaving(false);
       }
@@ -230,6 +246,11 @@ export function QuotationBuilderPage({
             {customer && (
               <p>
                 {customer.name} · {customer.email}
+              </p>
+            )}
+            {scenario === 'normal' && customer?.isArchived && !errors.customerId && (
+              <p className="invalid" role="alert">
+                Arşivlenen müşteri için taslak kaydedilemez. Aktif bir müşteri seçin.
               </p>
             )}
             {errors.customerId?.message && (

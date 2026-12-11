@@ -8,7 +8,7 @@ The project has transitioned from the UI/UX prototyping phase to the Frontend En
 
 The architecture follows the separation of concerns principle to improve maintainability, scalability, and future backend integration.
 
-**Current status (Task 25 review snapshot):** customer operations and quotation creation use shared in-memory services; quotation items use schema-backed dynamic forms and shared fixed-point monetary calculations. See Section 27 for the latest verification. Earlier task sections document their historical implementation and verification state, not outstanding work in the current version.
+**Current status (Task 26 review snapshot):** customer operations and quotation creation, draft updates and status transitions use shared in-memory services; quotation items use schema-backed dynamic forms and shared fixed-point monetary calculations. See Section 28 for the latest verification. Earlier task sections document their historical implementation and verification state, not outstanding work in the current version.
 
 ## 2. Application Entry Point
 
@@ -616,3 +616,15 @@ The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to t
 Local verification: 7/7 monetary unit tests (290.898 ms), 5/5 monetary integration tests (406.3811 ms), 146/146 full regression tests (1322.0559 ms), 8/8 developer-reported manual acceptance checks and 4/4 quality checks passed. Production build and development startup succeeded. No failed, cancelled, skipped or todo tests. Reviewed implementation: `966c8c44d398644b0cb9650efd21c6fd9a90818b`. Static code review: approved (97/100), with documentation verification and merge pending at the review snapshot. Full-suite execution and manual browser verification were developer-performed; independent full execution, CI results and exact tested working-tree equivalence are not claimed.
 
 See [Monetary Calculations & Validation](./quotation-money.md).
+
+## 28. Edit Draft & Status Transitions — Task 26
+
+Task 25 was approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`.
+
+The existing `quotationService` is the only quotation store. `quotation-mutations.ts` maps draft updates to `updateQuotation(actor, id, { customerId, items })` and status changes to `changeQuotationStatus(actor, id, { status })`, bypassing writes in all non-normal scenarios. It provides UI transition guidance and safe operation-specific errors; the service independently validates the live record, actor, customer and monetary rules. The builder retains React Hook Form, Zod, fixed-point calculations, dirty-cancel confirmation and synchronous submission locking. On successful update it navigates to the same quotation ID. The details page renders the returned snapshot only after success, guards repeated confirmation, and retains the dialog on failure. The shared Modal supports an optional `busy` flag (default false) that disables close and prevents escape/outside dismissal during the request. Route remounts refresh readers when navigating; this is not a real-time subscription. The status timeline is derived from the current state, not an audit log.
+
+The mock UI and service allow both active roles to edit Draft quotations, including empty drafts, and to replace the customer with an existing active customer. An archived customer cannot remain the selected customer when saving a normal draft update, and a draft associated with an archived customer cannot be sent. Draft -> Sent requires at least one valid line and valid monetary amounts. Sent -> Accepted or Rejected remains possible after customer archival. Sent and terminal quotations cannot be edited; repeated, reverse and otherwise disallowed transitions return 409 in the mock. Marking Sent does not send email. OD-04 and OD-09 production approval, transaction boundaries, stale-client versioning and distributed concurrency remain open.
+
+Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full regression tests (1978.3039 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. Reviewed implementation: `afcb5052844a3ee9256293328903b65be098bd6b`. Static code review: approved (97/100); documentation review and merge pending at this snapshot. The complete local suite and manual checks were developer-performed; independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Edit Draft & Status Transitions](./quotation-mutations.md).

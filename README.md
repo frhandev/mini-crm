@@ -134,15 +134,15 @@ mini-crm/
 
 This project is under active development. Features, architecture, and documentation will be progressively updated throughout the development lifecycle.
 
-### Current implementation — Task 25 review snapshot (11 December 2026)
+### Current implementation — Task 26 review snapshot (11 December 2026)
 
 - Customer module: mock service-backed listing, search, details, creation, editing and administrator archival are functional.
-- Quotation module: shared service-backed list, details, customer history and creation are functional. Dynamic item forms use React Hook Form and Zod. Task 25 adds shared fixed-point TRY calculations, per-line half-up rounding, precision and amount limits. Existing draft updates and status transitions remain deferred.
+- Quotation module: shared service-backed list, details, customer history and creation are functional. Dynamic item forms use React Hook Form and Zod. Task 25 adds shared fixed-point TRY calculations, per-line half-up rounding, precision and amount limits. Task 26 activates normal draft updates and guarded status transitions through the existing mock service; non-normal design previews remain non-mutating.
 - Dashboard: shared mock data and exact minor-unit monetary aggregation are used; dynamic periods, metric definitions and production aggregation remain future work.
 - Authentication: fictional development accounts, mock sessions and client-side route guards only. No production JWT, REST API or durable database is implemented.
-- Task 24 is approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 is implemented and code-review approved (97/100); documentation review and merge remain pending at this snapshot.
-- Task-level progress: 25/70 implemented (35.71%); 24/70 fully approved and merged (34.29%).
-- Latest local verification: 146/146 automated tests, 8/8 developer-reported manual acceptance checks, 4/4 quality checks and successful production build. These are developer-supplied results, not independent CI or browser automation.
+- Task 24 is approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 is approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 is implemented and code-review approved (97/100); documentation review and merge remain pending at this snapshot.
+- Task-level progress: 26/70 implemented (37.14%); 25/70 fully approved and merged (35.71%).
+- Latest local verification: 158/158 automated tests, 10/10 developer-reported manual acceptance checks, 4/4 quality checks and successful production build. These are developer-supplied results, not independent CI or browser automation.
 
 ### Documentation
 
@@ -155,6 +155,7 @@ This project is under active development. Features, architecture, and documentat
 - [Quotation Creation — Task 23](docs/quotation-creation.md)
 - [Dynamic Quotation Items — Task 24](docs/quotation-items.md)
 - [Monetary Calculations & Validation — Task 25](docs/quotation-money.md)
+- [Edit Draft & Status Transitions — Task 26](docs/quotation-mutations.md)
 
 ## Getting Started
 

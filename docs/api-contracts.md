@@ -232,7 +232,7 @@ Retrieve a quotation, its line items, status, reference number, customer associa
 - The backend shall recalculate totals and persist the changes atomically.
 - Attempts to modify content in Sent, Accepted, or Rejected status return `409 Conflict`, leaving existing data unchanged.
 - Reference number and status cannot be modified through this content update endpoint.
-- The detailed line-item update semantics and customer reassignment policy will be finalized with the request schema. Editing existing drafts for archived customers remains subject to OD-04.
+- The Task 26 mock replaces the editable customer ID and complete item array; the target customer must be active. An archived-customer draft can be reassigned to an active customer. Production approval and persistence semantics remain subject to OD-04 and OD-09; see Section 5.7.
 
 ### 5.5 Change Quotation Status
 
@@ -248,7 +248,7 @@ Status changes shall follow the state machine in Section 5.1 of the Requirements
 
 An unrecognized status value returns `400 Bad Request`. Accepted and Rejected are terminal states for state-changing transitions. Repeated requests targeting the current state and concurrency behavior remain subject to OD-09.
 
-Changing a quotation to Sent records its status and locks its content; it does not trigger automatic email delivery. Sending an existing draft associated with a subsequently archived customer remains subject to OD-04.
+Changing a quotation to Sent records its status and locks its content; it does not trigger automatic email delivery. The Task 26 mock blocks sending an archived-customer draft, while a prior Sent quotation may still be accepted or rejected after archival. Production approval remains subject to OD-04; see Section 5.7.
 
 ### 5.6 Monetary policy and mock quotation DTOs — Task 25 (OD-06)
 
@@ -278,6 +278,23 @@ Illustrative create/update body (current mock shape):
 The derived quotation total is 2.02 TRY. The response remains `Quote & { totalAmount: number }` in the mock; it includes the service-generated ID, reference, creation timestamp, status, customer ID and copied items. No BigInt is serialized into JSON. The frontend validates normalized JavaScript numbers, not the original decimal lexical representation. Production request binding must avoid binary floating-point for financial validation, reject out-of-scale values before database rounding, and use fixed-precision `decimal`/`numeric` with an explicitly agreed range. The backend must recalculate and return authoritative totals, even when a client sends forged values. Invalid precision or a line/quotation cap violation returns 400 without a partial mutation in the mock; the same error category is proposed for the backend. Exact error payload and production response projection remain subject to OD-08. Dashboard aggregate precision and wire representation must accommodate totals exceeding a single quotation's cap.
 
 See [Task 25 implementation and verification](quotation-money.md).
+
+### 5.7 Draft update and status mutation — Task 26 (OD-04, OD-09)
+
+This section records the implemented mock workflow and proposed HTTP mapping; no HTTP endpoint has been deployed.
+
+| Operation | Proposed HTTP mapping | Mock request |
+|---|---|---|
+| Update draft | PUT /api/quotations/{id} | `customerId` and complete `items` array (Section 5.6) |
+| Change status | PATCH /api/quotations/{id}/status | `{ "status": "Sent" }` (or an allowed terminal target) |
+
+Both return the updated quotation representation with preserved ID, reference, creation timestamp and computed `totalAmount`. Content updates preserve Draft status; status changes preserve contents and amounts. The UI waits for the service response. Neither caller-provided IDs, references, totals nor system-managed metadata are editable.
+
+The mock UI and service allow both active roles to edit Draft quotations, including empty drafts, and to replace the customer with an existing active customer. An archived customer cannot remain the selected customer when saving a normal draft update, and a draft associated with an archived customer cannot be sent. Draft -> Sent requires at least one valid line and valid monetary amounts. Sent -> Accepted or Rejected remains possible after customer archival. Sent and terminal quotations cannot be edited; repeated, reverse and otherwise disallowed transitions return 409 in the mock. Marking Sent does not send email. OD-04 and OD-09 production approval, transaction boundaries, stale-client versioning and distributed concurrency remain open.
+
+Malformed input/invalid monetary values return 400, unauthenticated/disabled actors return 401, absent records or required customers return 404, and state/customer conflicts return 409 in the mock. The UI maps errors to safe messages. Production 403 handling, error payloads and concurrency tokens remain to be finalized. The mock does not implement HTTP, transactional persistence or version-based stale client protection.
+
+See [Task 26 implementation and verification](quotation-mutations.md).
 
 ## 6. Dashboard Endpoints
 

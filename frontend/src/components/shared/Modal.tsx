@@ -10,16 +10,24 @@ type ModalProps = {
   close: () => void;
   trigger?: ReactNode;
   drawer?: boolean;
+  busy?: boolean;
 };
 
-export function Modal({ title, children, close, trigger, drawer = false }: ModalProps) {
+export function Modal({
+  title,
+  children,
+  close,
+  trigger,
+  drawer = false,
+  busy = false,
+}: ModalProps) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   return (
     <Dialog.Root
       open
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && !busy) {
           close();
         }
       }}
@@ -31,7 +39,14 @@ export function Modal({ title, children, close, trigger, drawer = false }: Modal
 
         <Dialog.Content
           aria-describedby={undefined}
+          aria-busy={busy || undefined}
           className={'modal ' + (drawer ? 'drawer' : '')}
+          onEscapeKeyDown={(event) => {
+            if (busy) event.preventDefault();
+          }}
+          onInteractOutside={(event) => {
+            if (busy) event.preventDefault();
+          }}
           onOpenAutoFocus={() => {
             const activeElement = document.activeElement;
 
@@ -57,7 +72,7 @@ export function Modal({ title, children, close, trigger, drawer = false }: Modal
             <Dialog.Title>{title}</Dialog.Title>
 
             <Dialog.Close asChild>
-              <Button type="button" variant="ghost" aria-label="Kapat">
+              <Button type="button" variant="ghost" aria-label="Kapat" disabled={busy}>
                 <X />
               </Button>
             </Dialog.Close>
