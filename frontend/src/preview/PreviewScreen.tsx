@@ -6,6 +6,9 @@ import { getPagePath, routePaths } from '@/app/route-paths';
 import type { Member } from '@/types/user';
 
 import { Header } from '@/components/shared/Header';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
+import { LoadingState } from '@/components/shared/ReadFeedback';
+import { getReadFeedback } from '@/lib/read-request';
 import { SystemPage } from '@/features/system/SystemPage';
 import { Dashboard } from '@/features/dashboard/DashboardPage';
 
@@ -37,12 +40,21 @@ type PreviewScreenProps = {
   onRetry: () => void;
 };
 
-export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewScreenProps) {
+export function PreviewScreen(props: PreviewScreenProps) {
+  return (
+    <ErrorBoundary onRetry={props.onRetry}>
+      <ScreenContent {...props} />
+    </ErrorBoundary>
+  );
+}
+
+function ScreenContent({ page, member, go, scenario, onRetry }: PreviewScreenProps) {
   const { id } = useParams<{ id: string }>();
 
   const [searchParams] = useSearchParams();
 
-  const normalRead = scenario !== 'loading' && scenario !== 'error';
+  const renderError = import.meta.env.DEV && scenario === 'renderError';
+  const normalRead = scenario !== 'loading' && scenario !== 'error' && !renderError;
   const emptyDashboard = page === 'dashboard' && scenario === 'empty';
   const needsDirectory = ['dashboard', 'quotes', 'quote', 'newQuote', 'editQuote'].includes(page);
   const needsDetails = page === 'customer' || page === 'editCustomer';
@@ -73,44 +85,36 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
 
   const selectedCustomerId = searchParams.get('customerId') || undefined;
 
-  if (
-    scenario === 'loading' ||
-    state.status === 'loading' ||
-    details.state.status === 'loading' ||
-    quotation.state.status === 'loading' ||
-    quotationDirectory.state.status === 'loading'
-  ) {
-    return (
-      <>
-        <Header title={pageNames[page]} description="Kayıtlar yükleniyor…" />
+  const feedback = getReadFeedback([
+    { status: state.status, retry },
+    { status: details.state.status, retry: details.retry },
+    { status: quotation.state.status, retry: quotation.retry },
+    { status: quotationDirectory.state.status, retry: quotationDirectory.retry },
+  ]);
 
-        <div role="status" aria-label="Yükleniyor" className="skeleton" />
-      </>
-    );
-  }
+  // Deliberate render failure is available only in development, for manual testing.
+  if (renderError) throw new Error('Development-only render failure');
 
   if (scenario === 'error') {
     return <SystemPage page="error" go={go} retry={onRetry} />;
   }
 
-  if (state.status === 'error') {
-    return <SystemPage page="error" go={go} retry={retry} />;
+  if (feedback.status === 'error') {
+    return <SystemPage page="error" go={go} retry={feedback.retry} />;
   }
 
-  if (details.state.status === 'error') {
-    return <SystemPage page="error" go={go} retry={details.retry} />;
+  if (scenario === 'loading' || feedback.status === 'loading') {
+    return (
+      <>
+        <Header title={pageNames[page]} description="Kayıtlar yükleniyor…" />
+        <LoadingState />
+      </>
+    );
   }
 
-  if (quotation.state.status === 'error') {
-    return <SystemPage page="error" go={go} retry={quotation.retry} />;
-  }
-
-  if (quotationDirectory.state.status === 'error') {
-    return <SystemPage page="error" go={go} retry={quotationDirectory.retry} />;
-  }
-
-  const customers = state.customers;
-  const quotes = quotationDirectory.state.quotations;
+  const customers = state.status === 'success' ? state.customers : [];
+  const quotes =
+    quotationDirectory.state.status === 'success' ? quotationDirectory.state.quotations : [];
 
   switch (page) {
     case 'dashboard':

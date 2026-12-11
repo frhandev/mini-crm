@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Member } from '@/types/user';
+import { startReadRequest } from '@/lib/read-request';
 import type { QuotationResponse } from './quotation-contracts';
 import { quotationService } from './mock-quotation-service';
 import { readQuotationDirectory } from './quotation-directory';
@@ -13,7 +14,6 @@ export function useQuotationDirectory(member: Member, enabled: boolean, customer
     () => ({ member, enabled, customerId, attempt }),
     [member, enabled, customerId, attempt],
   );
-
   const [completed, setCompleted] = useState<{
     request: typeof request;
     result: DirectoryResult;
@@ -21,21 +21,18 @@ export function useQuotationDirectory(member: Member, enabled: boolean, customer
 
   useEffect(() => {
     if (!request.enabled) return;
-
-    let active = true;
-
-    void readQuotationDirectory(quotationService, request.member, request.customerId).then(
-      (quotations) => {
-        if (active) setCompleted({ request, result: { status: 'success', quotations } });
-      },
-      () => {
-        if (active) setCompleted({ request, result: { status: 'error' } });
-      },
+    return startReadRequest<DirectoryResult>(
+      async () => ({
+        status: 'success',
+        quotations: await readQuotationDirectory(
+          quotationService,
+          request.member,
+          request.customerId,
+        ),
+      }),
+      () => ({ status: 'error' }),
+      (result) => setCompleted({ request, result }),
     );
-
-    return () => {
-      active = false;
-    };
   }, [request]);
 
   const state: DirectoryState = !enabled

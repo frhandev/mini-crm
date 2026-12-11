@@ -1,5 +1,5 @@
 import type { Member } from '@/types/user';
-import { ApiError } from '../../lib/api-error.ts';
+import { isMissingReadError, startReadRequest } from '../../lib/read-request.ts';
 import type { QuotationResponse, QuotationService } from './quotation-contracts.ts';
 
 export type QuotationDetailResult =
@@ -11,28 +11,12 @@ export function startQuotationDetailRequest(
   id: string | undefined,
   onResult: (result: QuotationDetailResult) => void,
 ): () => void {
-  let active = true;
-
-  async function load() {
-    let result: QuotationDetailResult;
-
-    try {
-      result = id
+  return startReadRequest<QuotationDetailResult>(
+    async () =>
+      id
         ? { status: 'success', quotation: await service.getQuotationById(actor, id) }
-        : { status: 'missing' };
-    } catch (error) {
-      result =
-        error instanceof ApiError && (error.status === 400 || error.status === 404)
-          ? { status: 'missing' }
-          : { status: 'error' };
-    }
-
-    if (active) onResult(result);
-  }
-
-  void load();
-
-  return () => {
-    active = false;
-  };
+        : { status: 'missing' },
+    (error) => (isMissingReadError(error) ? { status: 'missing' } : { status: 'error' }),
+    onResult,
+  );
 }

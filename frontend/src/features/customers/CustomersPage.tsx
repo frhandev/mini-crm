@@ -8,6 +8,7 @@ import { SearchBox } from '@/components/shared/SearchBox';
 import { Pages } from '@/components/shared/Pages';
 import { Table } from '@/components/shared/Table';
 import { Empty } from '@/components/shared/Empty';
+import { ErrorState, LoadingState } from '@/components/shared/ReadFeedback';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 
 import { date } from '@/lib/formatters';
@@ -37,17 +38,12 @@ export function CustomersPage({ go, empty = false }: CustomersPageProps) {
 
   useEffect(() => {
     if (!searchPending) return;
-
     return scheduleSearchCommit(pendingSearch, (value) => {
-      dispatch({
-        type: 'searchCommitted',
-        value,
-      });
+      dispatch({ type: 'searchCommitted', value });
     });
   }, [pendingSearch, searchPending]);
 
   const { state, retry } = useCustomers(toCustomerListQuery(controls), empty, !searchPending);
-
   const recoveryPage = state.status === 'success' ? getPageRecovery(state.data) : null;
 
   return (
@@ -63,88 +59,52 @@ export function CustomersPage({ go, empty = false }: CustomersPageProps) {
         <div className="toolbar">
           <SearchBox
             value={controls.searchInput}
-            change={(value) =>
-              dispatch({
-                type: 'searchChanged',
-                value,
-              })
-            }
+            change={(value) => dispatch({ type: 'searchChanged', value })}
             hint="Ad, şirket veya e-posta ara"
           />
-
           <select
             aria-label="Durum"
             value={controls.filter}
             onChange={(event) => {
               const value = event.target.value;
-
               if (value === 'all' || value === 'active' || value === 'archived') {
-                dispatch({
-                  type: 'filterChanged',
-                  value,
-                });
+                dispatch({ type: 'filterChanged', value });
               }
             }}
           >
             <option value="all">Tüm durumlar</option>
-
             <option value="active">Aktif</option>
-
             <option value="archived">Arşivlendi</option>
           </select>
-
           <select
             aria-label="Tarihe göre sırala"
             value={controls.sortOrder}
             onChange={(event) => {
               const value = event.target.value;
-
               if (value === 'newest' || value === 'oldest') {
-                dispatch({
-                  type: 'sortChanged',
-                  value,
-                });
+                dispatch({ type: 'sortChanged', value });
               }
             }}
           >
             <option value="newest">En yeni önce</option>
-
             <option value="oldest">En eski önce</option>
           </select>
-
           <Button variant="outline" onClick={() => dispatch({ type: 'reset' })}>
             Temizle
           </Button>
         </div>
 
-        {state.status === 'loading' && (
-          <div role="status" aria-label="Müşteriler yükleniyor" className="skeleton" />
-        )}
-
-        {state.status === 'error' && (
-          <div className="empty">
-            <p role="alert">{state.message}</p>
-
-            <Button variant="outline" onClick={retry}>
-              Tekrar dene
-            </Button>
-          </div>
-        )}
+        {state.status === 'loading' && <LoadingState label="Müşteriler yükleniyor" />}
+        {state.status === 'error' && <ErrorState message={state.message} retry={retry} />}
 
         {state.status === 'success' && (
           <>
             {recoveryPage !== null ? (
               <>
                 <Empty text="Bu sayfada kayıt bulunamadı." />
-
                 <Button
                   variant="outline"
-                  onClick={() =>
-                    dispatch({
-                      type: 'pageChanged',
-                      value: recoveryPage,
-                    })
-                  }
+                  onClick={() => dispatch({ type: 'pageChanged', value: recoveryPage })}
                 >
                   Geçerli sayfaya dön ({recoveryPage})
                 </Button>
@@ -167,20 +127,14 @@ export function CustomersPage({ go, empty = false }: CustomersPageProps) {
                       <button className="reference" onClick={() => go('customer', customer.id)}>
                         {customer.companyName}
                       </button>
-
                       <small>{customer.name}</small>
                     </td>
-
                     <td>{customer.email}</td>
-
                     <td>{customer.phone}</td>
-
                     <td>
                       <StatusBadge status={customer.isArchived ? 'Archived' : 'Active'} />
                     </td>
-
                     <td>{date(customer.createdAt)}</td>
-
                     <td>
                       <button className="link" onClick={() => go('editCustomer', customer.id)}>
                         Düzenle
@@ -190,18 +144,12 @@ export function CustomersPage({ go, empty = false }: CustomersPageProps) {
                 ))}
               </Table>
             )}
-
             {recoveryPage === null && (
               <Pages
                 count={state.data.totalCount}
                 page={state.data.page}
                 size={state.data.pageSize}
-                change={(value) =>
-                  dispatch({
-                    type: 'pageChanged',
-                    value,
-                  })
-                }
+                change={(value) => dispatch({ type: 'pageChanged', value })}
               />
             )}
           </>

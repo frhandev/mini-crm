@@ -1,7 +1,7 @@
 import type { Customer } from '@/types/customer';
 import type { Member } from '@/types/user';
 import type { Quote } from '@/types/quotation';
-import { ApiError } from '../../lib/api-error.ts';
+import { isMissingReadError, startReadRequest } from '../../lib/read-request.ts';
 import type { CustomerService } from './customer-contracts.ts';
 
 export type CustomerDetailResult =
@@ -13,33 +13,14 @@ export function startCustomerDetailRequest(
   id: string | undefined,
   onResult: (result: CustomerDetailResult) => void,
 ): () => void {
-  let active = true;
-
-  async function load() {
-    let result: CustomerDetailResult;
-
-    try {
-      result = id
-        ? {
-            status: 'success',
-            customer: await service.getCustomerById(actor, id),
-          }
-        : { status: 'missing' };
-    } catch (error) {
-      result =
-        error instanceof ApiError && (error.status === 400 || error.status === 404)
-          ? { status: 'missing' }
-          : { status: 'error' };
-    }
-
-    if (active) onResult(result);
-  }
-
-  void load();
-
-  return () => {
-    active = false;
-  };
+  return startReadRequest<CustomerDetailResult>(
+    async () =>
+      id
+        ? { status: 'success', customer: await service.getCustomerById(actor, id) }
+        : { status: 'missing' },
+    (error) => (isMissingReadError(error) ? { status: 'missing' } : { status: 'error' }),
+    onResult,
+  );
 }
 
 export function getCustomerQuotationHistory(quotes: readonly Quote[], customerId: string): Quote[] {
