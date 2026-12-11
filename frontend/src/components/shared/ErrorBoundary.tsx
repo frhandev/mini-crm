@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { Shield } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { RetryButton } from './ReadFeedback';
 
 type Props = { children: ReactNode; onRetry?: () => void };
@@ -28,7 +29,13 @@ export class ErrorBoundary extends Component<Props, State> {
         <p role="alert">Bu ekran görüntülenemedi. Lütfen tekrar deneyin.</p>
         <div className="actions">
           <RetryButton retry={this.retry} />
+          <Button type="button" variant="outline" onClick={() => window.location.reload()}>
+            Sayfayı yenile
+          </Button>
         </div>
+        <small>
+          Ekran tekrar açılmazsa sayfayı yenileyebilirsiniz. Yenileme örnek verileri sıfırlar.
+        </small>
       </section>
     );
   }

@@ -1,0 +1,81 @@
+/* Release hardening: preserve the existing design and constrain long content. */
+.shell > aside {
+  overflow-y: auto;
+  scroll-padding-block: 8px;
+}
+
+.shell > aside .brand-area {
+  flex-shrink: 0;
+}
+
+.workspace,
+.crumb,
+.account button:first-child,
+.account button:first-child > span:nth-child(2),
+.stat > div,
+.field,
+.login > div {
+  min-width: 0;
+}
+
+.account button:first-child > span:nth-child(2),
+.stat > strong,
+.stat h3,
+.facts dd,
+.activity-feed li {
+  overflow-wrap: anywhere;
+}
+
+.crumb b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crumb svg,
+.profile-menu,
+.mobile-toggle,
+.desktop-toggle {
+  flex-shrink: 0;
+}
+
+/* Keep the focus indicator visible within a horizontally scrollable table. */
+.table-scroll:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (max-width: 650px) {
+  .topbar {
+    gap: 10px;
+    padding-inline: 14px;
+  }
+
+  .record-tabs {
+    flex-wrap: wrap;
+  }
+
+  .toolbar > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .distribution {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .distribution ul {
+    width: 100%;
+  }
+
+  .modal-body {
+    padding: 14px;
+  }
+}

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
 
 import { pageNames, type Go, type Page } from '@/app/navigation';
@@ -10,27 +11,62 @@ import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { LoadingState } from '@/components/shared/ReadFeedback';
 import { getReadFeedback } from '@/lib/read-request';
 import { SystemPage } from '@/features/system/SystemPage';
-import { Dashboard } from '@/features/dashboard/DashboardPage';
 
-import { CustomersPage } from '@/features/customers/CustomersPage';
-import { CustomerDetail } from '@/features/customers/CustomerDetailsPage';
-import { CustomerForm } from '@/features/customers/CustomerFormPage';
 import { useCustomerDirectory } from '@/features/customers/useCustomerDirectory';
 import { useCustomerDetails } from '@/features/customers/useCustomerDetails';
-import { QuotationsPage } from '@/features/quotations/QuotationsPage';
-import { QuotationDetailsPage } from '@/features/quotations/QuotationDetailsPage';
-import { QuotationBuilderPage } from '@/features/quotations/QuotationBuilderPage';
 import { useQuotationDetails } from '@/features/quotations/useQuotationDetails';
 import { useQuotationDirectory } from '@/features/quotations/useQuotationDirectory';
-
-import { UserList } from '@/features/users/UsersPage';
-import { Profile } from '@/features/profile/ProfilePage';
-import { Settings } from '@/features/settings/SettingsPage';
-import { History } from '@/features/activity/ActivityPage';
 
 import { activities } from './fixtures';
 
 import type { Scenario } from './types';
+
+// Define lazy components once, outside render, so module and component identities remain stable.
+const Dashboard = lazy(() =>
+  import('@/features/dashboard/DashboardPage').then((module) => ({ default: module.Dashboard })),
+);
+const CustomersPage = lazy(() =>
+  import('@/features/customers/CustomersPage').then((module) => ({
+    default: module.CustomersPage,
+  })),
+);
+const CustomerDetail = lazy(() =>
+  import('@/features/customers/CustomerDetailsPage').then((module) => ({
+    default: module.CustomerDetail,
+  })),
+);
+const CustomerForm = lazy(() =>
+  import('@/features/customers/CustomerFormPage').then((module) => ({
+    default: module.CustomerForm,
+  })),
+);
+const QuotationsPage = lazy(() =>
+  import('@/features/quotations/QuotationsPage').then((module) => ({
+    default: module.QuotationsPage,
+  })),
+);
+const QuotationDetailsPage = lazy(() =>
+  import('@/features/quotations/QuotationDetailsPage').then((module) => ({
+    default: module.QuotationDetailsPage,
+  })),
+);
+const QuotationBuilderPage = lazy(() =>
+  import('@/features/quotations/QuotationBuilderPage').then((module) => ({
+    default: module.QuotationBuilderPage,
+  })),
+);
+const UserList = lazy(() =>
+  import('@/features/users/UsersPage').then((module) => ({ default: module.UserList })),
+);
+const Profile = lazy(() =>
+  import('@/features/profile/ProfilePage').then((module) => ({ default: module.Profile })),
+);
+const Settings = lazy(() =>
+  import('@/features/settings/SettingsPage').then((module) => ({ default: module.Settings })),
+);
+const History = lazy(() =>
+  import('@/features/activity/ActivityPage').then((module) => ({ default: module.History })),
+);
 
 type PreviewScreenProps = {
   page: Page;
@@ -43,7 +79,16 @@ type PreviewScreenProps = {
 export function PreviewScreen(props: PreviewScreenProps) {
   return (
     <ErrorBoundary onRetry={props.onRetry}>
-      <ScreenContent {...props} />
+      <Suspense
+        fallback={
+          <>
+            <Header title={pageNames[props.page]} description="Ekran yükleniyor…" />
+            <LoadingState label="Ekran yükleniyor" />
+          </>
+        }
+      >
+        <ScreenContent {...props} />
+      </Suspense>
     </ErrorBoundary>
   );
 }
