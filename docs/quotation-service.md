@@ -2,7 +2,7 @@
 
 ## 1. Scope and baseline
 
-**Reading guide:** Sections 1–5 record the Task 20 service foundation and its historical verification state. Sections 6–11 track later integration. The current UI supports normal draft creation, dynamic items, shared fixed-point monetary validation, draft updates and permitted status changes. See Section 11 for the Task 26 results.
+**Reading guide:** Sections 1–5 record the Task 20 service foundation and its historical verification state. Sections 6–12 track later integration. The current UI supports normal draft creation, dynamic items, shared fixed-point monetary validation, draft updates and permitted status changes. See Sections 11–12 for the Task 26 and Task 27 results.
 
 Task 19 was approved at `69e43ed54edb5086c3cac4e0ce59cff2f2b8b284` and merged into main at `1bfcba577cb37e089e6f7f660f6008b6a5fedd50`. Task 20 establishes the mock quotation data/service layer while preserving existing customer behavior and UI design. The current `Quote`, `Item`, `Status`, `Member`, `PaginatedResponse<T>` and `ApiError` types are reused. No new dependency, route, component, CSS, HTTP endpoint implementation or persistent storage is introduced.
 
@@ -237,3 +237,13 @@ The mock UI and service allow both active roles to edit Draft quotations, includ
 Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full regression tests (1978.3039 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. Reviewed implementation: `afcb5052844a3ee9256293328903b65be098bd6b`. Static code review: approved (97/100); documentation review and merge pending at this snapshot. The complete local suite and manual checks were developer-performed; independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
 
 See [Edit Draft & Status Transitions](./quotation-mutations.md).
+
+## 12. Subsequent Integration — Task 27
+
+Task 27 keeps the service contracts and mock store unchanged. Dashboard uses `readQuotationDirectory` through `useQuotationDirectory` to retrieve every page and calculate current totals, status counts, recent records and trend buckets. Customer directory reads likewise cover every page. The dashboard recalculates when revisited after a mutation. There is no separate dashboard service or fixture-derived activity list in this view.
+
+Task 27 mock OD-07 policy: customer totals include archived records; active customer count excludes archived records. Quotation count, status distribution and total quotation value include all statuses and all creation dates; accepted count and value include only currently Accepted quotations. Recent records are sorted by creation timestamp descending with ascending ID tie-break; show up to five quotations and three customers, including archived customers. The 3/6-month selector affects only the quotation trend. Calendar months use Europe/Istanbul, include the current month through the screen clock snapshot, distinguish years and fill missing months with zero. Future and invalid timestamps are excluded from the trend; invalid timestamps are excluded from recent lists. The trend groups current quotation values by creation date, not historical snapshots, payments or acceptance dates. Accepted quotation value is not collected revenue. The recent customer list is not an audit log. Production metric approval, aggregation, precision-safe response serialization and performance verification remain open.
+
+Local verification: 12/12 targeted Dashboard tests (229.0587 ms), 170/170 full regression tests (1539.0323 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. The local full suite and manual checks were developer-performed. The delivered source package was inspected; the remote Task 27 branch was not available at this review snapshot, so final GitHub implementation review, documentation upload verification and merge remain pending. Independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Dashboard Integration](./dashboard-integration.md).

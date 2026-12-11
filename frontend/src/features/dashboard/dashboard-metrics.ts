@@ -60,9 +60,7 @@ function newest<T extends { id: string; createdAt: string }>(
   // Date-based sections exclude records without a usable creation timestamp.
   return records
     .filter((record) => Number.isFinite(Date.parse(record.createdAt)))
-    .sort(
-      (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id),
-    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id))
     .slice(0, limit);
 }
 
