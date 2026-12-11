@@ -511,6 +511,12 @@ An empty list is a successful query, not a missing resource error.
 
 Malformed UUIDs in ID routes are documented as `400`; ASP.NET Core routing/model-binding configuration must be aligned with this proposed behavior, since a route constraint may otherwise produce `404`.
 
+### 8.1 Frontend read error policy — Task 29
+
+Task 29 centralizes read-request lifecycle handling in `lib/read-request.ts`: synchronous throws and asynchronous rejections map to safe results, and cleanup suppresses obsolete successes and failures without cancelling the underlying work. Customer/quotation list adapters retain result contracts and map 401/403 to fixed Turkish messages; other errors use feature-specific generic messages. Detail adapters preserve the existing invalid/missing ID policy (400/404 become missing); authorization and unexpected detail errors remain errors. Both directory hooks retain request identity and all-page reads. Multiple-source feedback gives errors priority over loading, retries only currently failed sources, and treats idle, missing and successful reads as ready for page-specific handling. Empty results remain successful reads. No automatic retry or write replay is introduced. Existing mutation handlers and domain validation remain separate.
+
+The 400/404 detail classification is a mock UI decision, not a change to HTTP status semantics. Production transport, structured validation errors, expired-session handling, cancellation and diagnostics remain subject to OD-01/OD-08/OD-09. No HTTP endpoint is implemented or changed by this task. See [Shared Error Handling](shared-error-handling.md).
+
 ## 9. Integration and Consistency Review
 
 The frontend may use mock responses conforming to the customer examples while the backend is under development. Detailed contracts shall be agreed before implementing each remaining feature. The backend's OpenAPI description shall be maintained in alignment with the approved contracts once implemented.

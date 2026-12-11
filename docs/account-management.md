@@ -211,9 +211,9 @@ This is development-only behavior: all accounts use the existing public demonstr
 
 ## 11. Repository review and closure status
 
-Local verification on 11 December 2026: 14/14 targeted account-management tests (241.3325 ms); 184/184 full regression tests (2217.4089 ms); 11/11 developer-reported manual acceptance checks; 4/4 formatting/lint/build quality checks passed. Zero failed, cancelled, skipped or todo tests. Vite 8.3.8 build and development startup succeeded. Reviewed implementation `bf638cb8559c8faf6094d3aa0799eb2514cc61dd` on `main` (12 source/test files), compared with pre-task main `4345493b152a71f88653c9c49744e4c2ebeb2c16`. Static review found no mandatory fix within the mock scope; final documentation upload verification is pending. The full runtime tests and manual acceptance were developer-performed, not independently rerun; CI, browser automation and exact tested working-tree equivalence are not claimed.
+Local verification on 11 December 2026: 14/14 targeted account-management tests (241.3325 ms); 184/184 full regression tests (2217.4089 ms); 11/11 developer-reported manual acceptance checks; 4/4 formatting/lint/build quality checks passed. Zero failed, cancelled, skipped or todo tests. Vite 8.3.8 build and development startup succeeded. Reviewed implementation `bf638cb8559c8faf6094d3aa0799eb2514cc61dd` on `main` (12 source/test files), compared with pre-task main `4345493b152a71f88653c9c49744e4c2ebeb2c16`. Static review found no mandatory fix within the mock scope. Task 28 was finally approved (97/100), with all 11 documentation files verified on main at `fadd08f910ca31df31240c12a4993614015d034c`; no additional merge was required. The full runtime tests and manual acceptance were developer-performed, not independently rerun; CI, browser automation and exact tested working-tree equivalence are not claimed.
 
-The implementation commit is already on main, not on `feature/account-management`. Do not replay it or reset main to recreate the missing feature branch. Create a documentation-only branch from the updated main for the remaining review. Previous formatting changes listed in the developer terminal output do not establish an exact tested commit SHA.
+The implementation commit is already on main, not on `feature/account-management`. Do not replay it or reset main to recreate the missing feature branch. The subsequent documentation commit is also on main and has been verified; this task is closed. Previous formatting changes listed in the developer terminal output do not establish an exact tested commit SHA.
 
 Suggested documentation commit:
 
@@ -223,4 +223,4 @@ docs(accounts): finalize task 28 verification and task 27 closure
 
 ## 12. Next stage
 
-Task 29 — Shared Loading & Error Handling, after documentation verification. Task 30 — Frontend Release v0.1.0. At this snapshot 28/70 tasks are implemented and 27/70 fully approved; frontend implementation is 21/23. No later task is implemented here.
+Task 29 — Shared Loading & Error Handling is implemented and locally verified; see [Shared Error Handling](shared-error-handling.md). Task 30 — Frontend Release v0.1.0 remains next after Task 29 closure. Task 28 is fully approved and integrated.

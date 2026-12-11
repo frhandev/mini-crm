@@ -198,3 +198,7 @@ docs(dashboard): finalize task 27 metrics policy and verification results
 ## 12. Next stage
 
 Task 28 — Users, Settings & Profile is implemented on main and locally verified; see [Account Management](account-management.md). Task 29 covers shared loading/error handling; Task 30 covers Frontend Release v0.1.0. No later task is implemented here.
+
+## 13. Shared page feedback — Task 29
+
+Dashboard retains its Task 27 metric policy and shared directory readers. PreviewScreen now combines read states with error priority and selective retry; successful directory results are retained when another read fails, subject to existing request identity rules. A development-only Dashboard render failure exercises page boundary recovery. No change to dashboard aggregation, monetary policy, or date periods is introduced. See [Shared Error Handling](shared-error-handling.md).

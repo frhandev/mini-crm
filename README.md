@@ -134,16 +134,17 @@ mini-crm/
 
 This project is under active development. Features, architecture, and documentation will be progressively updated throughout the development lifecycle.
 
-### Current implementation — Task 28 verification snapshot (11 December 2026)
+### Current implementation — Task 29 verification snapshot (11 December 2026)
 
 - Customer module: mock service-backed listing, search, details, creation, editing and administrator archival are functional.
 - Quotation module: shared service-backed list, details, customer history and creation are functional. Dynamic item forms use React Hook Form and Zod. Task 25 adds shared fixed-point TRY calculations, per-line half-up rounding, precision and amount limits. Task 26 activates normal draft updates and guarded status transitions through the existing mock service; non-normal design previews remain non-mutating.
 - Dashboard: shared mock data, exact minor-unit KPIs, status distribution, current Istanbul date, dynamic 3/6 calendar-month trend and recent customer/quotation lists are implemented. Production aggregation and OD-07 approval remain future work.
 - Account management: shared user store supports administrator list/create/edit/deactivate, live mock login and profile identity, and administrator company settings.
+- Shared feedback: common loading, error, empty and retry UI; read lifecycle cleanup and safe error mapping; application and page error boundaries.
 - Authentication: fictional development accounts, mock sessions and client-side route guards only. No production JWT, REST API or durable database is implemented.
-- Task 24 is approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 is approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 is approved (98/100) and merged at `4c8fea9af32c77f14cf4677c4f7c75fc81d3c37b`. Task 27 is approved and merged via PR #26 at `30dc6084693859df743e1f842f0ca094ea374c93`. Task 28 implementation is on main at `bf638cb8559c8faf6094d3aa0799eb2514cc61dd` and locally verified; final documentation review remains pending.
-- Task-level progress: 28/70 implemented (40%); 27/70 fully approved and merged (38.57%).
-- Latest local verification: 184/184 automated tests, 11/11 developer-reported manual acceptance checks, 4/4 quality checks and successful production build. These are developer-supplied results, not independent CI or browser automation.
+- Task 24 is approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 is approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 is approved (98/100) and merged at `4c8fea9af32c77f14cf4677c4f7c75fc81d3c37b`. Task 27 is approved and merged via PR #26 at `30dc6084693859df743e1f842f0ca094ea374c93`. Task 28 is approved (97/100); implementation `bf638cb8559c8faf6094d3aa0799eb2514cc61dd` and verified documentation `fadd08f910ca31df31240c12a4993614015d034c` are on main. Task 29 implementation is on main at `65243573c8e150661a2f1cee7f80d4679da0680f`, locally verified and source-reviewed; final documentation verification is pending.
+- Task-level progress: 29/70 implemented (41.43%); 28/70 fully approved and integrated (40%).
+- Latest local verification: 198/198 automated tests, 11/11 developer-reported manual acceptance checks, 4/4 quality checks and successful production build. These are developer-supplied results, not independent CI or browser automation.
 
 ### Documentation
 
@@ -159,6 +160,7 @@ This project is under active development. Features, architecture, and documentat
 - [Edit Draft & Status Transitions — Task 26](docs/quotation-mutations.md)
 - [Dashboard Integration — Task 27](docs/dashboard-integration.md)
 - [Account Management — Task 28](docs/account-management.md)
+- [Shared Loading & Error Handling — Task 29](docs/shared-error-handling.md)
 - [Mock Authentication](docs/mock-authentication.md)
 
 ## Getting Started
