@@ -22,6 +22,8 @@ The project aims to deliver a secure, maintainable, and production-oriented appl
 
 ## Core Features
 
+The following lists describe the intended MVP scope. Current functionality is tracked in Project Status; backend security, JWT and persistent storage are not implemented yet.
+
 ### Authentication & Authorization
 
 - Secure user authentication.
@@ -66,6 +68,8 @@ The project aims to deliver a secure, maintainable, and production-oriented appl
 
 ## Technology Stack
 
+The stack includes both implemented frontend technologies and planned backend, database, authentication, containerization and CI/CD technologies. See Project Status for the implementation boundary.
+
 | Category | Technology |
 |---|---|
 | Frontend | React |
@@ -106,8 +110,8 @@ mini-crm/
 
 ## Development Roadmap
 
-- [ ] Phase 1 — Project Planning & Requirements
-- [ ] Phase 2 — UI/UX Design
+- [x] Phase 1 — Project Planning & Requirements
+- [x] Phase 2 — UI/UX Design
 - [ ] Phase 3 — Frontend Development
 - [ ] Phase 4 — Database Design & Modeling
 - [ ] Phase 5 — Backend Development
@@ -120,7 +124,7 @@ mini-crm/
 
 **Status:** In Development
 
-**Current Phase:** Project Planning & Requirements
+**Current Phase:** Phase 3 — Frontend Engineering
 
 **Project Type:** Full-Stack Software Development Internship
 
@@ -129,6 +133,27 @@ mini-crm/
 **Development Start Date:** November 24, 2026
 
 This project is under active development. Features, architecture, and documentation will be progressively updated throughout the development lifecycle.
+
+### Current implementation — Task 24 review snapshot (11 December 2026)
+
+- Customer module: mock service-backed listing, search, details, creation, editing and administrator archival are functional.
+- Quotation module: shared service-backed list, details, customer history and creation are functional. Dynamic item forms use React Hook Form and Zod; existing draft updates and status transitions remain deferred.
+- Dashboard: shared mock data is used for quotation reads; final dynamic periods and aggregation remain future work.
+- Authentication: fictional development accounts, mock sessions and client-side route guards only. No production JWT, REST API or durable database is implemented.
+- Task 23 is approved and merged. Task 24 implementation is code-review approved (97/100), with documentation review and merge pending at this snapshot.
+- Task-level progress: 24/70 implemented (34.29%); 23/70 fully approved before Task 24 documentation closure (32.86%).
+- Latest local verification: 134/134 automated tests, 7/7 developer-reported manual acceptance checks, 4/4 quality checks and successful production build. These are developer-supplied results, not independent CI or browser automation.
+
+### Documentation
+
+- [Frontend README](frontend/README.md)
+- [Requirements](docs/requirements.md)
+- [API Contracts](docs/api-contracts.md)
+- [Frontend Architecture](docs/frontend-architecture.md)
+- [Quotation Service](docs/quotation-service.md)
+- [Quotation Details — Task 22](docs/quotation-details.md)
+- [Quotation Creation — Task 23](docs/quotation-creation.md)
+- [Dynamic Quotation Items — Task 24](docs/quotation-items.md)
 
 ## Getting Started
 
