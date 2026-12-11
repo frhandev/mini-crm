@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Customer } from '@/types/customer';
 import type { Scenario } from '@/preview/types';
@@ -9,7 +9,7 @@ import { Table } from '@/components/shared/Table';
 import { Empty } from '@/components/shared/Empty';
 import { PreviewNotice } from '@/preview/PreviewNotice';
 import { Modal } from '@/components/shared/Modal';
-import { type Quote, type Status } from '@/types/quotation';
+import type { Quote, Status } from '@/types/quotation';
 import { date } from '@/lib/formatters';
 import {
   formatMinorUnits,
@@ -19,9 +19,18 @@ import {
 } from './quotation-money';
 import { statusLabels } from '@/lib/status-labels';
 import type { Go } from '@/app/navigation';
+import { useAuth } from '@/features/auth/useAuth';
+import { quotationService } from './mock-quotation-service';
+import type { QuotationResponse } from './quotation-contracts';
+import {
+  getAllowedQuotationTransitions,
+  getQuotationMutationError,
+  getQuotationTransitionError,
+  saveQuotationStatus,
+} from './quotation-mutations';
 
 export function QuotationDetailsPage({
-  quote: q,
+  quote,
   customer,
   go,
   scenario,
@@ -31,29 +40,102 @@ export function QuotationDetailsPage({
   go: Go;
   scenario: Scenario;
 }) {
-  const [target, setTarget] = useState<Status | null>(null),
-    [done, setDone] = useState(false);
+  const { user } = useAuth();
+  const saving = useRef(false);
+  const mounted = useRef(false);
+  const [updated, setUpdated] = useState<QuotationResponse | null>(null);
+  const [target, setTarget] = useState<Status | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  // Preview remounts this page when the location, actor or scenario changes.
+  const q = updated ?? quote;
   const timeline: Status[] =
     q.status === 'Draft'
       ? ['Draft']
       : q.status === 'Sent'
         ? ['Draft', 'Sent']
         : ['Draft', 'Sent', q.status];
-  const transitions: Status[] =
-    q.status === 'Draft' ? ['Sent'] : q.status === 'Sent' ? ['Accepted', 'Rejected'] : [];
+  const transitions = getAllowedQuotationTransitions(q.status);
+  const blocked = target
+    ? scenario === 'invalid'
+      ? 'Bu durum geçişine izin verilmiyor.'
+      : getQuotationTransitionError(q, customer, target)
+    : undefined;
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  function openTransition(status: Status) {
+    if (saving.current || !transitions.includes(status)) return;
+    setError(null);
+    setSuccess(null);
+    setDone(false);
+    setTarget(status);
+  }
+
+  function closeTransition() {
+    if (saving.current) return;
+    setTarget(null);
+    setError(null);
+  }
+
+  async function confirmTransition() {
+    if (!target || blocked || saving.current) return;
+    saving.current = true;
+    setPending(true);
+    setError(null);
+
+    try {
+      const result = await saveQuotationStatus(quotationService, user, scenario, q.id, target);
+      if (!mounted.current) return;
+      if (result.status === 'updated') {
+        if (result.quotation.customerId !== customer.id) {
+          go('quote', result.quotation.id);
+          return;
+        }
+        setUpdated(result.quotation);
+        setSuccess('Teklif durumu güncellendi: ' + statusLabels[result.quotation.status] + '.');
+      } else {
+        setDone(true);
+      }
+      setTarget(null);
+    } catch (cause) {
+      if (mounted.current) setError(getQuotationMutationError(cause, 'status'));
+    } finally {
+      saving.current = false;
+      if (mounted.current) setPending(false);
+    }
+  }
+
   return (
     <>
       <Header title={q.reference} description={customer.companyName + ' · ' + date(q.createdAt)}>
         {q.status === 'Draft' && (
-          <Button variant="outline" onClick={() => go('editQuote', q.id)}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => {
+              if (!saving.current) go('editQuote', q.id);
+            }}
+          >
             Taslağı düzenle
           </Button>
         )}
         {transitions.map((s) => (
           <Button
+            type="button"
             key={s}
             variant={s === 'Rejected' ? 'outline' : 'default'}
-            onClick={() => setTarget(s)}
+            disabled={pending}
+            onClick={() => openTransition(s)}
           >
             {s === 'Sent' ? 'Gönderildi işaretle' : s === 'Accepted' ? 'Kabul et' : 'Reddet'}
           </Button>
@@ -92,11 +174,12 @@ export function QuotationDetailsPage({
           Bu durum geçişine izin verilmiyor.
         </p>
       )}
+      {success && <p className="notice" role="status">{success}</p>}
       {done && <PreviewNotice />}
       {target && (
-        <Modal title={statusLabels[target] + ' olarak işaretle'} close={() => setTarget(null)}>
-          {target === 'Sent' && !q.items.length ? (
-            <p role="alert">Boş taslak gönderilemez. Önce en az bir teklif kalemi ekleyin.</p>
+        <Modal title={statusLabels[target] + ' olarak işaretle'} close={closeTransition} busy={pending}>
+          {blocked ? (
+            <p role="alert" className="invalid">{blocked}</p>
           ) : (
             <>
               <p>
@@ -105,17 +188,13 @@ export function QuotationDetailsPage({
                   ? 'Bu işlem e-posta göndermez. Gönderildikten sonra kalemler düzenlenemez.'
                   : 'Bu karar teklif sürecini sonlandırır.'}
               </p>
-              <Button
-                onClick={() => {
-                  setDone(true);
-                  setTarget(null);
-                }}
-              >
-                Değişikliği önizle
+              {error && <p role="alert" className="invalid">{error}</p>}
+              <Button type="button" disabled={pending} onClick={() => { void confirmTransition(); }}>
+                {pending ? 'Kaydediliyor…' : scenario === 'normal' ? 'Durumu güncelle' : 'Değişikliği önizle'}
               </Button>
             </>
           )}
-          <Button variant="outline" onClick={() => setTarget(null)}>
+          <Button type="button" variant="outline" disabled={pending} onClick={closeTransition}>
             Vazgeç
           </Button>
         </Modal>
