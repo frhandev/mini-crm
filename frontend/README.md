@@ -169,6 +169,9 @@ Open the local URL displayed by Vite.
 - [Edit Draft & Status Transitions](../docs/quotation-mutations.md)
 - [Dashboard Integration](../docs/dashboard-integration.md)
 - [Account Management](../docs/account-management.md)
+- [Shared Error Handling](../docs/shared-error-handling.md)
+- [Frontend Release](../docs/frontend-release.md)
+- [Changelog](../CHANGELOG.md)
 
 ## Project Status
 
@@ -178,7 +181,7 @@ Open the local URL displayed by Vite.
 
 **Frontend–Backend Integration:** Preparation Only
 
-The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. All functional quotation readers use the shared mock service. Task 21 was approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`; Task 22 integrated remaining readers, Task 23 creation and Task 24 dynamic forms. Task 24 was approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 implements shared fixed-point TRY calculations and consistent precision/limit validation, and was approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 activates normal draft updates and status changes and was approved (98/100) and merged at `4c8fea9af32c77f14cf4677c4f7c75fc81d3c37b`. Task 27 integrates dynamic Dashboard metrics and periods, with 170 passing local tests, and was approved and merged at `30dc6084693859df743e1f842f0ca094ea374c93`. Task 28 integrates shared account management and settings, with 184 passing tests; implementation is on main at `bf638cb8559c8faf6094d3aa0799eb2514cc61dd` and verified documentation at `fadd08f910ca31df31240c12a4993614015d034c` (approved 97/100). Task 29 adds shared read feedback and error boundaries, with 198 passing local tests; implementation is on main at `65243573c8e150661a2f1cee7f80d4679da0680f` and final documentation verification remains pending. Production backend integration remains in development.
+The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. All functional quotation readers use the shared mock service. Task 21 was approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`; Task 22 integrated remaining readers, Task 23 creation and Task 24 dynamic forms. Task 24 was approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 implements shared fixed-point TRY calculations and consistent precision/limit validation, and was approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 activates normal draft updates and status changes and was approved (98/100) and merged at `4c8fea9af32c77f14cf4677c4f7c75fc81d3c37b`. Task 27 integrates dynamic Dashboard metrics and periods, with 170 passing local tests, and was approved and merged at `30dc6084693859df743e1f842f0ca094ea374c93`. Task 28 integrates shared account management and settings, with 184 passing tests; implementation is on main at `bf638cb8559c8faf6094d3aa0799eb2514cc61dd` and verified documentation at `fadd08f910ca31df31240c12a4993614015d034c` (approved 97/100). Task 29 was finally approved (97/100), with implementation `65243573c8e150661a2f1cee7f80d4679da0680f` and all ten documentation files verified on main at `16faf41ca946a6f9a83a69c8c33823e4fe8f7da4`; no additional merge was required. The Task 30 release candidate is implemented and locally verified. Production backend integration remains in development.
 
 Earlier task sections below are historical implementation and verification records. The current status is defined here and in the latest task section.
 
@@ -190,7 +193,7 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 
 - UI/UX Design: Completed
 - UI Component Organization: Completed
-- Frontend Engineering: In Progress
+- Frontend Engineering: All 23 tasks implemented; release closure pending
 - Backend Integration: Planned
 - Task 11 Mock Authentication: Implemented; local verification passed as reported by the developer
 - Task 12 Customer Service: Implemented; local verification passed as reported by the developer (24/24 service tests, 4/4 quality checks, 9/9 browser regression checks)
@@ -210,7 +213,9 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 26 Edit Draft & Status Transitions: Approved (98/100) and merged; 158/158 automated tests, 4/4 quality checks and 10/10 developer-reported manual checks passed.
 - Task 27 Dashboard Integration: 170/170 automated tests, 4/4 quality checks and 10/10 developer-reported manual checks passed locally; approved and merged at `30dc6084693859df743e1f842f0ca094ea374c93`.
 - Task 28 Account Management: 184/184 automated tests, 4/4 quality checks and 11/11 developer-reported manual checks passed; approved (97/100), implementation and documentation on main.
-- Task 29 Shared Loading & Error Handling: 198/198 automated tests, 4/4 quality checks and 11/11 developer-reported manual checks passed; source reviewed on main, documentation verification pending.
+- Task 29 Shared Loading & Error Handling: 198/198 automated tests, 4/4 quality checks and 11/11 developer-reported manual checks passed; approved (97/100), implementation and documentation on main.
+
+- Task 30 Frontend Release candidate: 210/210 automated tests, 15/15 manual checks, 4/4 quality checks and bundle budget passed locally; final release gates pending.
 
 ### Application Foundation
 
@@ -553,6 +558,28 @@ Task 29 centralizes read-request lifecycle handling in `lib/read-request.ts`: sy
 
 Shared LoadingState, ErrorState, RetryButton and Empty components retain the existing CSS and Turkish labels; loading/empty states expose role=status, errors use role=alert, decorative icons are hidden from accessibility trees and retry buttons are type=button. App wraps the router/authentication tree in an ErrorBoundary; PreviewScreen wraps ScreenContent in a separate page boundary. A page failure can be retried or left by navigation while the shell remains available. Retry resets the boundary and normal preview scenario; remounting can discard unsaved local form state. Application-level retry remounts its subtree; persistent faults may recur. React boundaries handle descendant render/lifecycle failures, not arbitrary event-handler or asynchronous failures, nor errors in their own fallback. The deliberate Dashboard renderError scenario is only selectable and throwable in Vite DEV mode. This is a development test path, not a production error simulation API.
 
-Local verification on 11 December 2026: 14/14 targeted shared-read tests (268.6404 ms), 198/198 full regression tests (1666.8678 ms), 11/11 developer-reported manual acceptance checks, and 4/4 standard quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development server startup succeeded. Production preview and page boundary recovery are covered by the developer-reported manual checks, not a separate preview terminal log or independent browser automation. Reviewed implementation `65243573c8e150661a2f1cee7f80d4679da0680f` on main, one commit ahead of Task 28 documentation baseline `fadd08f910ca31df31240c12a4993614015d034c`, with exactly 18 source/test files changed. No mandatory source fix identified within the mock scope. Documentation upload verification remains pending at this snapshot. The complete local suite and browser checks were developer-performed; exact tested working-tree equivalence and CI results are not claimed.
+Local verification on 11 December 2026: 14/14 targeted shared-read tests (268.6404 ms), 198/198 full regression tests (1666.8678 ms), 11/11 developer-reported manual acceptance checks, and 4/4 standard quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development server startup succeeded. Production preview and page boundary recovery are covered by the developer-reported manual checks, not a separate preview terminal log or independent browser automation. Reviewed implementation `65243573c8e150661a2f1cee7f80d4679da0680f` on main, one commit ahead of Task 28 documentation baseline `fadd08f910ca31df31240c12a4993614015d034c`, with exactly 18 source/test files changed. No mandatory source fix identified within the mock scope. Task 29 was finally approved (97/100), with implementation `65243573c8e150661a2f1cee7f80d4679da0680f` and all ten documentation files verified on main at `16faf41ca946a6f9a83a69c8c33823e4fe8f7da4`; no additional merge was required. The complete local suite and browser checks were developer-performed; exact tested working-tree equivalence and CI results are not claimed.
 
 See [Shared Error Handling](../docs/shared-error-handling.md).
+
+## Frontend Release v0.1.0 — Task 30
+
+Task 30 declares eleven stable module-level React.lazy wrappers for Dashboard, customer list/details/form, quotation list/details/builder, users, settings, profile and activity. Named exports are adapted to default exports without changing feature modules. Login, shell, system pages, routing, and shared read/service dependencies remain eager. The existing page ErrorBoundary wraps Suspense with shared LoadingState; the application boundary is retained. Read failures still use Task 29 feedback. Failed dynamic imports may remain cached: the fallback offers explicit page reload as well as retry and warns that reload resets mock data. No automatic reload or mutation replay is introduced. RouteTitle updates the Turkish browser tab title from the matched URL. release.css adds constrained long-text wrapping, narrow viewport layout and focus refinements without redesign. Vite manifest is enabled; no warning limit override or new dependencies are introduced.
+
+Developer local verification on 11 December 2026: 12/12 targeted bundle tests (123.2404 ms), 210/210 full regression tests (1650.6681 ms), 15/15 developer-reported manual checks and 4/4 standard quality checks passed. Zero failed, cancelled, skipped or todo tests. Vite 8.3.8 built 2433 modules in 1.15 s. The real build budget passed: initial static JavaScript 428.05 kB (141.26 kB gzip), all emitted JavaScript 613.18 kB, largest chunk 378.67 kB, initial reduction 28.96%, deferred modules 11/11. No chunk-size warning is present in the supplied build output. The complete local build and browser checks were developer-performed; independent full build, CI, browser automation, exact tested working-tree equivalence and real-user load-time improvement are not claimed.
+
+The Task 30 implementation is on main at `4c4b02a7d4cc68966194ae345a2b761272b114a1`. All nine source/test/config files were statically reviewed; seven match the delivered package by Git blob SHA, and the remaining two have formatting changes consistent with the local Prettier output. The package and lockfile still declare 0.0.0 at that commit. Final closure requires version metadata 0.1.0, verification of this documentation, final main build/budget confirmation, and a verified tag and GitHub pre-release. No tag or publication is claimed.
+
+Run from `frontend/` using the existing locked dependency versions:
+
+```bash
+npm ci
+npm test
+npm run format:check
+npm run lint
+npm run build
+node scripts/check-bundle.mjs
+npm run preview
+```
+
+The bundle verifier must run after a fresh build. See [Frontend Release](../docs/frontend-release.md) for the full release gate and [Changelog](../CHANGELOG.md) for the candidate notes.

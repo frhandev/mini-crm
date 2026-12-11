@@ -153,20 +153,24 @@ Vite reports a non-blocking warning for a minified chunk larger than 500 kB. Tas
 
 ## 11. Repository review
 
-Local verification on 11 December 2026: 14/14 targeted shared-read tests (268.6404 ms), 198/198 full regression tests (1666.8678 ms), 11/11 developer-reported manual acceptance checks, and 4/4 standard quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development server startup succeeded. Production preview and page boundary recovery are covered by the developer-reported manual checks, not a separate preview terminal log or independent browser automation. Reviewed implementation `65243573c8e150661a2f1cee7f80d4679da0680f` on main, one commit ahead of Task 28 documentation baseline `fadd08f910ca31df31240c12a4993614015d034c`, with exactly 18 source/test files changed. No mandatory source fix identified within the mock scope. Documentation upload verification remains pending at this snapshot. The complete local suite and browser checks were developer-performed; exact tested working-tree equivalence and CI results are not claimed.
+Local verification on 11 December 2026: 14/14 targeted shared-read tests (268.6404 ms), 198/198 full regression tests (1666.8678 ms), 11/11 developer-reported manual acceptance checks, and 4/4 standard quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development server startup succeeded. Production preview and page boundary recovery are covered by the developer-reported manual checks, not a separate preview terminal log or independent browser automation. Reviewed implementation `65243573c8e150661a2f1cee7f80d4679da0680f` on main, one commit ahead of Task 28 documentation baseline `fadd08f910ca31df31240c12a4993614015d034c`, with exactly 18 source/test files changed. No mandatory source fix identified within the mock scope. Task 29 was finally approved (97/100), with implementation `65243573c8e150661a2f1cee7f80d4679da0680f` and all ten documentation files verified on main at `16faf41ca946a6f9a83a69c8c33823e4fe8f7da4`; no additional merge was required. The complete local suite and browser checks were developer-performed; exact tested working-tree equivalence and CI results are not claimed.
 
 The source was committed directly to main, rather than the requested feature branch. Do not rewrite shared history or replay the implementation. Create a documentation-only branch from updated main for review. Use feature branches for future work. Formatting in the terminal log does not prove the exact remote revision was tested. Static review covers the current mock scope; the full runtime checks are supplied by the developer. No remote write is made by this review.
 
-Review score: 96/100 (functional 30/30, code quality 25/25, architecture 19/20, testing/security 14/15, Git/documentation 8/10). Documentation verification remains outstanding.
+Initial source review: 96/100 (functional 30/30, code quality 25/25, architecture 19/20, testing/security 14/15, Git/documentation 8/10). Final review: 97/100 after documentation verification (Git/documentation 9/10).
 
 ## 12. Limitations and next stage
 
 No production HTTP cancellation, automatic recovery/backoff, external error monitoring, durable audit logs, server-side authentication or complete accessibility/performance certification. Existing actor-snapshot authorization limitations remain in the mock services. Actual browser behavior and production preview evidence are developer-reported; persistent errors may recur after retry. ErrorBoundary does not catch arbitrary asynchronous/event errors. Final release optimization and complete release acceptance are Task 30 responsibilities.
 
-Current implementation progress: 29/70 (41.43%), fully approved 28/70 (40%), frontend implementation 22/23 (95.65%). After Task 29 documentation closure, Task 30 — Frontend Release v0.1.0 is the last frontend task before database development. No later task is implemented here.
+At Task 29 closure, 29/70 tasks were fully approved, including 22/23 frontend tasks. Task 30 is now implemented and locally verified; see the release candidate report for outstanding gates.
 
 Suggested documentation commit:
 
 ```text
 docs(frontend): finalize task 29 error handling verification and task 28 closure
 ```
+
+## 13. Release recovery — Task 30
+
+The existing page boundary wraps Suspense for deferred feature screens. The static error fallback now offers explicit reload in addition to retry, because failed lazy module loads may remain cached. Reload warns that mock records reset; unsaved form state can be lost. No automatic reload, automatic write retry or new monitoring service is introduced. The development-only render failure remains unavailable in production preview. The former chunk warning was resolved in the reported Task 30 build. See [Frontend Release](frontend-release.md).
