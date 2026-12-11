@@ -8,6 +8,8 @@ The project has transitioned from the UI/UX prototyping phase to the Frontend En
 
 The architecture follows the separation of concerns principle to improve maintainability, scalability, and future backend integration.
 
+**Current status (Task 24 review snapshot):** customer operations and quotation creation use shared in-memory services; quotation items use schema-backed dynamic forms. See Section 26 for the latest verification. Earlier task sections document their historical implementation and verification state, not outstanding work in the current version.
+
 ## 2. Application Entry Point
 
 ### main.tsx
@@ -69,11 +71,11 @@ The Preview component manages route composition and demonstration scenarios. Cur
 The preview layer contains:
 
 - `Preview.tsx`: Route composition and preview scenario management.
-- `PreviewScreen.tsx`: Route-to-page adaptation and fixture lookup.
+- `PreviewScreen.tsx`: Route-to-page adaptation, shared customer and quotation service reads, and remaining demonstration fixtures.
 - `types.ts`: Preview-specific scenario definitions.
 - `scenarios.ts`: Scenario labels and available scenario configuration.
 - `fixtures.ts`: Demonstration data; fictional user records are imported from the mock account module.
-- `calculations.ts`: Preview-specific calculations.
+- `calculations.ts`: Provisional quotation calculations used by the current UI; final monetary rules are deferred to Task 25.
 - `PreviewNotice.tsx`: Preview-related notices.
 
 Preview-specific responsibilities will be progressively replaced with functional application features.
@@ -579,7 +581,7 @@ Quotation list, details, customer history, Dashboard and draft editor use the sh
 
 All eight new automated test definitions were verified. Local testing was reported as successful by the developer; the exact full-suite result was not independently verified.
 
-Static implementation review passed. Final documentation and local acceptance confirmation remain pending.
+Static implementation review passed and Task 22 was approved for merge. Subsequent Task 23 and Task 24 regression logs confirm that all eight QD tests pass. The earlier standalone run count and timing are not independently verified.
 
 See [Task 22 repository review](./quotation-details.md#6-final-repository-review--task-22).
 
@@ -596,3 +598,11 @@ Local verification passed: 126/126 automated tests, 7/7 developer-reported manua
 The implementation was reviewed on main at commit `a40229875d746d0bc85a1a7353e6fbe938c95664`.
 
 See [Quotation Creation & Customer Selection](./quotation-creation.md).
+
+## 26. Quotation Items & Dynamic Form Arrays — Task 24
+
+Task 24 refactors the quotation builder to React Hook Form, useFieldArray, useWatch and Zod. Registered nested item fields, stable UI-only identifiers, per-field validation and isDirty replace manual item state and manual keys. Current customer and item values drive the existing live total previews. The form accepts empty drafts, preserves preselection and existing draft defaults, and calls the existing shared creation helper. The submission lock covers validation and creation; existing draft updates and design previews remain non-mutating.
+
+Local verification passed: 8/8 targeted tests (311.0451 ms), 134/134 full regression tests (1352.1939 ms), 7/7 developer-reported manual acceptance checks, 4/4 quality checks, production build and development startup. No failed, skipped, cancelled or todo tests. Static implementation review: approved, 97/100. Reviewed implementation: `2409df0cdc44ef603a9e6701be15cb5605464bbf`. Independent test execution, browser automation, CI results and exact tested working-tree equivalence are not claimed. Monetary precision and validation consolidation remain Task 25 scope; existing draft writes and status transitions remain Task 26 scope.
+
+See [Quotation Items & Dynamic Form Arrays](./quotation-items.md).

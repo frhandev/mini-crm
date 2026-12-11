@@ -23,6 +23,8 @@ The application follows a feature-based architecture with reusable components, s
 | Linting              | ESLint          |
 | Formatting           | Prettier        |
 | Routing              | React Router v7 |
+| Form Management      | React Hook Form |
+| Validation           | Zod             |
 
 ## Current Implementation
 
@@ -39,7 +41,7 @@ The interactive UI prototype covers the following modules:
 - System and error states
 - Responsive application layout
 
-The application uses URL-based navigation through React Router, centralized mock authentication with session restoration through sessionStorage, and a shared in-memory customer service initialized with fictional seed data. Customer listing, search, details, creation, editing and administrator archival are functional against that service. The quotation list, details, customer history, Dashboard and draft editor now read the shared mock quotation service. Quotation writes remain previews. Activity data remains fixture-based; no production API or durable storage is implemented.
+The application uses URL-based navigation through React Router, centralized mock authentication with session restoration through sessionStorage, and a shared in-memory customer service initialized with fictional seed data. Customer listing, search, details, creation, editing and administrator archival are functional against that service. The quotation list, details, customer history, Dashboard and draft editor now read the shared mock quotation service. Normal quotation creation is functional, including empty drafts and schema-validated dynamic items. Existing draft updates and quotation status transitions remain previews until Task 26. Activity data remains fixture-based; no production API or durable storage is implemented.
 
 ## Frontend Architecture
 
@@ -109,7 +111,7 @@ The styling architecture preserves the original UI prototype's visual identity.
 ## Prototype Limitations
 
 - All displayed records are fictional.
-- Normal customer creation, editing and administrator archival update the in-memory mock store (Tasks 15, 17 and 18); quotation and other business form submissions remain previews. No business data survives a full page reload.
+- Normal customer creation, editing and administrator archival, and normal quotation draft creation update the shared in-memory mock stores. Existing draft updates, status transitions and other non-integrated business forms remain previews. No business data survives a full page reload.
 - Authentication and authorization are simulated for frontend development and testing.
 - Quotation calculations are indicative only.
 - Navigation is URL-based, but authentication and application data remain demonstration-only.
@@ -161,6 +163,8 @@ Open the local URL displayed by Vite.
 - [Quotation Service Foundation](../docs/quotation-service.md)
 - [Quotation List](../docs/quotation-list.md)
 - [Quotation Details & History](../docs/quotation-details.md)
+- [Quotation Creation & Customer Selection](../docs/quotation-creation.md)
+- [Quotation Items & Dynamic Form Arrays](../docs/quotation-items.md)
 
 ## Project Status
 
@@ -170,7 +174,9 @@ Open the local URL displayed by Vite.
 
 **Frontend–Backend Integration:** Preparation Only
 
-The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. Task 21 is approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`. Task 22 migrates all remaining functional quotation reads to the service; full local acceptance is pending. Quotation UI writes and backend integration remain in development.
+The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. All functional quotation readers use the shared mock service. Task 21 was approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`; Task 22 integrated the remaining readers. Task 23 creation is approved and merged; Task 24 dynamic item forms are implemented, locally verified and code-review approved. At the review snapshot, the Task 24 implementation is on `feature/quotation-items`, pending documentation review and merge. The current verified suite contains 134 passing tests. Existing draft updates, status changes, final monetary rules and backend integration remain in development.
+
+Earlier task sections below are historical implementation and verification records. The current status is defined here and in the latest task section.
 
 ## Application Architecture and Integration
 
@@ -190,6 +196,12 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 16 Customer Details: Approved; 64/64 automated tests and 4/4 quality checks passed; 8/8 developer-reported manual regression checks passed
 - Task 17 Customer Editing: Approved and merged (73/73 automated tests, 4/4 quality checks, 10/10 developer-reported manual checks)
 - Task 18 Customer Archive: Implemented; local verification passed (82/82 automated tests, 4/4 quality checks, 9/9 developer-reported manual checks)
+- Task 19 Customer Module: 84/84 automated tests passed; 4/4 quality checks and 4/4 developer-reported manual checks passed
+- Task 20 Quotation Service: 100/100 automated tests passed; 4/4 quality checks and 4/4 developer-reported manual checks passed
+- Task 21 Quotation List: Approved and merged; 110/110 automated tests, 4/4 quality checks and 6/6 developer-reported manual checks passed
+- Task 22 Quotation Details: Approved and integrated; all eight QD tests pass in later regression evidence
+- Task 23 Quotation Creation: Approved and merged; 126/126 automated tests, 4/4 quality checks and 7/7 developer-reported manual checks passed
+- Task 24 Dynamic Quotation Items: Static code review approved; 134/134 automated tests, 4/4 quality checks and 7/7 developer-reported manual checks passed; merge pending at review snapshot
 
 ### Application Foundation
 
@@ -197,7 +209,7 @@ The application uses an explicit root component in `App.tsx`, which initializes 
 
 Application-level navigation contracts are defined in `src/app/navigation.ts`, independently of preview-specific configuration.
 
-The temporary preview layer remains responsible for demonstration scenarios, fixture-based page rendering, and route composition. Authentication state is managed by AuthProvider.
+The temporary preview layer remains responsible for demonstration scenarios, route composition, shared service read adapters and remaining fixture-based screens. Authentication state is managed by AuthProvider.
 
 ### Application Layout and Navigation
 
@@ -420,8 +432,8 @@ Task 22 migrates quotation details, draft editor, customer history and Dashboard
 - Expected full automated test count: 118.
 - Local testing: Passed, developer-reported.
 - Independent test execution: Not performed.
-- Final documentation verification: Pending.
-- Quotation creation workflow: Planned for Task 23.
+- Task 22 closure: Approved and integrated into main; all eight QD tests pass in the subsequent full regression suites.
+- Quotation creation workflow: Implemented in Task 23.
 
 Reviewed implementation: `be7a51a8b20ca948ccc1b59346933c4000e76011`.
 
@@ -453,3 +465,25 @@ Implementation commit: `a40229875d746d0bc85a1a7353e6fbe938c95664`.
 Existing draft updates and quotation status transitions remain planned for Task 26.
 
 See [Quotation Creation & Customer Selection](../docs/quotation-creation.md).
+
+## Quotation Items & Dynamic Form Arrays — Task 24
+
+The existing quotation builder uses React Hook Form, useFieldArray, useWatch and Zod for dynamic item management and customer selection. Stable identifiers preserve React row identity. Numeric conversion, nested errors, live totals, default values, dirty-state tracking, duplicate submission protection and normal creation are supported. Existing draft edit submissions and design previews do not mutate data.
+
+Verification results:
+
+- Targeted automated tests: 8/8 passed (311.0451 ms).
+- Full automated regression: 134/134 passed (1352.1939 ms).
+- Manual acceptance: 7/7 passed, developer-reported.
+- Quality checks: 4/4 passed.
+- Production build: Passed (Vite 8.3.8, 1.51 s, 2422 modules).
+- JavaScript: 588.69 kB (187.55 kB gzip).
+- CSS: 43.69 kB (9.64 kB gzip).
+- Development startup: 690 ms.
+- Static code review: Approved, 97/100.
+
+Reviewed implementation: `2409df0cdc44ef603a9e6701be15cb5605464bbf`.
+
+No new dependencies, service contract changes or stylesheets were introduced. The existing Vite chunk-size warning is non-blocking. Independent execution, browser automation and CI verification are not claimed. Merge was pending at the review snapshot.
+
+See [Quotation Items & Dynamic Form Arrays](../docs/quotation-items.md).

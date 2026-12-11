@@ -127,4 +127,8 @@ Static implementation review: Approved.
 
 No mandatory implementation change was identified within the reviewed Task 22 scope.
 
-Final documentation verification and confirmation of the local acceptance results remain the closure requirements before merging.
+The documentation was subsequently reviewed and Task 22 was approved for merge (97/100). Its integrated read paths are present on main and are reused by Tasks 23 and 24. The later full regression logs show that all eight QD tests passed, within the 126/126 and 134/134 suites respectively. The original standalone Task 22 count and timing remain unverified; later regression evidence is not a reconstruction of that earlier run.
+
+## 7. Subsequent Verification — Tasks 23 and 24
+
+All eight QD tests passed in the developer-supplied Task 23 and Task 24 full regression logs. Task 23 local verification passed 126/126 automated tests and 4/4 quality checks; Task 24 passed 134/134 automated tests and 4/4 quality checks. Both tasks' seven manual acceptance scenarios passed according to developer confirmation. These results do not establish a separate historical Task 22 manual checklist or independent browser run. The quotation creation workflow and dynamic forms reuse the same read service; existing draft updates and status changes remain deferred to Task 26. See [Task 23 verification](./quotation-creation.md#12-final-verification-results--task-23) and [Task 24 verification](./quotation-items.md#6-automated-verification).

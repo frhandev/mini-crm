@@ -2,6 +2,8 @@
 
 ## 1. Scope and baseline
 
+**Reading guide:** Sections 1–5 record the Task 20 service foundation and its historical verification state. Sections 6–9 track later integration. The current UI supports normal draft creation and dynamic items; existing draft updates and status changes remain deferred to Task 26. See Section 9 for the Task 24 results.
+
 Task 19 was approved at `69e43ed54edb5086c3cac4e0ce59cff2f2b8b284` and merged into main at `1bfcba577cb37e089e6f7f660f6008b6a5fedd50`. Task 20 establishes the mock quotation data/service layer while preserving existing customer behavior and UI design. The current `Quote`, `Item`, `Status`, `Member`, `PaginatedResponse<T>` and `ApiError` types are reused. No new dependency, route, component, CSS, HTTP endpoint implementation or persistent storage is introduced.
 
 Sources reviewed: [API Contracts, Section 5](./api-contracts.md#5-quotation-endpoints) and [Requirements Specification](./requirements.md), particularly BR-01–BR-06, BR-08 and OD-03/04/05/06/08/09. These are proposed project contracts, not evidence of an implemented server.
@@ -205,3 +207,13 @@ Local verification passed with 126/126 automated tests and 7/7 developer-reporte
 Existing draft updates and status transitions remain deferred to Task 26.
 
 See [Quotation Creation & Customer Selection](./quotation-creation.md).
+
+## 9. Subsequent Integration — Task 24
+
+The shared quotation service and contracts remain unchanged. React Hook Form manages the quotation builder, useFieldArray supplies stable UI-only field IDs, useWatch supplies current preview values and Zod validates and normalizes the submitted form. The existing saveNewQuotation helper maps the request and calls the singleton createQuotation method for normal creation. Empty drafts remain valid. The mock service still independently enforces actor, customer eligibility, item and aggregate validation. Existing draft edits and non-normal design scenarios do not mutate quotation data.
+
+All 8/8 targeted tests and 134/134 full regression tests passed, including the existing service tests. All 7/7 manual acceptance checks passed according to developer confirmation; all 4/4 quality checks passed. Production build and development startup succeeded. The implementation was reviewed at `2409df0cdc44ef603a9e6701be15cb5605464bbf` and scored 97/100. No independent execution or CI result is claimed.
+
+The service remains an in-memory mock. Final monetary precision, production authorization, transactional persistence, idempotency and real HTTP integration remain future work. Task 25 addresses monetary calculations and validation consistency; Task 26 integrates draft updates and permitted status changes.
+
+See [Quotation Items & Dynamic Form Arrays](./quotation-items.md).
