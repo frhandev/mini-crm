@@ -191,3 +191,11 @@ No mandatory code fix was identified within Task 26 scope. Documentation package
 ## 12. Next stage
 
 Task 27 — Dashboard Integration. Core customer and quotation operations are functional at mock frontend scope after Task 26 closure. No later task is implemented here.
+
+## 13. Closure and Subsequent Integration — Task 27
+
+Task 26 was approved (98/100) and merged at `4c8fea9af32c77f14cf4677c4f7c75fc81d3c37b`. Task 27 derives Dashboard counts and amounts from current shared service records, so create, draft edit, customer reassignment and permitted status transitions are visible after navigation. Draft edits do not increase quotation count; accepted and rejected statuses affect the corresponding distribution counts. A status change is not a payment. The recent customer list is creation-based rather than an audit log. Existing mutation rules, locking and service contracts remain unchanged.
+
+Local verification: 12/12 targeted Dashboard tests (229.0587 ms), 170/170 full regression tests (1539.0323 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. The local full suite and manual checks were developer-performed. The delivered source package was inspected; the remote Task 27 branch was not available at this review snapshot, so final GitHub implementation review, documentation upload verification and merge remain pending. Independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Dashboard Integration](./dashboard-integration.md).

@@ -92,6 +92,12 @@ The system shall allow authorized users to change quotation statuses according t
 
 The system shall provide a dashboard displaying customer counts, quotation counts, quotation status distribution, aggregated quotation values, and a sales activity overview. Quotation values shall not be presented as collected revenue.
 
+#### Task 27 — Mock Dashboard metric policy (OD-07)
+
+Task 27 mock OD-07 policy: customer totals include archived records; active customer count excludes archived records. Quotation count, status distribution and total quotation value include all statuses and all creation dates; accepted count and value include only currently Accepted quotations. Recent records are sorted by creation timestamp descending with ascending ID tie-break; show up to five quotations and three customers, including archived customers. The 3/6-month selector affects only the quotation trend. Calendar months use Europe/Istanbul, include the current month through the screen clock snapshot, distinguish years and fill missing months with zero. Future and invalid timestamps are excluded from the trend; invalid timestamps are excluded from recent lists. The trend groups current quotation values by creation date, not historical snapshots, payments or acceptance dates. Accepted quotation value is not collected revenue. The recent customer list is not an audit log. Production metric approval, aggregation, precision-safe response serialization and performance verification remain open.
+
+See [Dashboard Integration](dashboard-integration.md) for implementation and verification.
+
 ### FR-11 — User Management
 
 **Priority:** Should Have
@@ -445,7 +451,7 @@ The following decisions require confirmation before implementation of the affect
 | OD-04 | Archived customers | Task 26 mock quotation policy implemented: archived-customer drafts cannot be saved for the same archived customer or sent; active reassignment is allowed; prior Sent outcomes may be recorded after archival. Production business approval, default list filtering and customer edit/restore policy remain open. |
 | OD-05 | Quotation reference format | Confirm the generation format; proposed example: `QUO-2026-0001`. |
 | OD-06 | Currency and rounding | Task 25 mock MVP implemented and tested: TRY, quantity scale 3, price scale 2, half-up per line, sum rounded lines; limits and validation defined in Section 5.2. Production business approval, decimal wire/storage enforcement and any future tax/discount policy remain unresolved. |
-| OD-07 | Dashboard metrics | Define inclusion of archived customers and quotation statuses, aggregation periods, and sales overview metrics. |
+| OD-07 | Dashboard metrics | Task 27 mock policy implemented and locally tested: all-time KPIs and status counts, archived-inclusive customer total, active count, accepted quotation value, Istanbul 3/6 calendar-month trend, recent records by creation date. Production business approval, aggregation and API representation remain open. See FR-10. |
 | OD-08 | API conventions | Confirm standardized error format, maximum page size, default ordering, and query parameter names. |
 | OD-09 | Repeated requests and concurrency | Mock: repeated customer archive is idempotent; repeated/disallowed quotation transitions return 409; overlapping quotation mutations use snapshot comparison within one store. Task 26 adds UI request locking. Production idempotency, version/ETag, transaction and concurrency policy remain open. |
 | OD-10 | Optional features | Confirm scope, permissions (including PDF export), and API contracts for FR-11 through FR-14 if selected. |

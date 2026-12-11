@@ -41,7 +41,7 @@ The interactive UI prototype covers the following modules:
 - System and error states
 - Responsive application layout
 
-The application uses URL-based navigation through React Router, centralized mock authentication with session restoration through sessionStorage, and a shared in-memory customer service initialized with fictional seed data. Customer listing, search, details, creation, editing and administrator archival are functional against that service. The quotation list, details, customer history, Dashboard and draft editor now read the shared mock quotation service. Normal quotation creation is functional, including empty drafts and schema-validated dynamic items. Shared fixed-point calculations enforce the Task 25 TRY mock monetary policy across the service, builder, list, details, customer history and Dashboard. Normal draft updates and permitted quotation status transitions now write to the same shared mock store; all non-normal quotation design scenarios remain non-mutating. Activity data remains fixture-based; no production API or durable storage is implemented.
+The application uses URL-based navigation through React Router, centralized mock authentication with session restoration through sessionStorage, and a shared in-memory customer service initialized with fictional seed data. Customer listing, search, details, creation, editing and administrator archival are functional against that service. The quotation list, details, customer history, Dashboard and draft editor now read the shared mock quotation service. Normal quotation creation is functional, including empty drafts and schema-validated dynamic items. Shared fixed-point calculations enforce the Task 25 TRY mock monetary policy across the service, builder, list, details, customer history and Dashboard. Normal draft updates and permitted quotation status transitions now write to the same shared mock store; all non-normal quotation design scenarios remain non-mutating. Dashboard now derives all KPIs, dynamic reporting periods and recent customer/quotation lists from shared service records. Standalone Activity History remains fixture-based; no production API or durable storage is implemented.
 
 ## Frontend Architecture
 
@@ -167,6 +167,7 @@ Open the local URL displayed by Vite.
 - [Quotation Items & Dynamic Form Arrays](../docs/quotation-items.md)
 - [Monetary Calculations & Validation](../docs/quotation-money.md)
 - [Edit Draft & Status Transitions](../docs/quotation-mutations.md)
+- [Dashboard Integration](../docs/dashboard-integration.md)
 
 ## Project Status
 
@@ -176,7 +177,7 @@ Open the local URL displayed by Vite.
 
 **Frontend–Backend Integration:** Preparation Only
 
-The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. All functional quotation readers use the shared mock service. Task 21 was approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`; Task 22 integrated remaining readers, Task 23 creation and Task 24 dynamic forms. Task 24 was approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 implements shared fixed-point TRY calculations and consistent precision/limit validation, and was approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 activates normal draft updates and status changes; 158 tests pass. Static code review is approved; documentation verification and merge remain pending at this snapshot. Dynamic dashboard periods and production backend integration remain in development.
+The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. All functional quotation readers use the shared mock service. Task 21 was approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`; Task 22 integrated remaining readers, Task 23 creation and Task 24 dynamic forms. Task 24 was approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 implements shared fixed-point TRY calculations and consistent precision/limit validation, and was approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 activates normal draft updates and status changes and was approved (98/100) and merged at `4c8fea9af32c77f14cf4677c4f7c75fc81d3c37b`. Task 27 integrates dynamic Dashboard metrics and periods; 170 tests pass locally. Remote implementation review and merge remain pending at this snapshot. Production backend integration remains in development.
 
 Earlier task sections below are historical implementation and verification records. The current status is defined here and in the latest task section.
 
@@ -205,7 +206,8 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 23 Quotation Creation: Approved and merged; 126/126 automated tests, 4/4 quality checks and 7/7 developer-reported manual checks passed
 - Task 24 Dynamic Quotation Items: Approved (98/100) and merged; 134/134 automated tests, 4/4 quality checks and 7/7 developer-reported manual checks passed.
 - Task 25 Monetary Calculations: Approved (98/100) and merged; 146/146 automated tests, 4/4 quality checks and 8/8 developer-reported manual checks passed.
-- Task 26 Edit Draft & Status Transitions: Static code review approved (97/100); 158/158 automated tests, 4/4 quality checks and 10/10 developer-reported manual checks passed; merge pending at review snapshot.
+- Task 26 Edit Draft & Status Transitions: Approved (98/100) and merged; 158/158 automated tests, 4/4 quality checks and 10/10 developer-reported manual checks passed.
+- Task 27 Dashboard Integration: 170/170 automated tests, 4/4 quality checks and 10/10 developer-reported manual checks passed locally; remote review and merge pending.
 
 ### Application Foundation
 
@@ -515,3 +517,15 @@ Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full re
 Build: Vite 8.3.8; 2423 modules; 1.73 s; JavaScript 593.24 kB (188.87 kB gzip); CSS 44.20 kB (9.70 kB gzip); dev startup 361 ms. Existing non-blocking chunk-size warning remains deferred.
 
 See [Edit Draft & Status Transitions](../docs/quotation-mutations.md). Earlier task sections retain historical scope and results.
+
+## Dashboard Integration — Task 27
+
+The existing `useCustomerDirectory` and `useQuotationDirectory` hooks load all pages of the shared mock services on route entry. `PreviewScreen` disables both reads in the empty Dashboard preview and passes no fixture activity records to Dashboard. `dashboard-metrics.ts` derives all-time KPIs, status rows, sorted recent records and year-aware trend points. Dashboard captures one `Date` at mount; the date and chart share that clock. Monetary totals reuse `quotation-money.ts` and stay as BigInt minor units; invalid amounts remain null, displayed as a dash or chart error. SVG coordinates and axis ticks alone use approximate Number conversion. Zero quotation data is handled without division by zero. Existing shared components, styles, services and DTOs remain unchanged; standalone Activity History still uses fixtures. Navigation refreshes shared store reads, not a subscription or a transactionally consistent production snapshot.
+
+Task 27 mock OD-07 policy: customer totals include archived records; active customer count excludes archived records. Quotation count, status distribution and total quotation value include all statuses and all creation dates; accepted count and value include only currently Accepted quotations. Recent records are sorted by creation timestamp descending with ascending ID tie-break; show up to five quotations and three customers, including archived customers. The 3/6-month selector affects only the quotation trend. Calendar months use Europe/Istanbul, include the current month through the screen clock snapshot, distinguish years and fill missing months with zero. Future and invalid timestamps are excluded from the trend; invalid timestamps are excluded from recent lists. The trend groups current quotation values by creation date, not historical snapshots, payments or acceptance dates. Accepted quotation value is not collected revenue. The recent customer list is not an audit log. Production metric approval, aggregation, precision-safe response serialization and performance verification remain open.
+
+Local verification: 12/12 targeted Dashboard tests (229.0587 ms), 170/170 full regression tests (1539.0323 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. The local full suite and manual checks were developer-performed. The delivered source package was inspected; the remote Task 27 branch was not available at this review snapshot, so final GitHub implementation review, documentation upload verification and merge remain pending. Independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+Build: Vite 8.3.8; 2424 modules; 1.19 s; JavaScript 595.28 kB (189.51 kB gzip); CSS 44.20 kB (9.70 kB gzip); dev startup 365 ms. The existing non-blocking chunk-size warning remains; consider code splitting during Task 30.
+
+See [Dashboard Integration](../docs/dashboard-integration.md). Earlier task sections retain historical scope and results.

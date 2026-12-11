@@ -205,3 +205,11 @@ Task 25 was approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f3
 Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full regression tests (1978.3039 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. Reviewed implementation: `afcb5052844a3ee9256293328903b65be098bd6b`. Static code review: approved (97/100); documentation review and merge pending at this snapshot. The complete local suite and manual checks were developer-performed; independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
 
 See [Edit Draft & Status Transitions](./quotation-mutations.md).
+
+## 13. Subsequent Integration — Task 27
+
+Dashboard uses `sumQuotationTotalsMinorUnits` for all-time totals, accepted totals and each monthly bucket. Empty sets produce 0n; invalid included amounts produce null, not fabricated zero totals. Portfolio aggregation retains exact minor units above the single-quotation limit. Only SVG coordinates and axis tick formatting use approximate Number values. The dynamic trend groups by current year and month in Europe/Istanbul and includes the current month through the captured clock. It is not revenue or a historical valuation series. OD-06 production approval remains open.
+
+Local verification: 12/12 targeted Dashboard tests (229.0587 ms), 170/170 full regression tests (1539.0323 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. The local full suite and manual checks were developer-performed. The delivered source package was inspected; the remote Task 27 branch was not available at this review snapshot, so final GitHub implementation review, documentation upload verification and merge remain pending. Independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Dashboard Integration](./dashboard-integration.md).
