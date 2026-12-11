@@ -13,7 +13,14 @@ type ModalProps = {
   busy?: boolean;
 };
 
-export function Modal({ title, children, close, trigger, drawer = false, busy = false }: ModalProps) {
+export function Modal({
+  title,
+  children,
+  close,
+  trigger,
+  drawer = false,
+  busy = false,
+}: ModalProps) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   return (

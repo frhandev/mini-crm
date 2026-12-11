@@ -225,3 +225,11 @@ Task 23 — Completed and Approved.
 ## 13. Subsequent Integration — Task 24
 
 The builder now uses React Hook Form, useFieldArray, useWatch and Zod. The shared creation helper and service contracts remain unchanged. The subsequent full regression suite passed 134/134 tests, including all eight QC tests. See [Quotation Items & Dynamic Form Arrays](./quotation-items.md).
+
+## 14. Subsequent Integration — Task 26
+
+The builder now chooses create or update according to whether an existing quotation is supplied. The existing creation helper remains unchanged; successful edits retain the quotation ID, reference and creation time and return to its details route. The previous creation workflow and non-normal scenario isolation remain intact.
+
+Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full regression tests (1978.3039 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. Reviewed implementation: `afcb5052844a3ee9256293328903b65be098bd6b`. Static code review: approved (97/100); documentation review and merge pending at this snapshot. The complete local suite and manual checks were developer-performed; independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Edit Draft & Status Transitions](./quotation-mutations.md).

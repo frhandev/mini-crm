@@ -197,3 +197,11 @@ Static code review: Approved. Automated tests: 146/146 passed. Manual acceptance
 ## 11. Next stage
 
 Task 26 — Edit Draft & Status Transitions. Task 27 will refine Dashboard periods and metrics. Task 25 does not enable draft update/status UI mutations.
+
+## 12. Closure and Subsequent Integration — Task 26
+
+Task 25 was approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 uses the existing fixed-point engine and monetary validation without modifying either. Draft updates recalculate the total; state changes retain the validated contents and amount. Empty drafts remain valid and cannot be sent. Monetary policy approval for production remains open under OD-06.
+
+Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full regression tests (1978.3039 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. Reviewed implementation: `afcb5052844a3ee9256293328903b65be098bd6b`. Static code review: approved (97/100); documentation review and merge pending at this snapshot. The complete local suite and manual checks were developer-performed; independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Edit Draft & Status Transitions](./quotation-mutations.md).

@@ -8,8 +8,7 @@ import { isValidQuotationItem, toCreateQuotationRequest } from './quotation-crea
 import { quotationTotalMinorUnits } from './quotation-money.ts';
 
 export type QuotationMutationResult =
-  | { status: 'preview' }
-  | { status: 'updated'; quotation: QuotationResponse };
+  { status: 'preview' } | { status: 'updated'; quotation: QuotationResponse };
 
 export function getAllowedQuotationTransitions(status: Status): Status[] {
   switch (status) {
@@ -81,10 +80,7 @@ export async function saveQuotationStatus(
   return { status: 'updated', quotation };
 }
 
-export function getQuotationMutationError(
-  error: unknown,
-  operation: 'update' | 'status',
-): string {
+export function getQuotationMutationError(error: unknown, operation: 'update' | 'status'): string {
   if (error instanceof ApiError) {
     switch (error.status) {
       case 400:

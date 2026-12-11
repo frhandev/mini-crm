@@ -41,7 +41,7 @@ The interactive UI prototype covers the following modules:
 - System and error states
 - Responsive application layout
 
-The application uses URL-based navigation through React Router, centralized mock authentication with session restoration through sessionStorage, and a shared in-memory customer service initialized with fictional seed data. Customer listing, search, details, creation, editing and administrator archival are functional against that service. The quotation list, details, customer history, Dashboard and draft editor now read the shared mock quotation service. Normal quotation creation is functional, including empty drafts and schema-validated dynamic items. Shared fixed-point calculations enforce the Task 25 TRY mock monetary policy across the service, builder, list, details, customer history and Dashboard. Existing draft updates and quotation status transitions remain previews until Task 26. Activity data remains fixture-based; no production API or durable storage is implemented.
+The application uses URL-based navigation through React Router, centralized mock authentication with session restoration through sessionStorage, and a shared in-memory customer service initialized with fictional seed data. Customer listing, search, details, creation, editing and administrator archival are functional against that service. The quotation list, details, customer history, Dashboard and draft editor now read the shared mock quotation service. Normal quotation creation is functional, including empty drafts and schema-validated dynamic items. Shared fixed-point calculations enforce the Task 25 TRY mock monetary policy across the service, builder, list, details, customer history and Dashboard. Normal draft updates and permitted quotation status transitions now write to the same shared mock store; all non-normal quotation design scenarios remain non-mutating. Activity data remains fixture-based; no production API or durable storage is implemented.
 
 ## Frontend Architecture
 
@@ -111,7 +111,7 @@ The styling architecture preserves the original UI prototype's visual identity.
 ## Prototype Limitations
 
 - All displayed records are fictional.
-- Normal customer creation, editing and administrator archival, and normal quotation draft creation update the shared in-memory mock stores. Existing draft updates, status transitions and other non-integrated business forms remain previews. No business data survives a full page reload.
+- Normal customer creation, editing and administrator archival, and normal quotation creation, draft updates and permitted status transitions update the shared in-memory mock stores. Non-normal quotation scenarios and other non-integrated business forms remain previews. No business data survives a full page reload.
 - Authentication and authorization are simulated for frontend development and testing.
 - Quotation calculations implement the Task 25 fixed-point mock policy; production decimal enforcement and business approval of OD-06 remain pending.
 - Navigation is URL-based, but authentication and application data remain demonstration-only.
@@ -166,6 +166,7 @@ Open the local URL displayed by Vite.
 - [Quotation Creation & Customer Selection](../docs/quotation-creation.md)
 - [Quotation Items & Dynamic Form Arrays](../docs/quotation-items.md)
 - [Monetary Calculations & Validation](../docs/quotation-money.md)
+- [Edit Draft & Status Transitions](../docs/quotation-mutations.md)
 
 ## Project Status
 
@@ -175,7 +176,7 @@ Open the local URL displayed by Vite.
 
 **Frontend–Backend Integration:** Preparation Only
 
-The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. All functional quotation readers use the shared mock service. Task 21 was approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`; Task 22 integrated remaining readers, Task 23 creation and Task 24 dynamic forms. Task 24 was approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 implements shared fixed-point TRY calculations and consistent precision/limit validation, with 146 passing tests. Code review is approved; documentation verification and merge remain pending at this snapshot. Existing draft updates, status changes, dynamic dashboard periods and production backend integration remain in development.
+The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. All functional quotation readers use the shared mock service. Task 21 was approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`; Task 22 integrated remaining readers, Task 23 creation and Task 24 dynamic forms. Task 24 was approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 implements shared fixed-point TRY calculations and consistent precision/limit validation, and was approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 activates normal draft updates and status changes; 158 tests pass. Static code review is approved; documentation verification and merge remain pending at this snapshot. Dynamic dashboard periods and production backend integration remain in development.
 
 Earlier task sections below are historical implementation and verification records. The current status is defined here and in the latest task section.
 
@@ -203,7 +204,8 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 22 Quotation Details: Approved and integrated; all eight QD tests pass in later regression evidence
 - Task 23 Quotation Creation: Approved and merged; 126/126 automated tests, 4/4 quality checks and 7/7 developer-reported manual checks passed
 - Task 24 Dynamic Quotation Items: Approved (98/100) and merged; 134/134 automated tests, 4/4 quality checks and 7/7 developer-reported manual checks passed.
-- Task 25 Monetary Calculations: Static code review approved (97/100); 146/146 automated tests, 4/4 quality checks and 8/8 developer-reported manual checks passed; merge pending at review snapshot.
+- Task 25 Monetary Calculations: Approved (98/100) and merged; 146/146 automated tests, 4/4 quality checks and 8/8 developer-reported manual checks passed.
+- Task 26 Edit Draft & Status Transitions: Static code review approved (97/100); 158/158 automated tests, 4/4 quality checks and 10/10 developer-reported manual checks passed; merge pending at review snapshot.
 
 ### Application Foundation
 
@@ -501,3 +503,15 @@ Local verification: 7/7 monetary unit tests (290.898 ms), 5/5 monetary integrati
 Build: Vite 8.3.8; 2422 modules; 1.64 s; JavaScript 590.36 kB (188.20 kB gzip); CSS 43.72 kB (9.65 kB gzip); dev startup 374 ms. Existing non-blocking chunk-size warning remains deferred.
 
 See [Monetary Calculations & Validation](../docs/quotation-money.md).
+
+## Edit Draft & Status Transitions — Task 26
+
+The existing `quotationService` is the only quotation store. `quotation-mutations.ts` maps draft updates to `updateQuotation(actor, id, { customerId, items })` and status changes to `changeQuotationStatus(actor, id, { status })`, bypassing writes in all non-normal scenarios. It provides UI transition guidance and safe operation-specific errors; the service independently validates the live record, actor, customer and monetary rules. The builder retains React Hook Form, Zod, fixed-point calculations, dirty-cancel confirmation and synchronous submission locking. On successful update it navigates to the same quotation ID. The details page renders the returned snapshot only after success, guards repeated confirmation, and retains the dialog on failure. The shared Modal supports an optional `busy` flag (default false) that disables close and prevents escape/outside dismissal during the request. Route remounts refresh readers when navigating; this is not a real-time subscription. The status timeline is derived from the current state, not an audit log.
+
+The mock UI and service allow both active roles to edit Draft quotations, including empty drafts, and to replace the customer with an existing active customer. An archived customer cannot remain the selected customer when saving a normal draft update, and a draft associated with an archived customer cannot be sent. Draft -> Sent requires at least one valid line and valid monetary amounts. Sent -> Accepted or Rejected remains possible after customer archival. Sent and terminal quotations cannot be edited; repeated, reverse and otherwise disallowed transitions return 409 in the mock. Marking Sent does not send email. OD-04 and OD-09 production approval, transaction boundaries, stale-client versioning and distributed concurrency remain open.
+
+Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full regression tests (1978.3039 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. Reviewed implementation: `afcb5052844a3ee9256293328903b65be098bd6b`. Static code review: approved (97/100); documentation review and merge pending at this snapshot. The complete local suite and manual checks were developer-performed; independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+Build: Vite 8.3.8; 2423 modules; 1.73 s; JavaScript 593.24 kB (188.87 kB gzip); CSS 44.20 kB (9.70 kB gzip); dev startup 361 ms. Existing non-blocking chunk-size warning remains deferred.
+
+See [Edit Draft & Status Transitions](../docs/quotation-mutations.md). Earlier task sections retain historical scope and results.

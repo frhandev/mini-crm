@@ -174,12 +174,22 @@ export function QuotationDetailsPage({
           Bu durum geçişine izin verilmiyor.
         </p>
       )}
-      {success && <p className="notice" role="status">{success}</p>}
+      {success && (
+        <p className="notice" role="status">
+          {success}
+        </p>
+      )}
       {done && <PreviewNotice />}
       {target && (
-        <Modal title={statusLabels[target] + ' olarak işaretle'} close={closeTransition} busy={pending}>
+        <Modal
+          title={statusLabels[target] + ' olarak işaretle'}
+          close={closeTransition}
+          busy={pending}
+        >
           {blocked ? (
-            <p role="alert" className="invalid">{blocked}</p>
+            <p role="alert" className="invalid">
+              {blocked}
+            </p>
           ) : (
             <>
               <p>
@@ -188,9 +198,23 @@ export function QuotationDetailsPage({
                   ? 'Bu işlem e-posta göndermez. Gönderildikten sonra kalemler düzenlenemez.'
                   : 'Bu karar teklif sürecini sonlandırır.'}
               </p>
-              {error && <p role="alert" className="invalid">{error}</p>}
-              <Button type="button" disabled={pending} onClick={() => { void confirmTransition(); }}>
-                {pending ? 'Kaydediliyor…' : scenario === 'normal' ? 'Durumu güncelle' : 'Değişikliği önizle'}
+              {error && (
+                <p role="alert" className="invalid">
+                  {error}
+                </p>
+              )}
+              <Button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  void confirmTransition();
+                }}
+              >
+                {pending
+                  ? 'Kaydediliyor…'
+                  : scenario === 'normal'
+                    ? 'Durumu güncelle'
+                    : 'Değişikliği önizle'}
               </Button>
             </>
           )}

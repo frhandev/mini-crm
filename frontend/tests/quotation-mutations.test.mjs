@@ -5,7 +5,10 @@ import { createMockCustomerService } from '../src/features/customers/mock-custom
 import { customerSeed } from '../src/features/customers/customer-seed.ts';
 import { createMockQuotationService } from '../src/features/quotations/mock-quotation-service.ts';
 import { readQuotationDirectory } from '../src/features/quotations/quotation-directory.ts';
-import { MAX_UNIT_PRICE, sumQuotationTotalsMinorUnits } from '../src/features/quotations/quotation-money.ts';
+import {
+  MAX_UNIT_PRICE,
+  sumQuotationTotalsMinorUnits,
+} from '../src/features/quotations/quotation-money.ts';
 import {
   getAllowedQuotationTransitions,
   getQuotationTransitionError,
@@ -23,7 +26,8 @@ const setup = () => {
   const customers = createMockCustomerService();
   return { customers, service: createMockQuotationService(customers, []) };
 };
-const create = (service, items = [item]) => service.createQuotation(admin, { customerId: active.id, items });
+const create = (service, items = [item]) =>
+  service.createQuotation(admin, { customerId: active.id, items });
 const update = (service, quote, items, customerId = quote.customerId, actor = sales) =>
   saveDraftQuotation(service, actor, 'normal', quote.id, customerId, items);
 const change = (service, quote, status, actor = sales) =>
@@ -44,8 +48,20 @@ test('QT-02: transition guidance rejects invalid, empty, archived and invalid-am
   assert.ok(getQuotationTransitionError(quote, active, 'Accepted'));
   assert.ok(getQuotationTransitionError({ ...quote, items: [] }, active, 'Sent'));
   assert.ok(getQuotationTransitionError(quote, { isArchived: true }, 'Sent'));
-  assert.ok(getQuotationTransitionError({ ...quote, items: [{ ...item, quantity: 1.2345 }] }, active, 'Sent'));
-  assert.ok(getQuotationTransitionError({ ...quote, items: [{ ...item, unitPrice: MAX_UNIT_PRICE }, item] }, active, 'Sent'));
+  assert.ok(
+    getQuotationTransitionError(
+      { ...quote, items: [{ ...item, quantity: 1.2345 }] },
+      active,
+      'Sent',
+    ),
+  );
+  assert.ok(
+    getQuotationTransitionError(
+      { ...quote, items: [{ ...item, unitPrice: MAX_UNIT_PRICE }, item] },
+      active,
+      'Sent',
+    ),
+  );
   const sent = { ...quote, status: 'Sent' };
   assert.equal(getQuotationTransitionError(sent, { isArchived: true }, 'Accepted'), undefined);
   assert.equal(getQuotationTransitionError(sent, { isArchived: true }, 'Rejected'), undefined);
@@ -56,12 +72,20 @@ test('QT-03: every non-normal scenario bypasses both mutation methods', async ()
   const { service } = setup();
   const q = await create(service);
   const forbidden = {
-    updateQuotation() { assert.fail('preview must not update'); },
-    changeQuotationStatus() { assert.fail('preview must not transition'); },
+    updateQuotation() {
+      assert.fail('preview must not update');
+    },
+    changeQuotationStatus() {
+      assert.fail('preview must not transition');
+    },
   };
   for (const scenario of ['loading', 'empty', 'error', 'success', 'invalid', 'dirty']) {
-    assert.deepEqual(await saveDraftQuotation(forbidden, sales, scenario, q.id, active.id, []), { status: 'preview' });
-    assert.deepEqual(await saveQuotationStatus(forbidden, sales, scenario, q.id, 'Sent'), { status: 'preview' });
+    assert.deepEqual(await saveDraftQuotation(forbidden, sales, scenario, q.id, active.id, []), {
+      status: 'preview',
+    });
+    assert.deepEqual(await saveQuotationStatus(forbidden, sales, scenario, q.id, 'Sent'), {
+      status: 'preview',
+    });
     await saveDraftQuotation(service, sales, scenario, q.id, active.id, []);
     await saveQuotationStatus(service, sales, scenario, q.id, 'Sent');
   }
@@ -71,12 +95,33 @@ test('QT-03: every non-normal scenario bypasses both mutation methods', async ()
 test('QT-04: draft helper forwards the existing ID and only editable DTO fields', async () => {
   const { service } = setup();
   const original = await create(service);
-  const edited = { ...item, description: '  Hosting Plus  ', quantity: 2, id: 'ui-only', key: 123, totalAmount: 1 };
+  const edited = {
+    ...item,
+    description: '  Hosting Plus  ',
+    quantity: 2,
+    id: 'ui-only',
+    key: 123,
+    totalAmount: 1,
+  };
   const calls = [];
-  const writer = { async updateQuotation(...args) { calls.push(args); return service.updateQuotation(...args); } };
+  const writer = {
+    async updateQuotation(...args) {
+      calls.push(args);
+      return service.updateQuotation(...args);
+    },
+  };
   const result = await update(writer, original, [edited]);
   assert.equal(result.status, 'updated');
-  assert.deepEqual(calls, [[sales, original.id, { customerId: original.customerId, items: [{ description: 'Hosting Plus', quantity: 2, unitPrice: 1200 }] }]]);
+  assert.deepEqual(calls, [
+    [
+      sales,
+      original.id,
+      {
+        customerId: original.customerId,
+        items: [{ description: 'Hosting Plus', quantity: 2, unitPrice: 1200 }],
+      },
+    ],
+  ]);
   assert.notEqual(calls[0][2].items[0], edited);
   assert.equal(result.quotation.totalAmount, 2400);
   assert.equal((await service.getQuotations(admin)).totalCount, 1);
@@ -86,7 +131,12 @@ test('QT-05: status helper forwards only the actor, existing ID and target statu
   const { service } = setup();
   const q = await create(service);
   const calls = [];
-  const writer = { async changeQuotationStatus(...args) { calls.push(args); return service.changeQuotationStatus(...args); } };
+  const writer = {
+    async changeQuotationStatus(...args) {
+      calls.push(args);
+      return service.changeQuotationStatus(...args);
+    },
+  };
   const result = await change(writer, q, 'Sent', admin);
   assert.deepEqual(calls, [[admin, q.id, { status: 'Sent' }]]);
   assert.deepEqual(result, { status: 'updated', quotation: { ...q, status: 'Sent' } });
@@ -99,9 +149,15 @@ test('QT-06: mutation errors remain operation-specific and do not expose interna
       assert.ok(message.length > 0);
       assert.ok(!message.includes('internal-secret'));
     }
-    assert.equal(getQuotationMutationError(new Error('internal-secret'), operation), getQuotationMutationError(null, operation));
+    assert.equal(
+      getQuotationMutationError(new Error('internal-secret'), operation),
+      getQuotationMutationError(null, operation),
+    );
   }
-  assert.notEqual(getQuotationMutationError(null, 'update'), getQuotationMutationError(null, 'status'));
+  assert.notEqual(
+    getQuotationMutationError(null, 'update'),
+    getQuotationMutationError(null, 'status'),
+  );
   assert.match(getQuotationMutationError(new ApiError(409, 'secret'), 'update'), /Güncel kaydı/);
 });
 
@@ -109,7 +165,13 @@ test('QT-07: both roles edit drafts without replacing identity and all readers a
   const { service } = setup();
   const original = await create(service);
   for (const actor of [admin, sales]) {
-    const result = await update(service, original, [{ ...item, quantity: 1.005, unitPrice: 1 }], other.id, actor);
+    const result = await update(
+      service,
+      original,
+      [{ ...item, quantity: 1.005, unitPrice: 1 }],
+      other.id,
+      actor,
+    );
     assert.equal(result.status, 'updated');
     const q = result.quotation;
     assert.equal(q.id, original.id);
@@ -144,7 +206,11 @@ test('QT-09: empty drafts can be saved but not sent; invalid monetary edits rema
   assert.equal(empty.totalAmount, 0);
   assert.deepEqual(empty.items, []);
   await assert.rejects(change(service, empty, 'Sent'), { status: 409 });
-  for (const items of [[{ ...item, unitPrice: 1.005 }], [{ ...item, quantity: 0 }], [{ ...item, unitPrice: MAX_UNIT_PRICE, quantity: 2 }]]) {
+  for (const items of [
+    [{ ...item, unitPrice: 1.005 }],
+    [{ ...item, quantity: 0 }],
+    [{ ...item, unitPrice: MAX_UNIT_PRICE, quantity: 2 }],
+  ]) {
     await assert.rejects(update(service, empty, items), { status: 400 });
   }
   assert.deepEqual(await service.getQuotationById(admin, empty.id), empty);
@@ -189,7 +255,10 @@ test('QT-12: overlapping helper update and send cannot overwrite the winning mut
   let release;
   const reader = {
     async getCustomerById(actor, id) {
-      if (pause) await new Promise((resolve) => { release = resolve; });
+      if (pause)
+        await new Promise((resolve) => {
+          release = resolve;
+        });
       return customers.getCustomerById(actor, id);
     },
   };

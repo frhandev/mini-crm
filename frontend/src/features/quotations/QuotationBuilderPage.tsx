@@ -92,7 +92,8 @@ export function QuotationBuilderPage({
   const dirty = isDirty || scenario === 'dirty';
   const customer = customers.find((record) => record.id === selected);
   const totalMinor = quotationTotalMinorUnits(items);
-  const exceedsTotal = totalMinor === null && items.every((item) => lineTotalMinorUnits(item) !== null);
+  const exceedsTotal =
+    totalMinor === null && items.every((item) => lineTotalMinorUnits(item) !== null);
 
   useEffect(() => {
     mounted.current = true;
@@ -157,7 +158,8 @@ export function QuotationBuilderPage({
           setError('customerId', {
             type: 'validate',
             message:
-              quote && customers.some((record) => record.id === values.customerId && record.isArchived)
+              quote &&
+              customers.some((record) => record.id === values.customerId && record.isArchived)
                 ? 'Arşivlenen müşteri için taslak kaydedilemez. Aktif bir müşteri seçin.'
                 : customerError,
           });
@@ -166,9 +168,20 @@ export function QuotationBuilderPage({
 
         const result = quote
           ? await saveDraftQuotation(
-              quotationService, user, scenario, quote.id, values.customerId, values.items,
+              quotationService,
+              user,
+              scenario,
+              quote.id,
+              values.customerId,
+              values.items,
             )
-          : await saveNewQuotation(quotationService, user, scenario, values.customerId, values.items);
+          : await saveNewQuotation(
+              quotationService,
+              user,
+              scenario,
+              values.customerId,
+              values.items,
+            );
 
         if (result.status !== 'preview') {
           saved = true;
@@ -181,7 +194,9 @@ export function QuotationBuilderPage({
     } catch (error) {
       if (mounted.current) {
         setError('root.server', {
-          message: quote ? getQuotationMutationError(error, 'update') : getQuotationCreationError(error),
+          message: quote
+            ? getQuotationMutationError(error, 'update')
+            : getQuotationCreationError(error),
         });
       }
     } finally {
