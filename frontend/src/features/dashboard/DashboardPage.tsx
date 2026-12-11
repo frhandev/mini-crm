@@ -14,8 +14,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Header } from '@/components/shared/Header';
 import { Empty } from '@/components/shared/Empty';
-import { date, money } from '@/lib/formatters';
-import { total } from '@/preview/calculations';
+import { date } from '@/lib/formatters';
+import { formatMinorUnits, sumQuotationTotalsMinorUnits } from '../quotations/quotation-money';
 import { QuotationStatusChart } from './components/QuotationStatusChart';
 import { QuotationTrendChart } from './components/QuotationTrendChart';
 import { Panel } from '@/components/shared/Panel';
@@ -51,14 +51,14 @@ export function Dashboard({
     },
     {
       label: 'Toplam teklif tutarı',
-      value: money(quotes.reduce((n, q) => n + total(q.items), 0)),
+      value: formatMinorUnits(sumQuotationTotalsMinorUnits(quotes)),
       sub: 'Tüm teklifler',
       icon: Wallet,
     },
     {
       label: 'Kabul edilen',
       value: accepted.length,
-      sub: money(accepted.reduce((n, q) => n + total(q.items), 0)) + ' teklif tutarı',
+      sub: formatMinorUnits(sumQuotationTotalsMinorUnits(accepted)) + ' teklif tutarı',
       icon: CheckCheck,
     },
   ];
@@ -90,7 +90,9 @@ export function Dashboard({
               </span>
               <h3>{label}</h3>
             </div>
-            <strong>{empty ? 0 : value}</strong>
+            <strong>
+              {empty ? (typeof value === 'string' ? formatMinorUnits(0n) : 0) : value}
+            </strong>
             <small>{empty ? 'Henüz veri yok' : sub}</small>
           </section>
         ))}

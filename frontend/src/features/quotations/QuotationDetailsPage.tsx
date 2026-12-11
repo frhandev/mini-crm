@@ -10,8 +10,13 @@ import { Empty } from '@/components/shared/Empty';
 import { PreviewNotice } from '@/preview/PreviewNotice';
 import { Modal } from '@/components/shared/Modal';
 import { type Quote, type Status } from '@/types/quotation';
-import { date, money } from '@/lib/formatters';
-import { total } from '@/preview/calculations';
+import { date } from '@/lib/formatters';
+import {
+  formatMinorUnits,
+  unitPriceToMinorUnits,
+  lineTotalMinorUnits,
+  quotationTotalMinorUnits,
+} from './quotation-money';
 import { statusLabels } from '@/lib/status-labels';
 import type { Go } from '@/app/navigation';
 
@@ -57,12 +62,12 @@ export function QuotationDetailsPage({
       <Panel title="Teklif kalemleri" action={<StatusBadge status={q.status} />}>
         {q.items.length ? (
           <Table heads={['Açıklama', 'Miktar', 'Birim fiyat', 'Tutar']}>
-            {q.items.map((i) => (
-              <tr key={i.description}>
+            {q.items.map((i, index) => (
+              <tr key={index}>
                 <td>{i.description}</td>
                 <td>{i.quantity}</td>
-                <td>{money(i.unitPrice)}</td>
-                <td>{money(total([i]))}</td>
+                <td>{formatMinorUnits(unitPriceToMinorUnits(i.unitPrice))}</td>
+                <td>{formatMinorUnits(lineTotalMinorUnits(i))}</td>
               </tr>
             ))}
           </Table>
@@ -70,7 +75,7 @@ export function QuotationDetailsPage({
           <Empty text="Bu taslakta henüz kalem yok." />
         )}
         <div className="summary">
-          Teklif toplamı <strong>{money(total(q.items))}</strong>
+          Teklif toplamı <strong>{formatMinorUnits(quotationTotalMinorUnits(q.items))}</strong>
         </div>
       </Panel>
       <Panel title="Durum geçmişi">
