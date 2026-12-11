@@ -1,4 +1,4 @@
-import type { Activity } from '@/types/activity';
+import { useState } from 'react';
 import type { Customer } from '@/types/customer';
 import type { Quote } from '@/types/quotation';
 import {
@@ -15,53 +15,56 @@ import { Button } from '@/components/ui/button';
 import { Header } from '@/components/shared/Header';
 import { Empty } from '@/components/shared/Empty';
 import { date } from '@/lib/formatters';
-import { formatMinorUnits, sumQuotationTotalsMinorUnits } from '../quotations/quotation-money';
+import { formatMinorUnits } from '../quotations/quotation-money';
 import { QuotationStatusChart } from './components/QuotationStatusChart';
 import { QuotationTrendChart } from './components/QuotationTrendChart';
 import { Panel } from '@/components/shared/Panel';
 import { QuotationTable } from '../quotations/components/QuotationTable';
 import type { Go } from '@/app/navigation';
+import { buildDashboardSummary, formatDashboardDate } from './dashboard-metrics';
 
 export function Dashboard({
   customers,
   quotes,
-  activities,
   go,
   empty,
 }: {
   customers: Customer[];
   quotes: Quote[];
-  activities: Activity[];
   go: Go;
   empty: boolean;
 }) {
-  const accepted = quotes.filter((q) => q.status === 'Accepted');
+  // One clock snapshot for the entire screen. Navigation reloads the dashboard.
+  const [asOf] = useState(() => new Date());
+  const summary = buildDashboardSummary(empty ? [] : customers, empty ? [] : quotes);
+  const noRecords = summary.customerCount === 0 && summary.quotationCount === 0;
   const cards = [
     {
       label: 'Toplam müşteri',
-      value: customers.length,
-      sub: customers.filter((c) => !c.isArchived).length + ' aktif müşteri',
+      value: summary.customerCount,
+      sub: summary.activeCustomerCount + ' aktif müşteri',
       icon: Users,
     },
     {
       label: 'Toplam teklif',
-      value: quotes.length,
-      sub: quotes.filter((q) => q.status === 'Draft').length + ' taslak teklif',
+      value: summary.quotationCount,
+      sub: summary.draftCount + ' taslak teklif',
       icon: Files,
     },
     {
       label: 'Toplam teklif tutarı',
-      value: formatMinorUnits(sumQuotationTotalsMinorUnits(quotes)),
+      value: formatMinorUnits(summary.totalMinor),
       sub: 'Tüm teklifler',
       icon: Wallet,
     },
     {
       label: 'Kabul edilen',
-      value: accepted.length,
-      sub: formatMinorUnits(sumQuotationTotalsMinorUnits(accepted)) + ' teklif tutarı',
+      value: summary.acceptedCount,
+      sub: formatMinorUnits(summary.acceptedMinor) + ' teklif tutarı',
       icon: CheckCheck,
     },
   ];
+
   return (
     <>
       <Header title="Genel Bakış" description="Müşterileriniz ve satış teklifleriniz bir arada.">
@@ -78,7 +81,7 @@ export function Dashboard({
         <h2>Satış özeti</h2>
         <span>
           <CalendarDays size={15} />
-          25 Kasım 2026
+          {formatDashboardDate(asOf)}
         </span>
       </div>
       <div className="stats">
@@ -90,20 +93,18 @@ export function Dashboard({
               </span>
               <h3>{label}</h3>
             </div>
-            <strong>
-              {empty ? (typeof value === 'string' ? formatMinorUnits(0n) : 0) : value}
-            </strong>
-            <small>{empty ? 'Henüz veri yok' : sub}</small>
+            <strong>{value}</strong>
+            <small>{noRecords ? 'Henüz veri yok' : sub}</small>
           </section>
         ))}
       </div>
-      {empty ? (
+      {noRecords ? (
         <Empty text="Satış hareketleri ilk teklifinizle burada görünecek." />
       ) : (
         <>
           <div className="charts">
-            <QuotationTrendChart quotes={quotes} />
-            <QuotationStatusChart quotes={quotes} />
+            <QuotationTrendChart quotes={quotes} asOf={asOf} />
+            <QuotationStatusChart rows={summary.statusRows} total={summary.quotationCount} />
           </div>
           <Panel
             title="Son teklifler"
@@ -113,21 +114,29 @@ export function Dashboard({
               </button>
             }
           >
-            <QuotationTable rows={quotes.slice(0, 5)} customers={customers} go={go} />
+            {summary.recentQuotations.length ? (
+              <QuotationTable rows={summary.recentQuotations} customers={customers} go={go} />
+            ) : (
+              <Empty text="Henüz teklif bulunmuyor." />
+            )}
           </Panel>
-          <Panel title="Son müşteri hareketleri">
-            <ul className="activity-feed">
-              {activities.slice(0, 3).map((a) => (
-                <li key={a.id}>
-                  <UserPlus size={17} />
-                  <button className="reference" onClick={() => go('customer', a.id)}>
-                    {a.description}
-                  </button>
-                  <span>{a.action}</span>
-                  <small>{date(a.date)}</small>
-                </li>
-              ))}
-            </ul>
+          <Panel title="Son eklenen müşteriler">
+            {summary.recentCustomers.length ? (
+              <ul className="activity-feed">
+                {summary.recentCustomers.map((customer) => (
+                  <li key={customer.id}>
+                    <UserPlus size={17} />
+                    <button className="reference" onClick={() => go('customer', customer.id)}>
+                      {customer.companyName}
+                    </button>
+                    <span>{customer.isArchived ? 'Arşivli müşteri' : 'Aktif müşteri'}</span>
+                    <small>{date(customer.createdAt)}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty text="Henüz müşteri bulunmuyor." />
+            )}
           </Panel>
         </>
       )}
