@@ -43,10 +43,14 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
   const [searchParams] = useSearchParams();
 
   const normalRead = scenario !== 'loading' && scenario !== 'error';
+  const emptyDashboard = page === 'dashboard' && scenario === 'empty';
   const needsDirectory = ['dashboard', 'quotes', 'quote', 'newQuote', 'editQuote'].includes(page);
   const needsDetails = page === 'customer' || page === 'editCustomer';
 
-  const { state, retry } = useCustomerDirectory(member, needsDirectory && normalRead);
+  const { state, retry } = useCustomerDirectory(
+    member,
+    needsDirectory && normalRead && !emptyDashboard,
+  );
 
   const details = useCustomerDetails(member, id, needsDetails && normalRead);
 
@@ -63,7 +67,7 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
 
   const quotationDirectory = useQuotationDirectory(
     member,
-    normalRead && ((page === 'dashboard' && scenario !== 'empty') || !!historyCustomerId),
+    normalRead && ((page === 'dashboard' && !emptyDashboard) || !!historyCustomerId),
     historyCustomerId,
   );
 
@@ -110,15 +114,7 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
 
   switch (page) {
     case 'dashboard':
-      return (
-        <Dashboard
-          go={go}
-          customers={customers}
-          quotes={quotes}
-          activities={activities}
-          empty={scenario === 'empty'}
-        />
-      );
+      return <Dashboard go={go} customers={customers} quotes={quotes} empty={emptyDashboard} />;
 
     case 'customers':
       return <CustomersPage go={go} empty={scenario === 'empty'} />;

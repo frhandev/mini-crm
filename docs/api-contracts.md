@@ -308,7 +308,25 @@ The backend shall aggregate the data required by the dashboard rather than retur
 
 The response shall support customer counts, quotation counts, quotation status distribution, aggregated quotation values, and a sales activity overview. Empty datasets shall yield appropriate zero-value or empty results. Quotation values shall not be presented as collected revenue.
 
-Metric definitions, inclusion of archived customers and quotation statuses, aggregation periods, and the detailed response schema remain subject to OD-07.
+The Task 27 mock implements the metric definitions below; production approval and the detailed HTTP response schema remain subject to OD-07.
+
+### 6.1 Dashboard metrics — Task 27 (OD-07)
+
+Task 27 mock OD-07 policy: customer totals include archived records; active customer count excludes archived records. Quotation count, status distribution and total quotation value include all statuses and all creation dates; accepted count and value include only currently Accepted quotations. Recent records are sorted by creation timestamp descending with ascending ID tie-break; show up to five quotations and three customers, including archived customers. The 3/6-month selector affects only the quotation trend. Calendar months use Europe/Istanbul, include the current month through the screen clock snapshot, distinguish years and fill missing months with zero. Future and invalid timestamps are excluded from the trend; invalid timestamps are excluded from recent lists. The trend groups current quotation values by creation date, not historical snapshots, payments or acceptance dates. Accepted quotation value is not collected revenue. The recent customer list is not an audit log. Production metric approval, aggregation, precision-safe response serialization and performance verification remain open.
+
+Proposed semantic fields for the future summary response (not a finalized JSON schema):
+
+| Field | Meaning |
+|---|---|
+| `customerCount`, `activeCustomerCount` | All customers and active subset. |
+| `quotationCount`, `draftCount`, `acceptedCount` | All quotations and status subsets. |
+| `totalAmount`, `acceptedAmount` | Exact TRY totals; production wire representation to be finalized. |
+| `statusCounts` | Counts for Draft, Sent, Accepted and Rejected. |
+| `recentQuotations`, `recentCustomers` | At most five and three creation-ordered records respectively. |
+| `monthlyTrend` | Ordered year-month buckets with count and exact amount; 3 or 6 calendar months. |
+| `asOf`, `timeZone` | Snapshot timestamp and Europe/Istanbul calendar interpretation. |
+
+The existing mock reads both paginated directories and computes these values client-side; it does not implement this HTTP endpoint. The production endpoint should aggregate from authorized database records and return a coherent snapshot, without sending every record to the browser. Exact decimal serialization, query parameter naming, date validation and applicable error responses must be agreed before backend implementation. No BigInt JSON value is implied by this proposal. See [Dashboard Integration](dashboard-integration.md).
 
 ## 7. Request and Response Examples
 

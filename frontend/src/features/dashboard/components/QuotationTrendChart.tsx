@@ -1,31 +1,33 @@
-import { Panel } from '@/components/shared/Panel';
-import { formatMinorUnits, sumQuotationTotalsMinorUnits } from '../../quotations/quotation-money';
-import type { Quote } from '@/types/quotation';
 import { useState } from 'react';
+import { Panel } from '@/components/shared/Panel';
+import { formatMinorUnits } from '../../quotations/quotation-money';
+import type { Quote } from '@/types/quotation';
+import { getMonthlyQuotationTrend, type DashboardPeriod } from '../dashboard-metrics';
 
-export function QuotationTrendChart({ quotes }: { quotes: Quote[] }) {
-  const [months, setMonths] = useState(6);
-  const values = ['Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas']
-    .map((month, i) => {
-      const amount = sumQuotationTotalsMinorUnits(
-        quotes.filter((q) => new Date(q.createdAt).getUTCMonth() === 5 + i),
-      );
-      return {
-        month,
-        amount,
-        // Number is used only for approximate SVG geometry, not monetary totals.
-        value: amount === null ? NaN : Number(amount) / 100,
-      };
-    })
-    .slice(-months);
-  const valid = values.every((v) => Number.isFinite(v.value));
-  const max = valid
-    ? Math.max(50000, Math.ceil(Math.max(...values.map((v) => v.value)) / 50000) * 50000)
-    : 50000;
+const axisFormatter = new Intl.NumberFormat('tr-TR', {
+  notation: 'compact',
+  maximumFractionDigits: 2,
+});
+
+export function QuotationTrendChart({ quotes, asOf }: { quotes: Quote[]; asOf: Date }) {
+  const [months, setMonths] = useState<DashboardPeriod>(6);
+  const values = getMonthlyQuotationTrend(quotes, asOf, months).map((point) => ({
+    ...point,
+    // Number is used only for approximate SVG geometry and axis ticks.
+    value: point.amount === null ? NaN : Number(point.amount) / 100,
+  }));
+  const valid = values.every((point) => Number.isFinite(point.value));
+  const peak = valid ? Math.max(0, ...values.map((point) => point.value)) : 0;
+  const step = Math.max(0.01, 10 ** Math.floor(Math.log10(peak / 4 || 1)));
+  const max = Math.max(step * 4, Math.ceil(peak / (step * 4)) * step * 4);
   const points = valid
-    ? values.map((v, i) => [62 + (i * 492) / (months - 1), 140 - (v.value / max) * 120])
+    ? values.map((point, index) => [
+        62 + (index * 492) / (values.length - 1),
+        140 - (point.value / max) * 120,
+      ])
     : [];
-  const line = points.map((p) => p.join(',')).join(' ');
+  const line = points.map((point) => point.join(',')).join(' ');
+
   return (
     <Panel
       title="Teklif hareketi"
@@ -33,7 +35,7 @@ export function QuotationTrendChart({ quotes }: { quotes: Quote[] }) {
         <select
           aria-label="Grafik dönemi"
           value={months}
-          onChange={(e) => setMonths(+e.target.value)}
+          onChange={(event) => setMonths(event.target.value === '3' ? 3 : 6)}
         >
           <option value={6}>Son 6 ay</option>
           <option value={3}>Son 3 ay</option>
@@ -43,7 +45,7 @@ export function QuotationTrendChart({ quotes }: { quotes: Quote[] }) {
       <div className="chart-body">
         <div className="legend">
           <i />
-          Teklif tutarı
+          Oluşturulan teklif tutarı
         </div>
         {!valid ? (
           <p className="invalid" role="alert">
@@ -53,25 +55,27 @@ export function QuotationTrendChart({ quotes }: { quotes: Quote[] }) {
           <svg
             viewBox="0 0 582 170"
             role="img"
-            aria-label={values.map((v) => v.month + ' ' + formatMinorUnits(v.amount)).join(', ')}
+            aria-label={values
+              .map((point) => point.key + ': ' + formatMinorUnits(point.amount))
+              .join(', ')}
           >
             {[0, 1, 2, 3, 4].map((n) => (
               <g key={n}>
                 <line x1="60" x2="555" y1={20 + n * 30} y2={20 + n * 30} className="gridline" />
                 <text x="48" y={24 + n * 30} textAnchor="end">
-                  {Math.round((max * (4 - n)) / 4000)} bin ₺
+                  {axisFormatter.format((max * (4 - n)) / 4)} ₺
                 </text>
               </g>
             ))}
             <polygon points={'62,140 ' + line + ' 554,140'} className="area" />
             <polyline points={line} className="chart-line" />
-            {points.map(([x, y], i) => (
-              <g key={x}>
+            {points.map(([x, y], index) => (
+              <g key={values[index].key}>
                 <circle cx={x} cy={y} r="4" className="point">
-                  <title>{formatMinorUnits(values[i].amount)}</title>
+                  <title>{values[index].key + ': ' + formatMinorUnits(values[index].amount)}</title>
                 </circle>
                 <text x={x} y="163" textAnchor="middle">
-                  {values[i].month}
+                  {values[index].label}
                 </text>
               </g>
             ))}

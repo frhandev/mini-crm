@@ -8,7 +8,7 @@ The project has transitioned from the UI/UX prototyping phase to the Frontend En
 
 The architecture follows the separation of concerns principle to improve maintainability, scalability, and future backend integration.
 
-**Current status (Task 26 review snapshot):** customer operations and quotation creation, draft updates and status transitions use shared in-memory services; quotation items use schema-backed dynamic forms and shared fixed-point monetary calculations. See Section 28 for the latest verification. Earlier task sections document their historical implementation and verification state, not outstanding work in the current version.
+**Current status (Task 27 local verification snapshot):** customer and quotation operations use shared in-memory services; quotation items use schema-backed dynamic forms and shared fixed-point monetary calculations. Dashboard derives KPIs, current date, dynamic periods and recent records from those services. See Section 29 for the latest verification. Earlier task sections document their historical implementation and verification state, not outstanding work in the current version.
 
 ## 2. Application Entry Point
 
@@ -628,3 +628,15 @@ The mock UI and service allow both active roles to edit Draft quotations, includ
 Local verification: 12/12 targeted mutation tests (188.5451 ms), 158/158 full regression tests (1978.3039 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. Reviewed implementation: `afcb5052844a3ee9256293328903b65be098bd6b`. Static code review: approved (97/100); documentation review and merge pending at this snapshot. The complete local suite and manual checks were developer-performed; independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
 
 See [Edit Draft & Status Transitions](./quotation-mutations.md).
+
+## 29. Dashboard Integration — Task 27
+
+Task 26 was approved (98/100) and merged at `4c8fea9af32c77f14cf4677c4f7c75fc81d3c37b`.
+
+The existing `useCustomerDirectory` and `useQuotationDirectory` hooks load all pages of the shared mock services on route entry. `PreviewScreen` disables both reads in the empty Dashboard preview and passes no fixture activity records to Dashboard. `dashboard-metrics.ts` derives all-time KPIs, status rows, sorted recent records and year-aware trend points. Dashboard captures one `Date` at mount; the date and chart share that clock. Monetary totals reuse `quotation-money.ts` and stay as BigInt minor units; invalid amounts remain null, displayed as a dash or chart error. SVG coordinates and axis ticks alone use approximate Number conversion. Zero quotation data is handled without division by zero. Existing shared components, styles, services and DTOs remain unchanged; standalone Activity History still uses fixtures. Navigation refreshes shared store reads, not a subscription or a transactionally consistent production snapshot.
+
+Task 27 mock OD-07 policy: customer totals include archived records; active customer count excludes archived records. Quotation count, status distribution and total quotation value include all statuses and all creation dates; accepted count and value include only currently Accepted quotations. Recent records are sorted by creation timestamp descending with ascending ID tie-break; show up to five quotations and three customers, including archived customers. The 3/6-month selector affects only the quotation trend. Calendar months use Europe/Istanbul, include the current month through the screen clock snapshot, distinguish years and fill missing months with zero. Future and invalid timestamps are excluded from the trend; invalid timestamps are excluded from recent lists. The trend groups current quotation values by creation date, not historical snapshots, payments or acceptance dates. Accepted quotation value is not collected revenue. The recent customer list is not an audit log. Production metric approval, aggregation, precision-safe response serialization and performance verification remain open.
+
+Local verification: 12/12 targeted Dashboard tests (229.0587 ms), 170/170 full regression tests (1539.0323 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. The local full suite and manual checks were developer-performed. The delivered source package was inspected; the remote Task 27 branch was not available at this review snapshot, so final GitHub implementation review, documentation upload verification and merge remain pending. Independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Dashboard Integration](./dashboard-integration.md).
