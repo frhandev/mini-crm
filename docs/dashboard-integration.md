@@ -12,7 +12,8 @@
 | Expected branch | `feature/dashboard-integration` |
 | Prior task | Task 26, approved 98/100 and merged |
 | Previous automated baseline | 158 tests |
-| Remote implementation review | Pending: branch was not found at review snapshot |
+| Remote implementation review | Completed; 15/15 changed files verified after clean merge |
+| Merge commit (PR #26) | `30dc6084693859df743e1f842f0ca094ea374c93` |
 
 Task 27 replaces the fixed Dashboard date, fixed month labels, year-insensitive grouping and fixture activity panel. It consolidates derived metrics, adds finite empty-state behavior and retains the existing UI architecture. It does not introduce production persistence, new dependencies or an actual HTTP API.
 
@@ -174,13 +175,13 @@ The existing Vite >500 kB chunk warning is non-blocking; investigate route-level
 - Trend values are current quotation values grouped by creation date, not a history of value changes or accepted-date sales revenue.
 - Standalone Activity History remains fixture-based. Recent customers are not activity events.
 - The proposed OD-07 definitions are technical mock decisions, not confirmed company policy. Finalize the response schema, authorization scope, calendar convention and exact monetary serialization before production.
-- No independent full test/build or browser automation claim is made; remote branch equivalence still requires review.
+- No independent full test/build or browser automation claim is made; remote changed-file equivalence was verified after the clean merge.
 
 ## 11. Review and closure status
 
-Local verification: 12/12 targeted Dashboard tests (229.0587 ms), 170/170 full regression tests (1539.0323 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. The local full suite and manual checks were developer-performed. The delivered source package was inspected; the remote Task 27 branch was not available at this review snapshot, so final GitHub implementation review, documentation upload verification and merge remain pending. Independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
+Local verification: 12/12 targeted Dashboard tests (229.0587 ms), 170/170 full regression tests (1539.0323 ms), 10/10 developer-reported manual acceptance checks and 4/4 quality checks passed. No failed, cancelled, skipped or todo tests. Vite 8.3.8 production build and development startup succeeded. The local full suite and manual checks were developer-performed. The delivered source package was inspected when the remote Task 27 branch was unavailable. Subsequent repository verification confirmed the clean Task 27 merge via PR #26 at `30dc6084693859df743e1f842f0ca094ea374c93`. All 15 changed files matched their pre-conflict-resolution versions by Git blob SHA; the current main retains this merge in its ancestry. Task 27 is closed and merged. No repeat test run was required solely for the cherry-pick and merge; the recorded local test evidence is unchanged. Independent full execution, CI, browser automation and exact tested working-tree equivalence are not claimed.
 
-The source package was statically inspected and no mandatory source-package fix was identified within the current mock scope. Final repository approval cannot be given until the actual Task 27 code is available on GitHub. The documentation package contains complete copies of eight previous documents plus this new file. No remote changes are made by this review.
+The source package was statically inspected and no mandatory source-package fix was identified within the current mock scope. Final repository closure was subsequently confirmed on main; the original missing-branch issue was resolved by transferring only the two Task 27 commits to a clean branch. Subsequent repository verification confirmed the clean Task 27 merge via PR #26 at `30dc6084693859df743e1f842f0ca094ea374c93`. All 15 changed files matched their pre-conflict-resolution versions by Git blob SHA; the current main retains this merge in its ancestry. Task 27 is closed and merged. No repeat test run was required solely for the cherry-pick and merge; the recorded local test evidence is unchanged. The documentation package contains complete copies of eight previous documents plus this new file. No remote changes are made by this review.
 
 Suggested implementation commit:
 
@@ -196,4 +197,4 @@ docs(dashboard): finalize task 27 metrics policy and verification results
 
 ## 12. Next stage
 
-Task 28 — Users, Settings & Profile, after Task 27 approval and merge. Task 29 covers shared loading/error handling; Task 30 covers Frontend Release v0.1.0. No later task is implemented here.
+Task 28 — Users, Settings & Profile is implemented on main and locally verified; see [Account Management](account-management.md). Task 29 covers shared loading/error handling; Task 30 covers Frontend Release v0.1.0. No later task is implemented here.

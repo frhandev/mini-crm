@@ -19,7 +19,7 @@ The contracts are intended to guide frontend-first development using mock data a
 | Data Format | JSON |
 | Related Documents | [Project README](../README.md), [Requirements Specification](requirements.md) |
 
-The current scope covers FR-01 through FR-10. Contracts for FR-11 (User Management), FR-12 (Company Settings), FR-13 (Activity History), and FR-14 (PDF Export) are deferred until those features are selected for implementation.
+The mandatory scope covers FR-01 through FR-10. Task 28 adds mock implementation and provisional semantic contracts for FR-11 (User Management) and FR-12 (Company Settings), without finalizing HTTP schemas. FR-13 (Activity History) and FR-14 (PDF Export) remain deferred or optional.
 
 Detailed request and response bodies are specified only for Create Customer and Get Customers in this initial version. The remaining schemas will be defined during feature development.
 
@@ -328,6 +328,26 @@ Proposed semantic fields for the future summary response (not a finalized JSON s
 
 The existing mock reads both paginated directories and computes these values client-side; it does not implement this HTTP endpoint. The production endpoint should aggregate from authorized database records and return a coherent snapshot, without sending every record to the browser. Exact decimal serialization, query parameter naming, date validation and applicable error responses must be agreed before backend implementation. No BigInt JSON value is implied by this proposal. See [Dashboard Integration](dashboard-integration.md).
 
+### 6.2 Account management and company settings — Task 28 (proposed optional endpoints)
+
+These endpoints are proposed for future backend integration only; the existing mandatory 14-endpoint scope and acceptance checklist are unchanged. No HTTP calls are implemented by Task 28.
+
+| Method | Proposed URL | Operation | Authorization | Proposed success and error statuses |
+|---|---|---|---|---|
+| GET | `/api/users` | List user summaries | Admin | 200, 401, 403, 500 |
+| POST | `/api/users` | Create account | Admin | 201, 400, 401, 403, 409, 500 |
+| PUT | `/api/users/{id}` | Edit name, email, role | Admin | 200, 400, 401, 403, 404, 409, 500 |
+| PATCH | `/api/users/{id}/deactivate` | Deactivate account without deletion | Admin | 200, 400, 401, 403, 404, 409, 500 |
+| GET | `/api/settings` | Read company settings | Admin | 200, 401, 403, 500 |
+| PUT | `/api/settings` | Update editable company settings | Admin | 200, 400, 401, 403, 500 |
+| GET | `/api/auth/me` | Read own current identity (existing mandatory endpoint) | Both | 200, 401, 403, 500 |
+
+Mock member input contains `name`, `email`, `admin`; responses contain `id`, `name`, `email`, `admin`, `active`. Production role representation, password provisioning, pagination and status codes are proposals to confirm, not finalized wire contracts. Mock company settings input contains `companyName`, `contactEmail`; responses also contain fixed `language`, `currency`.
+
+Task 28 mock account policy: active administrators can list, create, update and deactivate users and read/update company settings. Sales employees can view their own read-only profile but cannot manage accounts or settings. The shared user store is seeded from fictional accounts and resolves the current actor by ID for administrative operations; inactive, unknown or absent actors are rejected, and a current non-admin is denied even if a stale actor claims Admin. New users receive a generated UUID and active status; edits preserve ID and active status. Names are trimmed and limited to 100 characters; email addresses are trimmed, lowercased, syntactically checked and limited to 254 characters; uniqueness includes disabled accounts. Admin must be a boolean. Self-demotion and self-deactivation are rejected; at least one active administrator must remain. Repeated deactivation of another already inactive account is a no-op. Settings allow company name (1–150 characters) and contact email only; language tr-TR and currency TRY are fixed. Normal scenarios mutate the in-memory store; non-normal design scenarios do not.
+
+Production authentication must resolve actor identity from a validated session or token, never a client-provided Member object. Identity credentials, role changes, revocation, unique database indexes, atomic protection of the last admin, audit events and settings persistence remain future decisions under OD-01, OD-08, OD-09, OD-10 and OD-12. See [Account Management](account-management.md).
+
 ## 7. Request and Response Examples
 
 The examples below define the proposed initial customer payload shapes. All sample data is illustrative. Detailed validation and nullability rules remain subject to OD-02.
@@ -503,7 +523,8 @@ The frontend may use mock responses conforming to the customer examples while th
 | FR-06, FR-07, FR-08 | Quotation list, detail, creation and draft-update endpoints; backend-authoritative calculations. |
 | FR-09 | Quotation status endpoint and state-transition rules. |
 | FR-10 | Dashboard summary endpoint. |
-| FR-11–FR-14 | Deferred or optional; no current endpoint contracts. |
+| FR-11, FR-12 | Task 28 mock; optional endpoint proposals in Section 6.2, not finalized HTTP contracts. |
+| FR-13, FR-14 | Deferred or optional; no current endpoint contracts. |
 
 ### 9.1 Open Decisions
 

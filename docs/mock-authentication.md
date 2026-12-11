@@ -10,6 +10,8 @@ The authentication architecture supports fictional credential validation, centra
 
 The implementation is intended exclusively for frontend development and testing.
 
+Sections 1–14 preserve the Task 11 design and verification history; Section 15 describes the current Task 28 shared-account architecture and supersedes earlier references to static account lookups and session restoration.
+
 ## 2. Related Requirements
 
 | Requirement | Description              |
@@ -260,3 +262,15 @@ The developer confirmed that all 22 checks below passed. The results are develop
 - Merge readiness: local verification requirements reported satisfied; final repository review and merge remain separate actions.
 
 These results apply only to the mock frontend implementation. They do not demonstrate production authentication, server-side authorization, or secure session management.
+
+## 15. Shared account integration — Task 28
+
+Authentication and user management use the same `userService` singleton. `AuthProvider` stores the current account ID and uses `useSyncExternalStore` with stable frozen snapshots to resolve current user identity and role. Store updates notify subscribers synchronously. Successful profile-related edits refresh the header/sidebar and route authorization through AuthContext. Login resolves active users by normalized email; session restoration resolves an active ID from the current store. The session key remains `mini-crm:mock-session:v1`; only the ID is stored. Invalid or inactive restored IDs are removed when storage permits. The profile reads AuthContext and is read-only. The settings service receives a `requireAdmin` capability from the same user service. The user list and settings forms refresh local state after successful writes. Existing route guards remain unchanged. No new dependencies or CSS modifications are required.
+
+Task 28 mock account policy: active administrators can list, create, update and deactivate users and read/update company settings. Sales employees can view their own read-only profile but cannot manage accounts or settings. The shared user store is seeded from fictional accounts and resolves the current actor by ID for administrative operations; inactive, unknown or absent actors are rejected, and a current non-admin is denied even if a stale actor claims Admin. New users receive a generated UUID and active status; edits preserve ID and active status. Names are trimmed and limited to 100 characters; email addresses are trimmed, lowercased, syntactically checked and limited to 254 characters; uniqueness includes disabled accounts. Admin must be a boolean. Self-demotion and self-deactivation are rejected; at least one active administrator must remain. Repeated deactivation of another already inactive account is a no-op. Settings allow company name (1–150 characters) and contact email only; language tr-TR and currency TRY are fixed. Normal scenarios mutate the in-memory store; non-normal design scenarios do not.
+
+This is development-only behavior: all accounts use the existing public demonstration password, and full reload resets the user and company settings stores. A newly created account cannot restore a session after that reset; a seeded account can revert to its original role, email and active state. No cross-tab synchronization, durable storage, real password provisioning, account reactivation, credential recovery, audit log, HTTP endpoints, JWT or production authorization is implemented. A caller can forge a mock actor ID; the existing customer and quotation services still use their existing actor-snapshot checks and are not centralized production authorization boundaries. Production Identity, credential policies, session invalidation, record access, uniqueness constraints and concurrency remain open. The standalone Activity History is still fixture-based.
+
+Local verification on 11 December 2026: 14/14 targeted account-management tests (241.3325 ms); 184/184 full regression tests (2217.4089 ms); 11/11 developer-reported manual acceptance checks; 4/4 formatting/lint/build quality checks passed. Zero failed, cancelled, skipped or todo tests. Vite 8.3.8 build and development startup succeeded. Reviewed implementation `bf638cb8559c8faf6094d3aa0799eb2514cc61dd` on `main` (12 source/test files), compared with pre-task main `4345493b152a71f88653c9c49744e4c2ebeb2c16`. Static review found no mandatory fix within the mock scope; final documentation upload verification is pending. The full runtime tests and manual acceptance were developer-performed, not independently rerun; CI, browser automation and exact tested working-tree equivalence are not claimed.
+
+See [Account Management](account-management.md) for current contracts and acceptance tests.

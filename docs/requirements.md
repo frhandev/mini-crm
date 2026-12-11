@@ -110,6 +110,14 @@ The system should allow administrators to create, update, and deactivate user ac
 
 The system should allow administrators to view and update company information and general application settings.
 
+#### Task 28 — Mock account and company policy (FR-11, FR-12, OD-10, OD-12)
+
+Task 28 mock account policy: active administrators can list, create, update and deactivate users and read/update company settings. Sales employees can view their own read-only profile but cannot manage accounts or settings. The shared user store is seeded from fictional accounts and resolves the current actor by ID for administrative operations; inactive, unknown or absent actors are rejected, and a current non-admin is denied even if a stale actor claims Admin. New users receive a generated UUID and active status; edits preserve ID and active status. Names are trimmed and limited to 100 characters; email addresses are trimmed, lowercased, syntactically checked and limited to 254 characters; uniqueness includes disabled accounts. Admin must be a boolean. Self-demotion and self-deactivation are rejected; at least one active administrator must remain. Repeated deactivation of another already inactive account is a no-op. Settings allow company name (1–150 characters) and contact email only; language tr-TR and currency TRY are fixed. Normal scenarios mutate the in-memory store; non-normal design scenarios do not.
+
+Profile is read-only for both active roles. FR-11 and FR-12 are selected for mock implementation only; their production behavior and HTTP contracts remain subject to confirmation. This is development-only behavior: all accounts use the existing public demonstration password, and full reload resets the user and company settings stores. A newly created account cannot restore a session after that reset; a seeded account can revert to its original role, email and active state. No cross-tab synchronization, durable storage, real password provisioning, account reactivation, credential recovery, audit log, HTTP endpoints, JWT or production authorization is implemented. A caller can forge a mock actor ID; the existing customer and quotation services still use their existing actor-snapshot checks and are not centralized production authorization boundaries. Production Identity, credential policies, session invalidation, record access, uniqueness constraints and concurrency remain open. The standalone Activity History is still fixture-based.
+
+See [Account Management](account-management.md).
+
 ### FR-13 — Activity History
 
 **Priority:** Should Have
@@ -432,8 +440,8 @@ The following matrix links the mandatory functional requirements to user stories
 | FR-08 | US-006 | `POST /quotations`, `PUT /quotations/{id}` |
 | FR-09 | US-007 | `PATCH /quotations/{id}/status` |
 | FR-10 | US-008 | `GET /dashboard/summary` |
-| FR-11 | Deferred | To be defined if selected for implementation |
-| FR-12 | Deferred | To be defined if selected for implementation |
+| FR-11 | Task 28 mock | Admin user list/create/update/deactivate and role management; proposed future endpoints in api-contracts.md |
+| FR-12 | Task 28 mock | Admin company settings read/update; proposed future endpoints in api-contracts.md |
 | FR-13 | Deferred | To be defined if selected for implementation |
 | FR-14 | Optional | To be defined if selected for implementation |
 
@@ -454,6 +462,6 @@ The following decisions require confirmation before implementation of the affect
 | OD-07 | Dashboard metrics | Task 27 mock policy implemented and locally tested: all-time KPIs and status counts, archived-inclusive customer total, active count, accepted quotation value, Istanbul 3/6 calendar-month trend, recent records by creation date. Production business approval, aggregation and API representation remain open. See FR-10. |
 | OD-08 | API conventions | Confirm standardized error format, maximum page size, default ordering, and query parameter names. |
 | OD-09 | Repeated requests and concurrency | Mock: repeated customer archive is idempotent; repeated/disallowed quotation transitions return 409; overlapping quotation mutations use snapshot comparison within one store. Task 26 adds UI request locking. Production idempotency, version/ETag, transaction and concurrency policy remain open. |
-| OD-10 | Optional features | Confirm scope, permissions (including PDF export), and API contracts for FR-11 through FR-14 if selected. |
+| OD-10 | Optional features | FR-11 and FR-12 selected and implemented in the Task 28 mock; production validation, permission and API policies remain open. FR-13 and FR-14 remain deferred/optional. |
 | OD-11 | Performance testing | Confirm the test environment, workload duration, and request mix for NFR-02. |
-| OD-12 | Initial user provisioning | Define how Admin and Sales Employee accounts will be provisioned if the user management feature is deferred. |
+| OD-12 | Initial user provisioning | Mock uses fictional seed accounts and a public demonstration password; admins can create active demo accounts in memory. Production initial admin provisioning, invitations/password setup, recovery and secure credential lifecycle remain open. |
