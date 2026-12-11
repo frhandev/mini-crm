@@ -69,7 +69,7 @@ The following are proposed wire-format conventions for the initial contract exam
 - Quotation statuses are represented by the strings `Draft`, `Sent`, `Accepted`, and `Rejected`.
 - Request bodies containing JSON use `Content-Type: application/json`.
 - Server-generated identifiers, timestamps, quotation references, initial states, and authoritative monetary totals shall not be controlled by the client.
-- Customer field requiredness, maximum lengths, nullability, and uniqueness constraints remain subject to OD-02. Financial precision and rounding remain subject to OD-06.
+- Customer field requiredness, maximum lengths, nullability, and uniqueness constraints remain subject to OD-02. Financial precision and rounding follow the Task 25 mock MVP proposal in Section 5.6; production approval and enforcement remain subject to OD-06.
 
 ### 2.4 Pagination, Search and Filtering
 
@@ -249,6 +249,35 @@ Status changes shall follow the state machine in Section 5.1 of the Requirements
 An unrecognized status value returns `400 Bad Request`. Accepted and Rejected are terminal states for state-changing transitions. Repeated requests targeting the current state and concurrency behavior remain subject to OD-09.
 
 Changing a quotation to Sent records its status and locks its content; it does not trigger automatic email delivery. Sending an existing draft associated with a subsequently archived customer remains subject to OD-04.
+
+### 5.6 Monetary policy and mock quotation DTOs — Task 25 (OD-06)
+
+The following documents the implemented frontend mock policy and proposed backend contract, not a deployed HTTP endpoint. The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to three decimal places, and unit price is 0–999,999,999.99 TRY with up to two decimal places. Each line total and quotation total is capped at 999,999,999.99 TRY. Round each non-negative line to the nearest kuruş using half-up, then sum rounded line amounts. Empty drafts and zero-price items are allowed. Invalid precision, invalid numeric values and overflow are rejected rather than silently normalized. Portfolio totals sum valid quotations without the single-quotation cap. No tax, discount or currency conversion is introduced. Production approval of OD-06 and decimal enforcement in ASP.NET Core/PostgreSQL remain pending.
+
+| Field | Current mock type | Validation / ownership |
+|---|---|---|
+| `customerId` | UUID string | Existing active customer required for create and draft update. |
+| `items` | Array | Empty draft allowed; each item validated; no client-generated field IDs. |
+| `items[].description` | String | Trimmed, non-empty. |
+| `items[].quantity` | Number | Positive; at most three decimal places and within quantity range. |
+| `items[].unitPrice` | Number | Non-negative; at most two decimal places and within price range. |
+| `totalAmount` | Number (response only) | Computed from validated items; client-supplied totals ignored. |
+
+Illustrative create/update body (current mock shape):
+
+```json
+{
+  "customerId": "00000000-0000-4000-8000-000000001000",
+  "items": [
+    { "description": "Consulting", "quantity": 1.005, "unitPrice": 1.00 },
+    { "description": "Support", "quantity": 1.005, "unitPrice": 1.00 }
+  ]
+}
+```
+
+The derived quotation total is 2.02 TRY. The response remains `Quote & { totalAmount: number }` in the mock; it includes the service-generated ID, reference, creation timestamp, status, customer ID and copied items. No BigInt is serialized into JSON. The frontend validates normalized JavaScript numbers, not the original decimal lexical representation. Production request binding must avoid binary floating-point for financial validation, reject out-of-scale values before database rounding, and use fixed-precision `decimal`/`numeric` with an explicitly agreed range. The backend must recalculate and return authoritative totals, even when a client sends forged values. Invalid precision or a line/quotation cap violation returns 400 without a partial mutation in the mock; the same error category is proposed for the backend. Exact error payload and production response projection remain subject to OD-08. Dashboard aggregate precision and wire representation must accommodate totals exceeding a single quotation's cap.
+
+See [Task 25 implementation and verification](quotation-money.md).
 
 ## 6. Dashboard Endpoints
 

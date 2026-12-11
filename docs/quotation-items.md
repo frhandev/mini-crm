@@ -171,3 +171,15 @@ Independent execution, CI verification, independent browser automation and exact
 ## 12. Next Stage
 
 Task 25 — Monetary Calculations & Validation. Task 26 will integrate existing draft updates and allowed quotation status transitions. No later task is implemented here.
+
+## 13. Closure and Subsequent Integration — Task 25
+
+Task 24 documentation was reviewed at `fcbd7d1885ee4e733851507d1b936a939aa44166`, approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. The historical merge-pending review snapshot above is superseded by this closure record.
+
+Task 25 integrates the shared monetary module into the existing Zod schema and dynamic builder. Quantity precision and price precision are validated; line overflow produces a unit-price field issue, and total overflow produces a collection issue plus a visible summary warning. Invalid numeric amounts display a placeholder instead of zero. `useWatch`, stable field IDs, empty drafts and preview isolation remain intact. Form input locking starts before validation and the submit path rejects submissions while the discard dialog is open. Existing draft writes and status changes are still Task 26 scope.
+
+The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to three decimal places, and unit price is 0–999,999,999.99 TRY with up to two decimal places. Each line total and quotation total is capped at 999,999,999.99 TRY. Round each non-negative line to the nearest kuruş using half-up, then sum rounded line amounts. Empty drafts and zero-price items are allowed. Invalid precision, invalid numeric values and overflow are rejected rather than silently normalized. Portfolio totals sum valid quotations without the single-quotation cap. No tax, discount or currency conversion is introduced. Production approval of OD-06 and decimal enforcement in ASP.NET Core/PostgreSQL remain pending.
+
+Local verification: 7/7 monetary unit tests (290.898 ms), 5/5 monetary integration tests (406.3811 ms), 146/146 full regression tests (1322.0559 ms), 8/8 developer-reported manual acceptance checks and 4/4 quality checks passed. Production build and development startup succeeded. No failed, cancelled, skipped or todo tests. Reviewed implementation: `966c8c44d398644b0cb9650efd21c6fd9a90818b`. Static code review: approved (97/100), with documentation verification and merge pending at the review snapshot. Full-suite execution and manual browser verification were developer-performed; independent full execution, CI results and exact tested working-tree equivalence are not claimed.
+
+See [Monetary Calculations & Validation](./quotation-money.md).

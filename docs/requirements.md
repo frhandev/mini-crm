@@ -283,7 +283,13 @@ For the initial base calculation:
 - `LineTotal = Quantity × UnitPrice`
 - `QuotationTotal = Sum of LineTotals`
 
-The backend shall calculate and persist or return authoritative totals using fixed-precision numeric arithmetic. Currency, rounding, and any future tax or discount treatment shall be resolved before financial calculations are finalized.
+The backend shall calculate and persist or return authoritative totals using fixed-precision numeric arithmetic. Currency, rounding, and any future tax or discount treatment shall be resolved before production financial calculations are finalized.
+
+#### Task 25 — Mock MVP monetary policy (OD-06)
+
+The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to three decimal places, and unit price is 0–999,999,999.99 TRY with up to two decimal places. Each line total and quotation total is capped at 999,999,999.99 TRY. Round each non-negative line to the nearest kuruş using half-up, then sum rounded line amounts. Empty drafts and zero-price items are allowed. Invalid precision, invalid numeric values and overflow are rejected rather than silently normalized. Portfolio totals sum valid quotations without the single-quotation cap. No tax, discount or currency conversion is introduced. Production approval of OD-06 and decimal enforcement in ASP.NET Core/PostgreSQL remain pending.
+
+For this implementation, `LineTotal = RoundHalfUp(Quantity × UnitPrice, 2)` and `QuotationTotal = Sum of rounded LineTotals`. For example, two lines each with quantity 1.005 and unit price 1.00 TRY yield 1.01 TRY per line and 2.02 TRY in total. The mock service recalculates and validates amounts independently of the form. Backend validation shall enforce the approved decimal policy before persistence; frontend validation does not establish production authority. See [Monetary Calculations & Validation](quotation-money.md).
 
 ## 6. User Stories
 
@@ -432,7 +438,7 @@ The following decisions require confirmation before implementation of the affect
 | OD-03 | Record-level access | Confirm whether sales employees can access all customers and quotations or only assigned records. |
 | OD-04 | Archived customers | Define default list filtering, whether archived records may be edited or restored, and whether existing drafts for archived customers may be edited or sent. |
 | OD-05 | Quotation reference format | Confirm the generation format; proposed example: `QUO-2026-0001`. |
-| OD-06 | Currency and rounding | Confirm the supported currency, quantity precision, monetary precision, and rounding rules. Tax and discount support is not specified. |
+| OD-06 | Currency and rounding | Task 25 mock MVP implemented and tested: TRY, quantity scale 3, price scale 2, half-up per line, sum rounded lines; limits and validation defined in Section 5.2. Production business approval, decimal wire/storage enforcement and any future tax/discount policy remain unresolved. |
 | OD-07 | Dashboard metrics | Define inclusion of archived customers and quotation statuses, aggregation periods, and sales overview metrics. |
 | OD-08 | API conventions | Confirm standardized error format, maximum page size, default ordering, and query parameter names. |
 | OD-09 | Repeated requests and concurrency | Define behavior for repeated archive/status requests and concurrent quotation edits or status transitions. |
