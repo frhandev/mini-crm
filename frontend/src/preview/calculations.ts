@@ -1,4 +1,5 @@
 import type { Item } from '@/types/quotation';
+import { quotationTotalAmount } from '../features/quotations/quotation-money.ts';
 
-export const total = (items: Item[]) =>
-  items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+// Legacy preview adapter. All monetary arithmetic lives in quotation-money.ts.
+export const total = (items: Item[]) => quotationTotalAmount(items) ?? NaN;

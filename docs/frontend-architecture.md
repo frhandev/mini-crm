@@ -8,7 +8,7 @@ The project has transitioned from the UI/UX prototyping phase to the Frontend En
 
 The architecture follows the separation of concerns principle to improve maintainability, scalability, and future backend integration.
 
-**Current status (Task 24 review snapshot):** customer operations and quotation creation use shared in-memory services; quotation items use schema-backed dynamic forms. See Section 26 for the latest verification. Earlier task sections document their historical implementation and verification state, not outstanding work in the current version.
+**Current status (Task 25 review snapshot):** customer operations and quotation creation use shared in-memory services; quotation items use schema-backed dynamic forms and shared fixed-point monetary calculations. See Section 27 for the latest verification. Earlier task sections document their historical implementation and verification state, not outstanding work in the current version.
 
 ## 2. Application Entry Point
 
@@ -75,7 +75,7 @@ The preview layer contains:
 - `types.ts`: Preview-specific scenario definitions.
 - `scenarios.ts`: Scenario labels and available scenario configuration.
 - `fixtures.ts`: Demonstration data; fictional user records are imported from the mock account module.
-- `calculations.ts`: Provisional quotation calculations used by the current UI; final monetary rules are deferred to Task 25.
+- `calculations.ts`: Legacy preview adapter delegating to `features/quotations/quotation-money.ts`; functional quotation readers use the shared monetary module directly.
 - `PreviewNotice.tsx`: Preview-related notices.
 
 Preview-specific responsibilities will be progressively replaced with functional application features.
@@ -606,3 +606,13 @@ Task 24 refactors the quotation builder to React Hook Form, useFieldArray, useWa
 Local verification passed: 8/8 targeted tests (311.0451 ms), 134/134 full regression tests (1352.1939 ms), 7/7 developer-reported manual acceptance checks, 4/4 quality checks, production build and development startup. No failed, skipped, cancelled or todo tests. Static implementation review: approved, 97/100. Reviewed implementation: `2409df0cdc44ef603a9e6701be15cb5605464bbf`. Independent test execution, browser automation, CI results and exact tested working-tree equivalence are not claimed. Monetary precision and validation consolidation remain Task 25 scope; existing draft writes and status transitions remain Task 26 scope.
 
 See [Quotation Items & Dynamic Form Arrays](./quotation-items.md).
+
+## 27. Monetary Calculations & Validation — Task 25
+
+Task 24 was approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 centralizes amount validation, rounding, summation and TRY formatting in `features/quotations/quotation-money.ts`. The schema, old creation helper and authoritative mock service reuse numeric checks; the service validates untrusted runtime inputs independently and calculates response totals. The existing numeric DTO is preserved at the boundary. Builder live totals, details, shared list/history table, Dashboard cards and trend labels use the same engine; the legacy preview adapter delegates. Portfolio sums remain BigInt, with Number conversion only for approximate chart geometry and the bounded quotation response. Input locking starts before asynchronous validation, and submission is blocked while the discard confirmation is open.
+
+The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to three decimal places, and unit price is 0–999,999,999.99 TRY with up to two decimal places. Each line total and quotation total is capped at 999,999,999.99 TRY. Round each non-negative line to the nearest kuruş using half-up, then sum rounded line amounts. Empty drafts and zero-price items are allowed. Invalid precision, invalid numeric values and overflow are rejected rather than silently normalized. Portfolio totals sum valid quotations without the single-quotation cap. No tax, discount or currency conversion is introduced. Production approval of OD-06 and decimal enforcement in ASP.NET Core/PostgreSQL remain pending.
+
+Local verification: 7/7 monetary unit tests (290.898 ms), 5/5 monetary integration tests (406.3811 ms), 146/146 full regression tests (1322.0559 ms), 8/8 developer-reported manual acceptance checks and 4/4 quality checks passed. Production build and development startup succeeded. No failed, cancelled, skipped or todo tests. Reviewed implementation: `966c8c44d398644b0cb9650efd21c6fd9a90818b`. Static code review: approved (97/100), with documentation verification and merge pending at the review snapshot. Full-suite execution and manual browser verification were developer-performed; independent full execution, CI results and exact tested working-tree equivalence are not claimed.
+
+See [Monetary Calculations & Validation](./quotation-money.md).

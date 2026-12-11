@@ -4,6 +4,13 @@ import { ApiError } from '../../lib/api-error.ts';
 import type { CustomerService } from '../customers/customer-contracts.ts';
 import { customerService } from '../customers/mock-customer-service.ts';
 import { quotationSeed } from './quotation-seed.ts';
+import {
+  isValidQuotationQuantity,
+  isValidQuotationUnitPrice,
+  lineTotalMinorUnits,
+  quotationTotalAmount,
+  QUOTATION_AMOUNT_ERROR,
+} from './quotation-money.ts';
 import type {
   CreateQuotationRequest,
   QuotationResponse,
@@ -36,10 +43,9 @@ function copyQuote(quote: Quote): Quote {
 }
 
 function totalAmount(items: readonly Item[]): number {
-  // Temporary arithmetic only; Task 25 finalizes precision and rounding.
-  const total = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
-  if (!Number.isFinite(total)) {
-    throw new ApiError(400, 'Geçersiz teklif tutarı.');
+  const total = quotationTotalAmount(items);
+  if (total === null) {
+    throw new ApiError(400, QUOTATION_AMOUNT_ERROR);
   }
   return total;
 }
@@ -61,15 +67,18 @@ function normalizeItems(items: unknown): Item[] {
       typeof description !== 'string' ||
       !description.trim() ||
       typeof quantity !== 'number' ||
-      !Number.isFinite(quantity) ||
-      quantity <= 0 ||
+      !isValidQuotationQuantity(quantity) ||
       typeof unitPrice !== 'number' ||
-      !Number.isFinite(unitPrice) ||
-      unitPrice < 0
+      !isValidQuotationUnitPrice(unitPrice) ||
+      lineTotalMinorUnits({ quantity, unitPrice }) === null
     ) {
       throw new ApiError(400, 'Geçersiz teklif kalemi.');
     }
-    return { description: description.trim(), quantity, unitPrice };
+    return {
+      description: description.trim(),
+      quantity,
+      unitPrice: unitPrice === 0 ? 0 : unitPrice,
+    };
   });
   totalAmount(result);
   return result;

@@ -22,7 +22,8 @@ export type QuotationListQuery = {
   sortOrder?: QuotationSortOrder;
 };
 
-// Provisional response shape; rounding and currency are open (OD-06).
+// Mock MVP: TRY, rounded line totals, two monetary decimal places.
+// Production OD-06 approval and backend decimal enforcement remain pending.
 export type QuotationResponse = Quote & { totalAmount: number };
 export type QuotationListResponse = PaginatedResponse<QuotationResponse>;
 

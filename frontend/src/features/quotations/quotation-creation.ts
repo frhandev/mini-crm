@@ -4,6 +4,7 @@ import type { Item } from '@/types/quotation';
 import type { Scenario } from '@/preview/types';
 
 import { ApiError } from '../../lib/api-error.ts';
+import { lineTotalMinorUnits } from './quotation-money.ts';
 
 import type {
   CreateQuotationRequest,
@@ -37,11 +38,9 @@ export function getQuotationCustomerError(
 
 export function isValidQuotationItem(item: Item): boolean {
   return (
+    typeof item.description === 'string' &&
     item.description.trim().length > 0 &&
-    Number.isFinite(item.quantity) &&
-    item.quantity > 0 &&
-    Number.isFinite(item.unitPrice) &&
-    item.unitPrice >= 0
+    lineTotalMinorUnits(item) !== null
   );
 }
 

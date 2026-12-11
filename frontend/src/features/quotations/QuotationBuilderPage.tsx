@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 
 import type { Customer } from '@/types/customer';
 import type { Scenario } from '@/preview/types';
-import type { Item, Quote } from '@/types/quotation';
+import type { Quote } from '@/types/quotation';
 import type { Go } from '@/app/navigation';
 
 import { Header } from '@/components/shared/Header';
@@ -19,8 +19,6 @@ import { Modal } from '@/components/shared/Modal';
 import { Field } from '@/components/shared/Field';
 
 import { PreviewNotice } from '@/preview/PreviewNotice';
-import { total } from '@/preview/calculations';
-import { money } from '@/lib/formatters';
 
 import { useAuth } from '@/features/auth/useAuth';
 import { quotationService } from './mock-quotation-service';
@@ -37,6 +35,15 @@ import {
   createEmptyQuotationItem,
   type QuotationFormValues,
 } from './quotation-schema';
+
+import {
+  formatMinorUnits,
+  lineTotalMinorUnits,
+  quotationTotalMinorUnits,
+  MAX_QUANTITY,
+  MAX_UNIT_PRICE,
+  QUOTATION_AMOUNT_ERROR,
+} from './quotation-money';
 
 type QuotationBuilderProps = {
   customers: Customer[];
@@ -71,36 +78,24 @@ export function QuotationBuilderPage({
     formState: { errors, isDirty },
   } = useForm<QuotationFormValues>({
     resolver: zodResolver(quotationFormSchema),
-
     defaultValues: getQuotationFormDefaults(quote, customerId),
-
     mode: 'onSubmit',
     reValidateMode: 'onChange',
   });
 
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: 'items',
-  });
+  const { fields, append, remove } = useFieldArray({ control, name: 'items' });
 
-  const selected = useWatch({
-    control,
-    name: 'customerId',
-  });
-
-  const items =
-    useWatch({
-      control,
-      name: 'items',
-    }) ?? [];
+  const selected = useWatch({ control, name: 'customerId' });
+  const items = useWatch({ control, name: 'items' }) ?? [];
 
   const dirty = isDirty || scenario === 'dirty';
-
   const customer = customers.find((record) => record.id === selected);
+  const totalMinor = quotationTotalMinorUnits(items);
+  const exceedsTotal =
+    totalMinor === null && items.every((item) => lineTotalMinorUnits(item) !== null);
 
   useEffect(() => {
     mounted.current = true;
-
     return () => {
       mounted.current = false;
     };
@@ -117,21 +112,18 @@ export function QuotationBuilderPage({
 
   function addLine() {
     if (saving.current) return;
-
     append(createEmptyQuotationItem());
     clearFeedback();
   }
 
   function removeLine(index: number) {
     if (saving.current) return;
-
     remove(index);
     clearFeedback();
   }
 
   function cancel() {
     if (saving.current) return;
-
     if (dirty) {
       setConfirm(true);
     } else {
@@ -141,23 +133,17 @@ export function QuotationBuilderPage({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (saving.current) return;
+    if (saving.current || confirm) return;
 
     saving.current = true;
-
+    setIsSaving(true);
     let created = false;
-
     clearFeedback();
 
     try {
       await handleSubmit(async (values) => {
-        if (!mounted.current || scenario === 'invalid') {
-          return;
-        }
+        if (!mounted.current || scenario === 'invalid') return;
 
-        // Preserve the historical customer in
-        // an existing draft preview.
         const retainsOriginalCustomer =
           quote?.customerId === values.customerId &&
           customers.some((record) => record.id === values.customerId);
@@ -167,11 +153,7 @@ export function QuotationBuilderPage({
           : getQuotationCustomerError(customers, values.customerId);
 
         if (customerError) {
-          setError('customerId', {
-            type: 'validate',
-            message: customerError,
-          });
-
+          setError('customerId', { type: 'validate', message: customerError });
           return;
         }
 
@@ -180,8 +162,6 @@ export function QuotationBuilderPage({
           setDone(true);
           return;
         }
-
-        setIsSaving(true);
 
         const result = await saveNewQuotation(
           quotationService,
@@ -193,40 +173,23 @@ export function QuotationBuilderPage({
 
         if (result.status === 'created') {
           created = true;
-
-          if (mounted.current) {
-            go('quote', result.quotation.id);
-          }
-
+          if (mounted.current) go('quote', result.quotation.id);
           return;
         }
 
-        if (mounted.current) {
-          setDone(true);
-        }
+        if (mounted.current) setDone(true);
       })();
     } catch (error) {
       if (mounted.current) {
-        setError('root.server', {
-          message: getQuotationCreationError(error),
-        });
+        setError('root.server', { message: getQuotationCreationError(error) });
       }
     } finally {
-      // Keep the lock after a successful creation.
+      // Keep the lock after successful creation.
       if (!created) {
         saving.current = false;
-
-        if (mounted.current) {
-          setIsSaving(false);
-        }
+        if (mounted.current) setIsSaving(false);
       }
     }
-  }
-
-  function displayTotal(values: Item[]) {
-    const amount = total(values);
-
-    return Number.isFinite(amount) ? money(amount) : '—';
   }
 
   return (
@@ -255,7 +218,6 @@ export function QuotationBuilderPage({
                 aria-describedby={errors.customerId ? 'quotation-customer-error' : undefined}
               >
                 <option value="">Müşteri seçin</option>
-
                 {customers
                   .filter((record) => !record.isArchived || record.id === quote?.customerId)
                   .map((record) => (
@@ -265,13 +227,11 @@ export function QuotationBuilderPage({
                   ))}
               </select>
             </label>
-
             {customer && (
               <p>
                 {customer.name} · {customer.email}
               </p>
             )}
-
             {errors.customerId?.message && (
               <p id="quotation-customer-error" className="invalid" role="alert">
                 {errors.customerId.message}
@@ -293,7 +253,6 @@ export function QuotationBuilderPage({
 
           {fields.map((field, index) => {
             const item = items[index];
-
             return (
               <div className="item-row" key={field.id}>
                 <Field
@@ -303,33 +262,27 @@ export function QuotationBuilderPage({
                   readOnly={isSaving}
                   error={errors.items?.[index]?.description?.message}
                 />
-
                 <Field
                   label="Miktar"
                   type="number"
-                  min="0"
-                  step="any"
-                  {...register(`items.${index}.quantity`, {
-                    valueAsNumber: true,
-                  })}
+                  min="0.001"
+                  max={MAX_QUANTITY}
+                  step="0.001"
+                  {...register(`items.${index}.quantity`, { valueAsNumber: true })}
                   readOnly={isSaving}
                   error={errors.items?.[index]?.quantity?.message}
                 />
-
                 <Field
                   label="Birim fiyat (₺)"
                   type="number"
                   min="0"
-                  step="any"
-                  {...register(`items.${index}.unitPrice`, {
-                    valueAsNumber: true,
-                  })}
+                  max={MAX_UNIT_PRICE}
+                  step="0.01"
+                  {...register(`items.${index}.unitPrice`, { valueAsNumber: true })}
                   readOnly={isSaving}
                   error={errors.items?.[index]?.unitPrice?.message}
                 />
-
-                <strong>{item ? displayTotal([item]) : '—'}</strong>
-
+                <strong>{formatMinorUnits(item ? lineTotalMinorUnits(item) : null)}</strong>
                 <Button
                   type="button"
                   variant="ghost"
@@ -345,8 +298,13 @@ export function QuotationBuilderPage({
 
           <div className="summary">
             Teklif toplamı
-            <strong>{displayTotal(items)}</strong>
+            <strong>{formatMinorUnits(totalMinor)}</strong>
           </div>
+          {exceedsTotal && (
+            <p className="invalid" role="alert">
+              {QUOTATION_AMOUNT_ERROR}
+            </p>
+          )}
         </Panel>
 
         {errors.root?.server?.message && (
@@ -354,38 +312,30 @@ export function QuotationBuilderPage({
             {errors.root.server.message}
           </p>
         )}
-
         {dirty && (
           <p className="muted" role="status">
             Kaydedilmemiş değişiklikler var.
           </p>
         )}
-
         {scenario === 'invalid' && (
           <p className="invalid">Örnek doğrulama hatası: Kalem bilgilerini kontrol edin.</p>
         )}
-
         <div className="actions">
           <Button type="submit" disabled={isSaving || scenario === 'invalid'}>
             {isSaving ? 'Kaydediliyor…' : 'Taslağı kaydet'}
           </Button>
-
           <Button type="button" variant="outline" disabled={isSaving} onClick={cancel}>
             Vazgeç
           </Button>
         </div>
-
         {done && <PreviewNotice />}
       </form>
-
       {confirm && (
         <Modal title="Taslak kapatılsın mı?" close={() => setConfirm(false)}>
           <p>Kaydedilmemiş değişiklikler kaybolacak.</p>
-
           <Button type="button" onClick={nextPage}>
             Değişiklikleri bırak
           </Button>
-
           <Button type="button" variant="outline" onClick={() => setConfirm(false)}>
             Düzenlemeye dön
           </Button>

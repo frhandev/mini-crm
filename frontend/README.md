@@ -41,7 +41,7 @@ The interactive UI prototype covers the following modules:
 - System and error states
 - Responsive application layout
 
-The application uses URL-based navigation through React Router, centralized mock authentication with session restoration through sessionStorage, and a shared in-memory customer service initialized with fictional seed data. Customer listing, search, details, creation, editing and administrator archival are functional against that service. The quotation list, details, customer history, Dashboard and draft editor now read the shared mock quotation service. Normal quotation creation is functional, including empty drafts and schema-validated dynamic items. Existing draft updates and quotation status transitions remain previews until Task 26. Activity data remains fixture-based; no production API or durable storage is implemented.
+The application uses URL-based navigation through React Router, centralized mock authentication with session restoration through sessionStorage, and a shared in-memory customer service initialized with fictional seed data. Customer listing, search, details, creation, editing and administrator archival are functional against that service. The quotation list, details, customer history, Dashboard and draft editor now read the shared mock quotation service. Normal quotation creation is functional, including empty drafts and schema-validated dynamic items. Shared fixed-point calculations enforce the Task 25 TRY mock monetary policy across the service, builder, list, details, customer history and Dashboard. Existing draft updates and quotation status transitions remain previews until Task 26. Activity data remains fixture-based; no production API or durable storage is implemented.
 
 ## Frontend Architecture
 
@@ -113,7 +113,7 @@ The styling architecture preserves the original UI prototype's visual identity.
 - All displayed records are fictional.
 - Normal customer creation, editing and administrator archival, and normal quotation draft creation update the shared in-memory mock stores. Existing draft updates, status transitions and other non-integrated business forms remain previews. No business data survives a full page reload.
 - Authentication and authorization are simulated for frontend development and testing.
-- Quotation calculations are indicative only.
+- Quotation calculations implement the Task 25 fixed-point mock policy; production decimal enforcement and business approval of OD-06 remain pending.
 - Navigation is URL-based, but authentication and application data remain demonstration-only.
 - Mock sessions are restored using sessionStorage when browser storage is available.
 - Application business data remains non-persistent.
@@ -165,6 +165,7 @@ Open the local URL displayed by Vite.
 - [Quotation Details & History](../docs/quotation-details.md)
 - [Quotation Creation & Customer Selection](../docs/quotation-creation.md)
 - [Quotation Items & Dynamic Form Arrays](../docs/quotation-items.md)
+- [Monetary Calculations & Validation](../docs/quotation-money.md)
 
 ## Project Status
 
@@ -174,7 +175,7 @@ Open the local URL displayed by Vite.
 
 **Frontend–Backend Integration:** Preparation Only
 
-The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. All functional quotation readers use the shared mock service. Task 21 was approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`; Task 22 integrated the remaining readers. Task 23 creation is approved and merged; Task 24 dynamic item forms are implemented, locally verified and code-review approved. At the review snapshot, the Task 24 implementation is on `feature/quotation-items`, pending documentation review and merge. The current verified suite contains 134 passing tests. Existing draft updates, status changes, final monetary rules and backend integration remain in development.
+The frontend uses feature-based architecture, URL-based routing and mock authentication. Customer workflows are complete at mock frontend scope. All functional quotation readers use the shared mock service. Task 21 was approved and merged at `2a4f1d2489e240ed7f0d2ec9ec513179fc2495c2`; Task 22 integrated remaining readers, Task 23 creation and Task 24 dynamic forms. Task 24 was approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 implements shared fixed-point TRY calculations and consistent precision/limit validation, with 146 passing tests. Code review is approved; documentation verification and merge remain pending at this snapshot. Existing draft updates, status changes, dynamic dashboard periods and production backend integration remain in development.
 
 Earlier task sections below are historical implementation and verification records. The current status is defined here and in the latest task section.
 
@@ -201,7 +202,8 @@ The Mini CRM frontend follows a modular, feature-oriented architecture built wit
 - Task 21 Quotation List: Approved and merged; 110/110 automated tests, 4/4 quality checks and 6/6 developer-reported manual checks passed
 - Task 22 Quotation Details: Approved and integrated; all eight QD tests pass in later regression evidence
 - Task 23 Quotation Creation: Approved and merged; 126/126 automated tests, 4/4 quality checks and 7/7 developer-reported manual checks passed
-- Task 24 Dynamic Quotation Items: Static code review approved; 134/134 automated tests, 4/4 quality checks and 7/7 developer-reported manual checks passed; merge pending at review snapshot
+- Task 24 Dynamic Quotation Items: Approved (98/100) and merged; 134/134 automated tests, 4/4 quality checks and 7/7 developer-reported manual checks passed.
+- Task 25 Monetary Calculations: Static code review approved (97/100); 146/146 automated tests, 4/4 quality checks and 8/8 developer-reported manual checks passed; merge pending at review snapshot.
 
 ### Application Foundation
 
@@ -487,3 +489,15 @@ Reviewed implementation: `2409df0cdc44ef603a9e6701be15cb5605464bbf`.
 No new dependencies, service contract changes or stylesheets were introduced. The existing Vite chunk-size warning is non-blocking. Independent execution, browser automation and CI verification are not claimed. Merge was pending at the review snapshot.
 
 See [Quotation Items & Dynamic Form Arrays](../docs/quotation-items.md).
+
+## Monetary Calculations & Validation — Task 25
+
+The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to three decimal places, and unit price is 0–999,999,999.99 TRY with up to two decimal places. Each line total and quotation total is capped at 999,999,999.99 TRY. Round each non-negative line to the nearest kuruş using half-up, then sum rounded line amounts. Empty drafts and zero-price items are allowed. Invalid precision, invalid numeric values and overflow are rejected rather than silently normalized. Portfolio totals sum valid quotations without the single-quotation cap. No tax, discount or currency conversion is introduced. Production approval of OD-06 and decimal enforcement in ASP.NET Core/PostgreSQL remain pending.
+
+The shared `quotation-money.ts` module performs exact scaled-integer arithmetic using BigInt. The form schema and mock service enforce common numeric rules independently. The builder, details, shared table (including customer history), Dashboard cards and chart labels use exact minor-unit totals and Turkish TRY formatting. SVG geometry is approximate only. The legacy preview adapter delegates to the shared calculator. No new dependency or DTO shape is introduced.
+
+Local verification: 7/7 monetary unit tests (290.898 ms), 5/5 monetary integration tests (406.3811 ms), 146/146 full regression tests (1322.0559 ms), 8/8 developer-reported manual acceptance checks and 4/4 quality checks passed. Production build and development startup succeeded. No failed, cancelled, skipped or todo tests. Reviewed implementation: `966c8c44d398644b0cb9650efd21c6fd9a90818b`. Static code review: approved (97/100), with documentation verification and merge pending at the review snapshot. Full-suite execution and manual browser verification were developer-performed; independent full execution, CI results and exact tested working-tree equivalence are not claimed.
+
+Build: Vite 8.3.8; 2422 modules; 1.64 s; JavaScript 590.36 kB (188.20 kB gzip); CSS 43.72 kB (9.65 kB gzip); dev startup 374 ms. Existing non-blocking chunk-size warning remains deferred.
+
+See [Monetary Calculations & Validation](../docs/quotation-money.md).

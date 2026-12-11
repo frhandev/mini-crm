@@ -2,7 +2,7 @@
 
 ## 1. Scope and baseline
 
-**Reading guide:** Sections 1–5 record the Task 20 service foundation and its historical verification state. Sections 6–9 track later integration. The current UI supports normal draft creation and dynamic items; existing draft updates and status changes remain deferred to Task 26. See Section 9 for the Task 24 results.
+**Reading guide:** Sections 1–5 record the Task 20 service foundation and its historical verification state. Sections 6–10 track later integration. The current UI supports normal draft creation, dynamic items and shared fixed-point monetary validation; existing draft updates and status changes remain deferred to Task 26. See Section 10 for the Task 25 results.
 
 Task 19 was approved at `69e43ed54edb5086c3cac4e0ce59cff2f2b8b284` and merged into main at `1bfcba577cb37e089e6f7f660f6008b6a5fedd50`. Task 20 establishes the mock quotation data/service layer while preserving existing customer behavior and UI design. The current `Quote`, `Item`, `Status`, `Member`, `PaginatedResponse<T>` and `ApiError` types are reused. No new dependency, route, component, CSS, HTTP endpoint implementation or persistent storage is introduced.
 
@@ -217,3 +217,13 @@ All 8/8 targeted tests and 134/134 full regression tests passed, including the e
 The service remains an in-memory mock. Final monetary precision, production authorization, transactional persistence, idempotency and real HTTP integration remain future work. Task 25 addresses monetary calculations and validation consistency; Task 26 integrates draft updates and permitted status changes.
 
 See [Quotation Items & Dynamic Form Arrays](./quotation-items.md).
+
+## 10. Subsequent Integration — Task 25
+
+The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to three decimal places, and unit price is 0–999,999,999.99 TRY with up to two decimal places. Each line total and quotation total is capped at 999,999,999.99 TRY. Round each non-negative line to the nearest kuruş using half-up, then sum rounded line amounts. Empty drafts and zero-price items are allowed. Invalid precision, invalid numeric values and overflow are rejected rather than silently normalized. Portfolio totals sum valid quotations without the single-quotation cap. No tax, discount or currency conversion is introduced. Production approval of OD-06 and decimal enforcement in ASP.NET Core/PostgreSQL remain pending.
+
+The mock service calls `quotationTotalAmount` for response totals and validates numeric input and line overflow with the shared monetary functions before committing create/update operations. `normalizeItems` still rejects malformed objects, sparse arrays and blank descriptions, strips unknown fields, and normalizes negative zero unit price to zero. Total overflow returns `ApiError(400, ...)` before mutation. Sending a draft continues to validate existing items and current customer eligibility. Existing status and authorization semantics are retained. Client-provided totals remain ignored. The seed data is unchanged. The mock response keeps `totalAmount: number` within the bounded cent-resolution range. Production DTO and decimal persistence are not finalized.
+
+Local verification: 7/7 monetary unit tests (290.898 ms), 5/5 monetary integration tests (406.3811 ms), 146/146 full regression tests (1322.0559 ms), 8/8 developer-reported manual acceptance checks and 4/4 quality checks passed. Production build and development startup succeeded. No failed, cancelled, skipped or todo tests. Reviewed implementation: `966c8c44d398644b0cb9650efd21c6fd9a90818b`. Static code review: approved (97/100), with documentation verification and merge pending at the review snapshot. Full-suite execution and manual browser verification were developer-performed; independent full execution, CI results and exact tested working-tree equivalence are not claimed.
+
+See [Monetary Calculations & Validation](./quotation-money.md).
