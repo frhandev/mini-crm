@@ -18,5 +18,7 @@ export function getAvailableScenarios(page: Page): Scenario[] {
     return ['normal', 'dirty', 'loading', 'invalid', 'success'];
   if (['quote', 'newCustomer', 'editCustomer'].includes(page))
     return ['normal', 'invalid', 'loading', 'success'];
+  if (page === 'users' || page === 'settings')
+    return ['normal', 'loading', 'error', 'invalid', 'success'];
   return ['normal'];
 }

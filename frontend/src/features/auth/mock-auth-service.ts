@@ -1,61 +1,59 @@
 import type { Member } from '@/types/user';
-
 import type { LoginCredentials, LoginResult } from './auth.types';
-
-import { mockMembers, MOCK_PASSWORD } from './mock-accounts';
+import { MOCK_PASSWORD } from './mock-accounts.ts';
+import { userService } from '../users/mock-user-service.ts';
+import type { UserService } from '../users/user-contracts.ts';
 
 const SESSION_KEY = 'mini-crm:mock-session:v1';
-
 const LOGIN_ERROR = 'E-posta veya parola hatalı.';
 
-export function authenticate(credentials: LoginCredentials): LoginResult {
-  const normalizedEmail = credentials.email.trim().toLowerCase();
+type SessionStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-  const member = mockMembers.find((record) => record.email.toLowerCase() === normalizedEmail);
-
-  if (!member || !member.active || credentials.password !== MOCK_PASSWORD) {
-    return {
-      ok: false,
-      message: LOGIN_ERROR,
-    };
+export function authenticate(
+  credentials: LoginCredentials,
+  users: Pick<UserService, 'findActiveMemberByEmail'> = userService,
+): LoginResult {
+  const member =
+    typeof credentials?.email === 'string'
+      ? users.findActiveMemberByEmail(credentials.email)
+      : null;
+  if (!member || credentials.password !== MOCK_PASSWORD) {
+    return { ok: false, message: LOGIN_ERROR };
   }
-
-  return {
-    ok: true,
-    user: member,
-  };
+  return { ok: true, user: member };
 }
 
-export function saveMockSession(userId: string): void {
+export function saveMockSession(userId: string, storage?: SessionStorage): void {
   try {
-    sessionStorage.setItem(SESSION_KEY, userId);
+    (storage ?? sessionStorage).setItem(SESSION_KEY, userId);
   } catch {
-    // Authentication can still work in memory
-    // when browser storage is unavailable.
+    // Authentication may still work in memory when storage is unavailable.
   }
 }
 
-export function restoreMockSession(): Member | null {
+export function restoreMockSession(
+  users: Pick<UserService, 'getActiveMemberSnapshot'> = userService,
+  storage?: SessionStorage,
+): Member | null {
   try {
-    const userId = sessionStorage.getItem(SESSION_KEY);
-
-    if (!userId) {
+    const target = storage ?? sessionStorage;
+    const userId = target.getItem(SESSION_KEY);
+    if (!userId) return null;
+    const member = users.getActiveMemberSnapshot(userId);
+    if (!member) {
+      target.removeItem(SESSION_KEY);
       return null;
     }
-
-    const member = mockMembers.find((record) => record.id === userId && record.active);
-
-    return member ?? null;
+    return { ...member };
   } catch {
     return null;
   }
 }
 
-export function clearMockSession(): void {
+export function clearMockSession(storage?: SessionStorage): void {
   try {
-    sessionStorage.removeItem(SESSION_KEY);
+    (storage ?? sessionStorage).removeItem(SESSION_KEY);
   } catch {
-    // In-memory authentication state is cleared
-    // independently by AuthProvider.
+    // In-memory session is cleared independently by AuthProvider.
   }
 }

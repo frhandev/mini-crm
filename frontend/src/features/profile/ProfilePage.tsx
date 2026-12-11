@@ -1,12 +1,14 @@
 import { Header } from '@/components/shared/Header';
 import { Panel } from '@/components/shared/Panel';
-import type { Member } from '@/types/user';
 import { initials } from '@/lib/formatters';
+import { useAuth } from '../auth/useAuth';
 
-export function Profile({ member }: { member: Member }) {
+export function Profile() {
+  const { user: member } = useAuth();
+  if (!member) return null;
   return (
     <>
-      <Header title="Profilim" description="Çalışma alanındaki hesap bilgileriniz." />
+      <Header title="Profilim" description="Çalışma alanındaki güncel hesap bilgileriniz." />
       <Panel
         title="Hesap bilgileri"
         action={<span className="avatar">{initials(member.name)}</span>}
@@ -16,13 +18,15 @@ export function Profile({ member }: { member: Member }) {
             ['Ad soyad', member.name],
             ['E-posta', member.email],
             ['Rol', member.admin ? 'Yönetici' : 'Satış çalışanı'],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
+            ['Hesap', member.active ? 'Aktif' : 'Pasif'],
+          ].map(([key, value]) => (
+            <div key={key}>
+              <dt>{key}</dt>
+              <dd>{value}</dd>
             </div>
           ))}
         </dl>
+        <p className="muted">Hesap bilgileri yönetici tarafından düzenlenir.</p>
       </Panel>
     </>
   );

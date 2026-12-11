@@ -25,7 +25,7 @@ import { Profile } from '@/features/profile/ProfilePage';
 import { Settings } from '@/features/settings/SettingsPage';
 import { History } from '@/features/activity/ActivityPage';
 
-import { members, activities } from './fixtures';
+import { activities } from './fixtures';
 
 import type { Scenario } from './types';
 
@@ -196,16 +196,16 @@ export function PreviewScreen({ page, member, go, scenario, onRetry }: PreviewSc
     }
 
     case 'users':
-      return <UserList members={members} />;
+      return <UserList scenario={scenario} />;
 
     case 'activity':
       return <History activities={activities} />;
 
     case 'settings':
-      return <Settings />;
+      return <Settings scenario={scenario} />;
 
     case 'profile':
-      return <Profile member={member} />;
+      return <Profile />;
 
     default:
       return (

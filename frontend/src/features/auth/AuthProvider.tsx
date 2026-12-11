@@ -1,41 +1,33 @@
-import { useState, type ReactNode } from 'react';
-
-import type { Member } from '@/types/user';
-
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { AuthContextValue, LoginCredentials, LoginResult } from './auth.types';
-
 import { AuthContext } from './auth-context';
-
 import {
   authenticate,
   saveMockSession,
   restoreMockSession,
   clearMockSession,
 } from './mock-auth-service';
+import { userService } from '../users/mock-user-service';
 
-type AuthProviderProps = {
-  children: ReactNode;
-};
+type AuthProviderProps = { children: ReactNode };
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<Member | null>(restoreMockSession);
+  const [userId, setUserId] = useState<string | null>(() => restoreMockSession()?.id ?? null);
+  const user = useSyncExternalStore(userService.subscribe, () =>
+    userService.getActiveMemberSnapshot(userId),
+  );
 
   function login(credentials: LoginCredentials): LoginResult {
     const result = authenticate(credentials);
-
-    if (result.ok === false) {
-      return result;
-    }
-
+    if (result.ok === false) return result;
     saveMockSession(result.user.id);
-    setUser(result.user);
-
+    setUserId(result.user.id);
     return result;
   }
 
   function logout(): void {
     clearMockSession();
-    setUser(null);
+    setUserId(null);
   }
 
   const value: AuthContextValue = {
@@ -45,6 +37,5 @@ export function AuthProvider({ children }: AuthProviderProps) {
     login,
     logout,
   };
-
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
