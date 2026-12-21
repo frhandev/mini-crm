@@ -1,8 +1,39 @@
 # Changelog
 
-All notable project changes are recorded here. This initial milestone uses semantic versioning for release identifiers. The entry below is a release candidate, not a claim that a Git tag or GitHub Release already exists.
+All notable project changes are recorded here.
+Release identifiers follow semantic versioning.
 
-## [0.1.0] — Frontend milestone (release pending)
+## [Unreleased]
+
+### Added
+
+- PostgreSQL 17 development infrastructure.
+- Docker Compose database service.
+- Persistent PostgreSQL data volume.
+- Environment configuration template.
+- Database design and ER diagram.
+- Physical schema, constraints and index specification.
+- Database setup and troubleshooting documentation.
+
+### Fixed
+
+- PostgreSQL host port conflict by changing
+  the published port from 5433 to 5434.
+
+### Verification
+
+- Database infrastructure checks: 9/9 passed.
+- Container health and data persistence verified.
+- Temporary test table removed successfully.
+
+### Pending
+
+- EF Core application schema and migrations.
+- Backend authentication and business services.
+- Database constraint and concurrency verification.
+- Frontend–Backend integration.
+
+## [0.1.0] — Frontend milestone
 
 ### Added
 
@@ -28,4 +59,8 @@ All notable project changes are recorded here. This initial milestone uses seman
 
 ### Known limitations
 
-This is a mock frontend milestone, not a deployable full-stack CRM. Data resets on full reload, credentials are fictional, authorization is client-side, standalone activity history is fixture-based, and production API/database/security integration remains pending. Browser and accessibility checks are developer-reported, not certification. Version metadata, final documentation verification, Git tag and pre-release publication are still pending at the verification snapshot.
+The frontend milestone has been published as
+[v0.1.0](https://github.com/frhandev/mini-crm/releases/tag/v0.1.0).
+
+Production backend and persistent application
+data integration remain pending.
