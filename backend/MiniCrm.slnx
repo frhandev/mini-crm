@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="MiniCrm.Api/MiniCrm.Api.csproj" />
+  <Project Path="MiniCrm.Application/MiniCrm.Application.csproj" />
+  <Project Path="MiniCrm.Domain/MiniCrm.Domain.csproj" />
+  <Project Path="MiniCrm.Infrastructure/MiniCrm.Infrastructure.csproj" />
+</Solution>
