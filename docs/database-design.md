@@ -175,21 +175,21 @@ entities.
 - Configuration: Docker Compose
 - Secrets: Local ignored .env file
 
-## 8. Pending Design Details
+## 8. Physical Schema Specification
 
-The following details will be finalized in the next
-database design step:
+See [Database Schema](database-schema.md) for:
 
-- PostgreSQL column types
+- PostgreSQL data types
 - Field lengths and nullability
-- Unique constraints
-- Check constraints
+- Unique and check constraints
 - Indexes
 - Foreign key delete behavior
 - Concurrency strategy
 - Quotation item ordering
-- Activity history scope
-- Production account provisioning
+- Outstanding production decisions
 
-This document describes the logical database design.
-It does not represent an applied database migration.
+The logical and physical design specifications
+are documentation artifacts.
+
+Database migrations and constraint enforcement
+will be implemented during backend development.
