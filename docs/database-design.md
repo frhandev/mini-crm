@@ -45,9 +45,10 @@ erDiagram
     QUOTATIONS {
         uuid Id PK
         uuid CustomerId FK
-        string Reference
+        string Reference UK
         string Status
         datetime CreatedAt
+        uuid Version
     }
 
     QUOTATION_ITEMS {
@@ -56,6 +57,7 @@ erDiagram
         string Description
         decimal Quantity
         decimal UnitPrice
+        int Position
     }
 
     ASP_NET_USERS {
