@@ -453,7 +453,7 @@ The following decisions require confirmation before implementation of the affect
 
 | ID | Topic | Decision Required / Proposed Default |
 |---|---|---|
-| OD-01 | JWT and session management | Define token transport, storage, expiration, refresh, and server-side logout/revocation behavior. |
+| OD-01 | Browser session management | Package 03 selects secure Identity cookies, an eight-hour expiration, CSRF protection and security-stamp revocation for the MVP. Deployment key management remains pending. |
 | OD-02 | Customer validation | Define mandatory and optional fields, maximum lengths, and any uniqueness constraints. |
 | OD-03 | Record-level access | Confirm whether sales employees can access all customers and quotations or only assigned records. |
 | OD-04 | Archived customers | Task 26 mock quotation policy implemented: archived-customer drafts cannot be saved for the same archived customer or sent; active reassignment is allowed; prior Sent outcomes may be recorded after archival. Production business approval, default list filtering and customer edit/restore policy remain open. |

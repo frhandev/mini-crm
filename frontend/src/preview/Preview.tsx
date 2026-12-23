@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 
 import { Login } from '@/features/auth/LoginPage';
 import { useAuth } from '@/features/auth/useAuth';
+import { isMockMode } from '@/features/auth/auth-mode';
 
 import { PreviewScreen } from './PreviewScreen';
 import { PreviewNotice } from './PreviewNotice';
@@ -68,6 +69,8 @@ export default function Preview() {
   } | null;
 
   const [review, setReview] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const [previewScenario, setPreviewScenario] = useState<PreviewScenarioState>({
     key: location.key,
@@ -90,13 +93,22 @@ export default function Preview() {
 
   const go: Go = (nextPage, id) => {
     if (nextPage === 'login') {
-      logout();
+      if (loggingOut) return;
 
-      setReview(false);
+      setLoggingOut(true);
+      setLogoutError('');
 
-      void navigate(routePaths.login, {
-        replace: true,
-      });
+      void logout()
+        .then(() => {
+          setReview(false);
+          void navigate(routePaths.login, {
+            replace: true,
+          });
+        })
+        .catch(() => {
+          setLogoutError('Çıkış yapılamadı. Tekrar deneyin.');
+        })
+        .finally(() => setLoggingOut(false));
 
       return;
     }
@@ -111,6 +123,10 @@ export default function Preview() {
   function renderScreen(routePage: Page) {
     if (!user) {
       return null;
+    }
+
+    if (!isMockMode && ['users', 'settings', 'activity'].includes(routePage)) {
+      return <p role="status">Bu modülün sunucu entegrasyonu henüz tamamlanmadı.</p>;
     }
 
     return (
@@ -136,7 +152,7 @@ export default function Preview() {
       (isAdmin || !isAdminPage(route.page) || route.page === page),
   );
 
-  const reviewPanel = review && (
+  const reviewPanel = isMockMode && review && (
     <Modal title="Tasarım önizlemesi" close={() => setReview(false)}>
       <p>Örnek verilerle ekranları ve durumları inceleyin.</p>
 
@@ -180,6 +196,8 @@ export default function Preview() {
 
   return (
     <>
+      {logoutError && <p role="alert">{logoutError}</p>}
+
       <Routes>
         <Route path="/" element={<Navigate to={routePaths.dashboard} replace />} />
 
@@ -192,9 +210,15 @@ export default function Preview() {
               <>
                 <Login key={`${location.key}-${scenario}`} scenario={scenario} />
 
-                <Button className="login-preview" variant="outline" onClick={() => setReview(true)}>
-                  Tasarım önizlemesi
-                </Button>
+                {isMockMode && (
+                  <Button
+                    className="login-preview"
+                    variant="outline"
+                    onClick={() => setReview(true)}
+                  >
+                    Tasarım önizlemesi
+                  </Button>
+                )}
               </>
             )
           }
@@ -206,6 +230,12 @@ export default function Preview() {
               user ? (
                 <Shell page={page} member={user} go={go} review={() => setReview(true)}>
                   <div className="stack" key={[location.key, scenario, user.id].join('-')}>
+                    {!isMockMode && (
+                      <p role="status">
+                        Müşteri ve teklif modülleri şu anda örnek veriler kullanmaktadır.
+                      </p>
+                    )}
+
                     {scenario === 'success' && <PreviewNotice />}
 
                     <Outlet />

@@ -1,5 +1,10 @@
 # Frontend Architecture
 
+> Package 03 introduces a real authentication provider.
+> The mock authentication architecture described below is
+> preserved for explicit development preview mode.
+> See [Authentication](authentication.md).
+
 ## 1. Architecture Overview
 
 The Mini CRM frontend is built with React, TypeScript, and Vite.

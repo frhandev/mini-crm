@@ -286,31 +286,38 @@ Dashboard calendar periods use Europe/Istanbul.
 Activity history has not been removed from the
 requirements or formally deferred.
 
-## 13. Implementation Status
-
-The initial physical database schema is implemented
-through EF Core Code First migrations in Package 02.
-
-Migration:
-
-- 20261223105601_InitialBackendSchema
-- EF Core version: 10.0.16
-
-The migration was applied successfully to the
-local PostgreSQL development database.
-
-All 12 expected tables were verified:
-
-- Four business tables.
-- Seven ASP.NET Core Identity tables.
-- One EF Core migration history table.
-
-Database relationships, indexes and check constraints
-are defined in ApplicationDbContext.
-
-Application-level validation, authorization,
-transactional business rules and performance
-verification remain pending.
-
-Outstanding business decisions remain subject
+## 13. Implementation Status
+
+The initial physical database schema is implemented
+through EF Core Code First migrations in Package 02.
+
+Migration:
+
+- 20261223105601_InitialBackendSchema
+- EF Core version: 10.0.16
+
+The migration was applied successfully to the
+local PostgreSQL development database.
+
+All 12 expected tables were verified:
+
+- Four business tables.
+- Seven ASP.NET Core Identity tables.
+- One EF Core migration history table.
+
+Database relationships, indexes and check constraints
+are defined in ApplicationDbContext.
+
+Application-level validation, authorization,
+transactional business rules and performance
+verification remain pending.
+
+Outstanding business decisions remain subject
 to stakeholder approval.
+
+## Package 03 Authentication
+
+The existing Identity schema is reused without a new
+migration. Development account seeding and active account
+validation are described in [Authentication](authentication.md).
+Production account administration remains deferred.

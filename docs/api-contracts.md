@@ -49,7 +49,7 @@ Permanent customer deletion is outside the initial release scope. No DELETE endp
 - Validly authenticated users without the required permission shall receive `403 Forbidden`.
 - Role-based permissions do not override business rules.
 - Record-level access restrictions remain open under OD-03 in the Requirements Specification; role authorization alone does not resolve record ownership.
-- JWT-based authentication is planned. Bearer authentication is used illustratively in the examples; token transport, storage, refresh, expiration, and logout/revocation behavior remain subject to OD-01.
+- Package 03 uses secure HttpOnly Identity cookies and CSRF tokens for unsafe requests.
 - Production requests shall use HTTPS.
 
 Illustrative authenticated request header:
@@ -122,7 +122,7 @@ Related requirements: FR-01, FR-02, NFR-01.
 
 - The client shall clear its authenticated state on successful logout.
 - The server shall apply the agreed session termination policy.
-- Deleting a JWT on the client does not by itself invalidate an already issued token. The server-side termination mechanism must be resolved under OD-01 before implementation.
+- Logout changes the user's security stamp and clears the authentication cookie. Existing sessions are rejected on subsequent authenticated requests.
 
 ### 3.3 Current User
 
@@ -548,3 +548,23 @@ Unresolved decisions are tracked in Section 8 of [requirements.md](requirements.
 - [ ] The proposed API contract is reviewed and approved before implementing affected features.
 
 This document is a preliminary specification. It does not claim that the endpoints are implemented, tested, or deployed.
+
+## Package 03 Authentication Contract
+
+The browser sends the Identity authentication cookie.
+
+GET /api/auth/csrf returns a JSON object containing token.
+
+Unsafe controller requests send X-CSRF-TOKEN.
+
+POST /api/auth/login accepts email and password.
+
+Login and GET /api/auth/me return id, name, email,
+admin and active.
+
+POST /api/auth/logout returns 204 on success.
+
+Missing or invalid CSRF validation returns 400.
+Rate-limited login requests return 429.
+
+See [Authentication](authentication.md).
