@@ -193,5 +193,6 @@ See [Database Schema](database-schema.md) for:
 The logical and physical design specifications
 are documentation artifacts.
 
-Database migrations and constraint enforcement
-will be implemented during backend development.
+The initial database migration and relational constraints
+are implemented in Package 02. Application-level business
+rules remain pending.

@@ -3,35 +3,45 @@
 All notable project changes are recorded here.
 Release identifiers follow semantic versioning.
 
-## [Unreleased]
-
-### Added
-
-- PostgreSQL 17 development infrastructure.
-- Docker Compose database service.
-- Persistent PostgreSQL data volume.
-- Environment configuration template.
-- Database design and ER diagram.
-- Physical schema, constraints and index specification.
-- Database setup and troubleshooting documentation.
-
-### Fixed
-
-- PostgreSQL host port conflict by changing
-  the published port from 5433 to 5434.
-
-### Verification
-
-- Database infrastructure checks: 9/9 passed.
-- Container health and data persistence verified.
-- Temporary test table removed successfully.
-
-### Pending
-
-- EF Core application schema and migrations.
-- Backend authentication and business services.
-- Database constraint and concurrency verification.
-- Frontend–Backend integration.
+## [Unreleased]
+
+### Added
+
+- PostgreSQL 17 development infrastructure.
+- Docker Compose database service.
+- Persistent PostgreSQL data volume.
+- Environment configuration template.
+- Database design and ER diagram.
+- Physical schema, constraints and index specification.
+- Database setup and troubleshooting documentation.
+- .NET 10 layered backend solution.
+- EF Core and ASP.NET Core Identity persistence models.
+- PostgreSQL application and Identity schema.
+- InitialBackendSchema migration.
+- Database relationships, indexes and check constraints.
+- Rollback-only database schema smoke tests.
+- Backend Foundation documentation.
+
+### Fixed
+
+- PostgreSQL host port conflict by changing
+  the published port from 5433 to 5434.
+
+### Verification
+
+- Database infrastructure checks: 9/9 passed.
+- Container health and data persistence verified.
+- Temporary test table removed successfully.
+- InitialBackendSchema migration applied successfully.
+- All 12 expected database tables verified.
+- Migration history verified with EF Core 10.0.16.
+
+### Pending
+
+- Backend authentication and authorization.
+- Business services and application-level validation.
+- Quotation mutation concurrency enforcement.
+- Frontend-Backend integration.
 
 ## [0.1.0] — Frontend milestone
 
