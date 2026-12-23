@@ -49,13 +49,13 @@ Permanent customer deletion is outside the initial release scope. No DELETE endp
 - Validly authenticated users without the required permission shall receive `403 Forbidden`.
 - Role-based permissions do not override business rules.
 - Record-level access restrictions remain open under OD-03 in the Requirements Specification; role authorization alone does not resolve record ownership.
-- JWT-based authentication is planned. Bearer authentication is used illustratively in the examples; token transport, storage, refresh, expiration, and logout/revocation behavior remain subject to OD-01.
+- Package 03 uses secure HttpOnly Identity cookies and CSRF tokens for unsafe requests.
 - Production requests shall use HTTPS.
 
 Illustrative authenticated request header:
 
 ```http
-Authorization: Bearer <access-token>
+Cookie: __Host-MiniCrm.Session=<session-cookie>
 ```
 
 ### 2.3 Data Representation
@@ -108,9 +108,11 @@ Related requirements: FR-01, FR-02, NFR-01.
 
 | Method | URL | Description | Authorization | Expected Status Codes |
 |---|---|---|---|---|
-| POST | `/api/auth/login` | Authenticate a user using valid credentials. | Public | 200, 400, 401, 500 |
-| POST | `/api/auth/logout` | Log out the current authenticated user according to the session termination policy. | Both | 204, 401, 403, 500 |
+| POST | `/api/auth/login` | Authenticate a user using valid credentials. | Public + CSRF | 200, 400, 401, 429, 500 |
+| POST | `/api/auth/logout` | Log out the current authenticated user according to the session termination policy. | Both + CSRF | 204, 400, 401, 403, 500 |
 | GET | `/api/auth/me` | Retrieve the current authenticated user's profile and role. | Both | 200, 401, 403, 500 |
+| GET | `/api/auth/csrf` | Obtain a CSRF request token. | Public | 200, 500 |
+| GET | `/api/auth/admin-check` | Verify administrator permission during development. | Admin; Development only | 200, 401, 403, 404, 500 |
 
 ### 3.1 Login
 
@@ -122,7 +124,7 @@ Related requirements: FR-01, FR-02, NFR-01.
 
 - The client shall clear its authenticated state on successful logout.
 - The server shall apply the agreed session termination policy.
-- Deleting a JWT on the client does not by itself invalidate an already issued token. The server-side termination mechanism must be resolved under OD-01 before implementation.
+- Logout changes the user's security stamp and clears the authentication cookie. Existing sessions are rejected on subsequent authenticated requests.
 
 ### 3.3 Current User
 
@@ -364,7 +366,8 @@ The examples below define the proposed initial customer payload shapes. All samp
 ```http
 POST /api/customers
 Content-Type: application/json
-Authorization: Bearer <access-token>
+Cookie: __Host-MiniCrm.Session=<session-cookie>
+X-CSRF-TOKEN: <request-token>
 ```
 
 ```json
@@ -436,7 +439,7 @@ Location: /api/customers/e2a3c15d-62e1-4a72-a31d-30ea487d6201
 
 ```http
 GET /api/customers?search=Ahmet&isArchived=false&page=1&pageSize=20
-Authorization: Bearer <access-token>
+Cookie: __Host-MiniCrm.Session=<session-cookie>
 ```
 
 No request body is required.
@@ -515,7 +518,7 @@ Malformed UUIDs in ID routes are documented as `400`; ASP.NET Core routing/model
 
 Task 29 centralizes read-request lifecycle handling in `lib/read-request.ts`: synchronous throws and asynchronous rejections map to safe results, and cleanup suppresses obsolete successes and failures without cancelling the underlying work. Customer/quotation list adapters retain result contracts and map 401/403 to fixed Turkish messages; other errors use feature-specific generic messages. Detail adapters preserve the existing invalid/missing ID policy (400/404 become missing); authorization and unexpected detail errors remain errors. Both directory hooks retain request identity and all-page reads. Multiple-source feedback gives errors priority over loading, retries only currently failed sources, and treats idle, missing and successful reads as ready for page-specific handling. Empty results remain successful reads. No automatic retry or write replay is introduced. Existing mutation handlers and domain validation remain separate.
 
-The 400/404 detail classification is a mock UI decision, not a change to HTTP status semantics. Production transport, structured validation errors, expired-session handling, cancellation and diagnostics remain subject to OD-01/OD-08/OD-09. No HTTP endpoint is implemented or changed by this task. See [Shared Error Handling](shared-error-handling.md).
+The 400/404 detail classification is a mock UI decision, not a change to HTTP status semantics. Business API error handling, expired-session integration, cancellation and diagnostics remain subject to the relevant implementation packages and OD-08/OD-09. No HTTP endpoint is implemented or changed by this task. See [Shared Error Handling](shared-error-handling.md).
 
 ## 9. Integration and Consistency Review
 
@@ -534,7 +537,7 @@ The frontend may use mock responses conforming to the customer examples while th
 
 ### 9.1 Open Decisions
 
-Unresolved decisions are tracked in Section 8 of [requirements.md](requirements.md). In particular, the affected API contracts must be finalized before implementing authentication/session management (OD-01), customer validation (OD-02), record-level access (OD-03), archival behavior (OD-04), reference numbering (OD-05), financial calculations (OD-06), dashboard metrics (OD-07), API conventions (OD-08), and repeated requests/concurrency (OD-09). Optional feature contracts, performance testing details, and initial account provisioning remain tracked under OD-10 through OD-12.
+Unresolved decisions are tracked in Section 8 of [requirements.md](requirements.md). In particular, the affected API contracts must be finalized before implementing customer validation (OD-02), record-level access (OD-03), archival behavior (OD-04), reference numbering (OD-05), financial calculations (OD-06), dashboard metrics (OD-07), API conventions (OD-08), and repeated requests/concurrency (OD-09). Optional feature contracts, performance testing details, and initial account provisioning remain tracked under OD-10 through OD-12.
 
 ### 9.2 Review Checklist
 
@@ -547,4 +550,24 @@ Unresolved decisions are tracked in Section 8 of [requirements.md](requirements.
 - [ ] Deferred features and unresolved decisions are explicitly identified.
 - [ ] The proposed API contract is reviewed and approved before implementing affected features.
 
-This document is a preliminary specification. It does not claim that the endpoints are implemented, tested, or deployed.
+Package 03 authentication endpoints are implemented. Remaining business endpoints are preliminary specifications until their corresponding packages are completed.
+
+## Package 03 Authentication Contract
+
+The browser sends the Identity authentication cookie.
+
+GET /api/auth/csrf returns a JSON object containing token.
+
+Unsafe controller requests send X-CSRF-TOKEN.
+
+POST /api/auth/login accepts email and password.
+
+Login and GET /api/auth/me return id, name, email,
+admin and active.
+
+POST /api/auth/logout returns 204 on success.
+
+Missing or invalid CSRF validation returns 400.
+Rate-limited login requests return 429.
+
+See [Authentication](authentication.md).

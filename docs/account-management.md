@@ -1,5 +1,10 @@
 # Mini CRM — Users, Settings & Profile (Task 28)
 
+> Historical frontend mock account management documentation.
+> Real authentication is implemented in Package 03.
+> Real account management and company settings integration
+> remain deferred to Package 09.
+
 ## 1. Scope and review baseline
 
 | Property | Value |

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import type { Scenario } from '@/preview/types';
 
 import { useAuth } from './useAuth';
+import { isMockMode } from './auth-mode';
 
 type LoginProps = {
   scenario: Scenario;
@@ -21,8 +22,9 @@ export function Login({ scenario }: LoginProps) {
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const isLoading = scenario === 'loading';
+  const isLoading = scenario === 'loading' || submitting;
 
   return (
     <main className="login">
@@ -34,7 +36,7 @@ export function Login({ scenario }: LoginProps) {
         <p>Mini CRM çalışma alanınıza giriş yapın.</p>
 
         <form
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault();
 
             setError('');
@@ -43,13 +45,21 @@ export function Login({ scenario }: LoginProps) {
               return;
             }
 
-            const result = login({
-              email,
-              password,
-            });
+            setSubmitting(true);
 
-            if (result.ok === false) {
-              setError(result.message);
+            try {
+              const result = await login({
+                email,
+                password,
+              });
+
+              if (result.ok === false) {
+                setError(result.message);
+              } else {
+                setPassword('');
+              }
+            } finally {
+              setSubmitting(false);
             }
           }}
         >
@@ -106,7 +116,7 @@ export function Login({ scenario }: LoginProps) {
             <ArrowRight aria-hidden="true" />
           </Button>
 
-          <small>Geliştirme ortamı · Yalnızca örnek hesapları kullanın.</small>
+          {isMockMode && <small>Geliştirme ortamı · Yalnızca örnek hesapları kullanın.</small>}
         </form>
       </div>
     </main>

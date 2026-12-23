@@ -1,5 +1,10 @@
 # Mini CRM — Mock Authentication
 
+> This document describes the historical mock implementation.
+> Package 03 provides real authentication. Mock authentication
+> remains available only in explicit Vite development mock mode.
+> See [Authentication](authentication.md).
+
 ## 1. Overview
 
 Task 11 introduces a centralized mock authentication architecture for the Mini CRM frontend.

@@ -3,45 +3,61 @@
 All notable project changes are recorded here.
 Release identifiers follow semantic versioning.
 
-## [Unreleased]
-
-### Added
-
-- PostgreSQL 17 development infrastructure.
-- Docker Compose database service.
-- Persistent PostgreSQL data volume.
-- Environment configuration template.
-- Database design and ER diagram.
-- Physical schema, constraints and index specification.
-- Database setup and troubleshooting documentation.
-- .NET 10 layered backend solution.
-- EF Core and ASP.NET Core Identity persistence models.
-- PostgreSQL application and Identity schema.
-- InitialBackendSchema migration.
-- Database relationships, indexes and check constraints.
-- Rollback-only database schema smoke tests.
-- Backend Foundation documentation.
-
-### Fixed
-
-- PostgreSQL host port conflict by changing
-  the published port from 5433 to 5434.
-
-### Verification
-
-- Database infrastructure checks: 9/9 passed.
-- Container health and data persistence verified.
-- Temporary test table removed successfully.
-- InitialBackendSchema migration applied successfully.
-- All 12 expected database tables verified.
-- Migration history verified with EF Core 10.0.16.
-
-### Pending
-
-- Backend authentication and authorization.
-- Business services and application-level validation.
-- Quotation mutation concurrency enforcement.
-- Frontend-Backend integration.
+## [Unreleased]
+
+### Added
+
+- ASP.NET Core Identity cookie authentication.
+- Login, logout, current user and CSRF endpoints.
+- Administrator and Sales Employee authorization.
+- Account lockout and login rate limiting.
+- Security-stamp session revocation.
+- Development-only account provisioning.
+- Real React authentication integration.
+- Explicit mock preview mode.
+- Authentication smoke-test suite with 22 checks.
+- Authentication and authorization documentation.
+
+- PostgreSQL 17 development infrastructure.
+- Docker Compose database service.
+- Persistent PostgreSQL data volume.
+- Environment configuration template.
+- Database design and ER diagram.
+- Physical schema, constraints and index specification.
+- Database setup and troubleshooting documentation.
+- .NET 10 layered backend solution.
+- EF Core and ASP.NET Core Identity persistence models.
+- PostgreSQL application and Identity schema.
+- InitialBackendSchema migration.
+- Database relationships, indexes and check constraints.
+- Rollback-only database schema smoke tests.
+- Backend Foundation documentation.
+
+### Fixed
+
+- PostgreSQL host port conflict by changing
+  the published port from 5433 to 5434.
+
+### Verification
+
+- Package 03 authentication smoke tests: 22/22 passed.
+- Package 03 frontend regression: 210/210 passed.
+- Package 03 manual acceptance: 16/16 passed.
+- Package 03 build, quality and security checks: passed.
+
+- Database infrastructure checks: 9/9 passed.
+- Container health and data persistence verified.
+- Temporary test table removed successfully.
+- InitialBackendSchema migration applied successfully.
+- All 12 expected database tables verified.
+- Migration history verified with EF Core 10.0.16.
+
+### Pending
+
+- Business-module authorization and production account administration.
+- Business services and application-level validation.
+- Quotation mutation concurrency enforcement.
+- Frontend-Backend integration.
 
 ## [0.1.0] — Frontend milestone
 
