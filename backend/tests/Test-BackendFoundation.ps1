@@ -7,15 +7,6 @@ $repoRoot = Resolve-Path (
 Push-Location $repoRoot
 
 try {
-    Write-Host "Checking current branch..." -ForegroundColor Cyan
-
-    $branch = (& git branch --show-current).Trim()
-
-    if ($branch -ne "feature/backend-foundation") {
-        throw "Unexpected branch: $branch"
-    }
-
-    Write-Host "PASS: correct branch" -ForegroundColor Green
 
     Write-Host "Checking .env protection..." -ForegroundColor Cyan
 

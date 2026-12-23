@@ -42,7 +42,7 @@ microservices are used.
 | EF Core                  | 10.0.16              |
 | EF Core Design           | 10.0.16              |
 | Npgsql EF Core Provider  | 10.0.4               |
-| ASP.NET Core Identity EF | 10.0.11              |
+| ASP.NET Core Identity EF | 10.0.16 |
 | PostgreSQL               | 17                   |
 | dotnet-ef                | 10.0.16              |
 | CSharpier                | 1.4.3                |
@@ -306,39 +306,48 @@ Developer-reported local verification:
 These checks were completed before creation
 of the EF Core application schema.
 
-### Tasks 02.03–02.06
-
-Verification commands:
-
-    dotnet build backend/MiniCrm.slnx -c Release
-
-    dotnet tool run dotnet-ef migrations list `
-      --project backend/MiniCrm.Infrastructure `
-      --startup-project backend/MiniCrm.Api `
-      --context ApplicationDbContext
-
-    powershell.exe -NoProfile `
-      -ExecutionPolicy Bypass `
-      -File backend/tests/Test-BackendFoundation.ps1
-
-The SQL smoke tests verify:
-
-- Application table existence.
-- Identity table existence.
-- Initial migration history.
-- Unique normalized email index.
-- Valid customer and quotation inserts.
-- Rejection of invalid quotation statuses.
-- Rejection of zero quantity.
-- Rejection of negative unit price.
-- Rejection of duplicate item positions.
-- Singleton company-settings constraint.
-- Customer foreign-key enforcement.
-
-Tests run inside a rollback-only transaction.
-
-Record actual results after execution.
-Do not report unexecuted checks as passed.
+### Tasks 02.03-02.06
+
+Developer-reported final verification:
+
+- Release Build: passed.
+- InitialBackendSchema migration: applied.
+- Expected database tables: 12/12.
+- PostgreSQL schema smoke tests: passed.
+- EF Core pending model changes check: passed.
+- Dependency vulnerability audit: passed.
+- API health endpoint: HTTP 200.
+- Git whitespace and secret-tracking checks: passed.
+
+Migration:
+
+- 20261223105601_InitialBackendSchema
+- EF Core version: 10.0.16
+
+Verification commands:
+
+    dotnet build backend/MiniCrm.slnx -c Release
+
+    powershell.exe -NoProfile `
+      -ExecutionPolicy Bypass `
+      -File backend/tests/Test-BackendFoundation.ps1
+
+    dotnet tool run dotnet-ef migrations has-pending-model-changes `
+      --project backend/MiniCrm.Infrastructure `
+      --startup-project backend/MiniCrm.Api `
+      --context ApplicationDbContext
+
+    dotnet list backend/MiniCrm.slnx package `
+      --vulnerable --include-transitive
+
+The PostgreSQL smoke tests cover application and
+Identity tables, migration history, unique indexes,
+valid inserts, check constraints and foreign keys.
+
+All SQL test data is rolled back.
+
+Business rules, authorization and application-level
+concurrency enforcement remain outside this phase.
 
 ## 11. Implementation Status
 
@@ -346,13 +355,11 @@ Do not report unexecuted checks as passed.
 | --------------------------------- | ---------------------------------- |
 | 02.01 — Solution Setup            | Completed                          |
 | 02.02 — Packages and PostgreSQL   | Completed                          |
-| 02.03 — Domain Entities           | Implemented; verification required |
-| 02.04 — DbContext and Constraints | Implemented; verification required |
-| 02.05 — Migration and Connection  | Requires local execution           |
-| 02.06 — Testing and Documentation | Requires local verification        |
+| 02.03 - Domain Entities | Completed |
+| 02.04 - DbContext and Constraints | Completed |
+| 02.05 - Migration and Connection | Completed |
+| 02.06 - Testing and Documentation | Completed |
 
-Update the final four rows to Completed only
-after all relevant checks pass.
 
 ## 12. Known Limitations
 
