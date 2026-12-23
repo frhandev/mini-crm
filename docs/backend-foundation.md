@@ -1,342 +1,372 @@
-# Backend Foundation
+# Mini CRM — Backend Foundation
 
-## Overview
+## 1. Overview
 
-The Mini CRM backend is built using ASP.NET Core
-Web API and .NET 10 LTS.
+The Mini CRM backend uses ASP.NET Core Web API,
+.NET 10, EF Core 10, PostgreSQL 17, and ASP.NET
+Core Identity.
 
-The backend follows a simple layered architecture
-focused on maintainability, separation of concerns,
-and MVP delivery.
+The implementation follows a simple layered
+architecture and MVP-first development.
 
-## Technology Stack
+This phase implements the persistence foundation.
+It does not implement production authentication,
+business endpoints, or frontend API integration.
 
-| Technology              | Version              |
-| ----------------------- | -------------------- |
-| .NET                    | 10 LTS               |
-| .NET SDK                | 10.0.400             |
-| ASP.NET Core            | 10                   |
-| Entity Framework Core   | 10.0.16              |
-| Npgsql EF Core Provider | 10.0.4               |
-| PostgreSQL              | 17                   |
-| Language                | C#                   |
-| API Style               | REST API Controllers |
-| API Documentation       | OpenAPI              |
-| Solution Format         | SLNX                 |
-| Database Environment    | Docker Compose       |
+## 2. Architecture
 
-## Project Structure
+The backend solution contains four projects:
 
-    backend/
-    ├── MiniCrm.slnx
-    ├── MiniCrm.Api/
-    ├── MiniCrm.Application/
-    ├── MiniCrm.Domain/
-    └── MiniCrm.Infrastructure/
+| Project                | Responsibility                  |
+| ---------------------- | ------------------------------- |
+| MiniCrm.Domain         | Entities and enumerations       |
+| MiniCrm.Application    | Application contracts and rules |
+| MiniCrm.Infrastructure | EF Core, Identity persistence   |
+| MiniCrm.Api            | HTTP controllers and startup    |
 
-## Layer Responsibilities
+Dependencies:
 
-### Domain
+- Domain has no project dependencies.
+- Application references Domain.
+- Infrastructure references Domain and Application.
+- API references Application and Infrastructure.
 
-Contains business entities and enumerations.
+No generic repository, MediatR, CQRS, or
+microservices are used.
 
-### Application
+## 3. Technology
 
-Contains DTOs, service contracts, and application rules.
+| Technology               | Version              |
+| ------------------------ | -------------------- |
+| .NET                     | 10                   |
+| EF Core                  | 10.0.16              |
+| EF Core Design           | 10.0.16              |
+| Npgsql EF Core Provider  | 10.0.4               |
+| ASP.NET Core Identity EF | 10.0.11              |
+| PostgreSQL               | 17                   |
+| dotnet-ef                | 10.0.16              |
+| CSharpier                | 1.4.3                |
+| OpenAPI                  | ASP.NET Core 10.0.11 |
 
-### Infrastructure
+The local .NET tools are defined in
+`dotnet-tools.json`.
 
-Contains persistence, EF Core, Identity, and
-database-dependent service implementations.
+## 4. Domain Entities
 
-### API
+### Customer
 
-Contains controllers, HTTP configuration,
-dependency injection, and application startup.
+Properties:
 
-## Project Dependencies
+- Id: Guid
+- Name: string
+- CompanyName: string
+- Email: string
+- Phone: string
+- CreatedAt: DateTime
+- IsArchived: bool
+- Quotations: collection
 
-| Project        | Direct Dependencies         |
-| -------------- | --------------------------- |
-| Domain         | None                        |
-| Application    | Domain                      |
-| Infrastructure | Domain, Application         |
-| API            | Application, Infrastructure |
+Customer records are logically archived.
 
-Circular dependencies are not allowed.
+### Quotation
 
-## Architecture Decisions
+Properties:
 
-- Use a simple layered architecture.
-- Use ASP.NET Core controllers.
-- Use manual DTO mapping.
-- Use EF Core directly in persistence-dependent services.
-- Avoid generic repositories and unnecessary abstractions.
-- Avoid CQRS, MediatR, and microservices for the MVP.
-- Keep OpenAPI available in the Development environment.
-- Use explicitly versioned NuGet dependencies.
-- Use local .NET tools for reproducible tooling.
-- Keep database credentials outside version control.
+- Id: Guid
+- CustomerId: Guid
+- Reference: string
+- Status: QuotationStatus
+- CreatedAt: DateTime
+- Version: Guid
+- Items: collection
 
-## NuGet Packages
+Supported statuses:
 
-### MiniCrm.Infrastructure
+- Draft
+- Sent
+- Accepted
+- Rejected
 
-| Package                                  | Version |
-| ---------------------------------------- | ------- |
-| Microsoft.EntityFrameworkCore            | 10.0.16 |
-| Microsoft.EntityFrameworkCore.Relational | 10.0.16 |
-| Npgsql.EntityFrameworkCore.PostgreSQL    | 10.0.4  |
+Version is configured as an EF Core concurrency token.
+Application services must later validate client versions
+and rotate the token on successful mutations.
 
-### MiniCrm.Api
+### QuotationItem
 
-| Package                              | Version |
-| ------------------------------------ | ------- |
-| Microsoft.AspNetCore.OpenApi         | 10.0.11 |
-| Microsoft.EntityFrameworkCore.Design | 10.0.16 |
+Properties:
 
-Domain and Application have no additional
-external package dependencies at this stage.
+- Id: Guid
+- QuotationId: Guid
+- Description: string
+- Quantity: decimal
+- UnitPrice: decimal
+- Position: int
 
-## Local Development Tools
+Line and quotation totals are derived.
+They are not stored as independently editable columns.
 
-| Tool      | Version |
-| --------- | ------- |
-| CSharpier | 1.4.3   |
-| dotnet-ef | 10.0.16 |
+### CompanySettings
 
-The local tool manifest is maintained at:
+Properties:
 
-    dotnet-tools.json
+- Id: int
+- CompanyName: string
+- ContactEmail: string
 
-Restore tools from the repository root:
+The database permits only Id = 1.
 
-    dotnet tool restore --tool-manifest ./dotnet-tools.json
+This constraint does not automatically create
+a company settings record.
 
-Verify the EF Core CLI:
+### ApplicationUser
 
-    dotnet tool run dotnet-ef --version
+ApplicationUser extends IdentityUser<Guid>.
 
-## PostgreSQL Configuration
+Additional fields:
 
-PostgreSQL runs through Docker Compose.
+- Name
+- IsActive
 
-| Setting        | Value              |
-| -------------- | ------------------ |
-| Docker Image   | postgres:17-alpine |
-| Host           | localhost          |
-| Host Port      | 5434               |
-| Container Port | 5432               |
-| Database       | mini_crm           |
-| Username       | mini_crm_dev       |
-| Password       | Local secret       |
-| Volume         | postgres_data      |
+Identity tables are provisioned for future
+authentication and authorization implementation.
 
-Start PostgreSQL from the repository root:
+No production login, JWT, role enforcement, or
+inactive-user enforcement is implemented yet.
 
-    docker compose up -d postgres
+## 5. EF Core Relationships
 
-Check the container status:
+| Parent    | Child         | Delete Behavior |
+| --------- | ------------- | --------------- |
+| Customer  | Quotation     | Restrict        |
+| Quotation | QuotationItem | Cascade         |
 
-    docker compose ps
+A customer may have multiple quotations.
 
-See [Database Setup](database-setup.md)
-for database provisioning instructions.
+A quotation may contain zero or multiple items.
 
-## Connection String Configuration
+Deleting a quotation item through database cascade
+does not imply that public deletion endpoints exist.
 
-The application configuration key is:
+## 6. Database Constraints
+
+Customer:
+
+- Name: varchar(100)
+- CompanyName: varchar(150)
+- Email: varchar(254)
+- Phone: varchar(30)
+- CreatedAt: timestamptz
+
+Quotation:
+
+- Reference: varchar(50), unique
+- Status: varchar(20), constrained
+- Version: uuid, concurrency token
+- CreatedAt: timestamptz
+
+QuotationItem:
+
+- Description: varchar(500)
+- Quantity: numeric(9,3)
+- UnitPrice: numeric(11,2)
+- Position: nonnegative integer
+- Unique (QuotationId, Position)
+
+CompanySettings:
+
+- Id = 1
+- CompanyName: varchar(150)
+- ContactEmail: varchar(254)
+
+Identity:
+
+- Unique index on NormalizedEmail
+- Additional Identity indexes and relationships
+  are managed by the framework.
+
+Database precision and check constraints do not
+replace request validation in application services.
+
+Business rules and transactions will be implemented
+with the relevant backend modules.
+
+See [Database Schema](database-schema.md).
+
+## 7. Database Configuration
+
+PostgreSQL is provided by Docker Compose.
+
+Development settings:
+
+| Parameter         | Value              |
+| ----------------- | ------------------ |
+| Database          | mini_crm           |
+| Host              | localhost          |
+| Host port         | 5434               |
+| Container port    | 5432               |
+| PostgreSQL image  | postgres:17-alpine |
+| Persistent volume | postgres_data      |
+
+Use:
+
+    docker compose up -d --wait postgres
+
+Local credentials are stored outside version control.
+
+ASP.NET Core User Secrets supply:
 
     ConnectionStrings:DefaultConnection
 
-The committed appsettings.json contains
-an empty connection string placeholder.
+The committed appsettings.json contains an
+empty connection-string placeholder.
 
-Development credentials are stored using
-ASP.NET Core User Secrets.
+User Secrets are not encrypted and must not
+be used as a production secret store.
 
-Connection string format:
-
-    Host=localhost;
-    Port=5434;
-    Database=mini_crm;
-    Username=mini_crm_dev;
-    Password=<LOCAL_PASSWORD>;
-
-Initialize User Secrets if required:
-
-    dotnet user-secrets init --project backend/MiniCrm.Api
-
-Configure the connection string locally using
-the PostgreSQL credentials from the root .env file.
-
-Do not commit actual database credentials.
-
-## Security Configuration
-
-- The root .env file is excluded from Git.
-- Actual database credentials are stored outside the repository.
-- UserSecretsId is safe to commit.
-- User Secrets are intended for local development.
-- User Secrets are not encrypted.
-- Production secrets must use environment variables
-  or an appropriate secret management mechanism.
-- Do not print or log connection strings.
-- PostgreSQL is bound to the local loopback interface.
-- NuGet dependencies are checked for known vulnerabilities.
-
-For environment-based configuration, use:
+Environment variable equivalent:
 
     ConnectionStrings__DefaultConnection
 
-## Local Development
+See [Database Setup](database-setup.md).
 
-Run the following commands from the backend directory.
+## 8. Backend Startup
 
-    dotnet restore MiniCrm.slnx
-    dotnet build MiniCrm.slnx
-    dotnet dev-certs https --trust
+From the repository root:
 
-Start the API using PowerShell:
+    dotnet restore backend/MiniCrm.slnx
+    dotnet build backend/MiniCrm.slnx
 
-    dotnet run --project MiniCrm.Api `
-        --launch-profile https `
-        --urls "https://localhost:7080;http://localhost:5080"
+Start the API:
 
-### Development URLs
+    dotnet run --project backend/MiniCrm.Api `
+      --launch-profile https `
+      --urls "https://localhost:7080;http://localhost:5080"
 
-| Resource  | URL                                    |
-| --------- | -------------------------------------- |
-| HTTPS API | https://localhost:7080                 |
-| HTTP API  | http://localhost:5080                  |
-| Health    | https://localhost:7080/api/health      |
-| OpenAPI   | https://localhost:7080/openapi/v1.json |
+Development URLs:
 
-## Health Endpoint
+- https://localhost:7080/api/health
+- https://localhost:7080/openapi/v1.json
 
-Method: GET
+The health endpoint verifies application liveness.
+It does not verify database readiness.
 
-Path: /api/health
+The API requires a valid configured connection string
+at startup.
 
-Success status: 200 OK
+## 9. Migrations
 
-Response:
+Initial migration:
 
-    {
-        "status": "healthy"
-    }
+    InitialBackendSchema
 
-This endpoint confirms application liveness.
-It does not verify database connectivity or readiness.
+Generate it with:
 
-## Task 02.01 — Solution and Project Setup
+    dotnet tool run dotnet-ef migrations add InitialBackendSchema `
+      --project backend/MiniCrm.Infrastructure `
+      --startup-project backend/MiniCrm.Api `
+      --context ApplicationDbContext `
+      --output-dir Persistence/Migrations
 
-### Completed Work
+Apply it with:
 
-- Created the backend solution.
-- Created four backend projects.
-- Configured project references.
-- Removed default template files.
-- Configured controller routing and OpenAPI.
-- Configured HTTPS redirection.
-- Implemented the health endpoint.
-- Verified build and application startup.
+    dotnet tool run dotnet-ef database update `
+      --project backend/MiniCrm.Infrastructure `
+      --startup-project backend/MiniCrm.Api `
+      --context ApplicationDbContext
 
-### Verification Results
+Migration files and the model snapshot are generated
+by EF Core. Review the generated code before applying.
 
-| ID     | Test                                  | Result |
-| ------ | ------------------------------------- | ------ |
-| API-01 | Solution build                        | PASSED |
-| API-02 | Application startup                   | PASSED |
-| API-03 | Health response                       | PASSED |
-| API-04 | HTTP 200 response                     | PASSED |
-| API-05 | OpenAPI registration                  | PASSED |
-| API-06 | Removed template endpoint returns 404 | PASSED |
-| API-07 | HTTP to HTTPS redirection returns 307 | PASSED |
+Do not delete or reset an existing database
+as part of routine migration execution.
 
-Summary:
+## 10. Verification
 
-- Manual smoke checks: 7/7 passed.
+### Task 02.01
+
+Developer-reported smoke testing:
+
+- 7/7 checks passed.
+- API startup and health endpoint verified.
+- HTTP-to-HTTPS redirection verified.
+- OpenAPI registration verified.
 - Build errors: 0.
 - Build warnings: 0.
 
-## Task 02.02 — Packages and PostgreSQL Configuration
+### Task 02.02
 
-### Completed Work
+Developer-reported local verification:
 
-- Installed EF Core packages.
-- Installed the Npgsql PostgreSQL provider.
-- Installed EF Core Design tooling.
-- Configured the local dotnet-ef tool.
-- Preserved the existing CSharpier tool.
-- Initialized ASP.NET Core User Secrets.
-- Configured the database connection string locally.
-- Verified PostgreSQL container health.
-- Verified PostgreSQL SQL execution.
-- Verified host port accessibility.
-- Verified that no application tables exist yet.
-- Verified dependency and secret protection checks.
-- Verified Release Build.
+- NuGet package checks: 8/8.
+- EF Core CLI checks: 5/5.
+- User Secrets and configuration checks: 5/5.
+- PostgreSQL and security checks: 8/8.
+- Total: 26/26 passed.
 
-### Verification Summary
+These checks were completed before creation
+of the EF Core application schema.
 
-| Verification Group        | Passed | Total |
-| ------------------------- | -----: | ----: |
-| NuGet Packages            |      8 |     8 |
-| EF Core CLI               |      5 |     5 |
-| Configuration and Secrets |      5 |     5 |
-| PostgreSQL and Security   |      8 |     8 |
-| Total                     |     26 |    26 |
+### Tasks 02.03–02.06
 
-### Database and Security Verification
+Verification commands:
 
-| ID       | Test                                        | Result |
-| -------- | ------------------------------------------- | ------ |
-| DB-01    | PostgreSQL container healthy                | PASSED |
-| DB-02    | PostgreSQL accepting connections            | PASSED |
-| DB-03    | SQL query executed successfully             | PASSED |
-| DB-04    | Host port 5434 accessible                   | PASSED |
-| DB-05    | No application tables in the default schema | PASSED |
-| SEC-01   | Credentials and generated files excluded    | PASSED |
-| SEC-02   | Known dependency vulnerability audit        | PASSED |
-| BUILD-01 | Release Build                               | PASSED |
+    dotnet build backend/MiniCrm.slnx -c Release
 
-### Final Results
+    dotnet tool run dotnet-ef migrations list `
+      --project backend/MiniCrm.Infrastructure `
+      --startup-project backend/MiniCrm.Api `
+      --context ApplicationDbContext
 
-- Manual verification checks: 26/26 passed.
-- Build errors: 0.
-- Build warnings: 0.
-- Known vulnerable packages detected: 0.
-- Application tables in the default schema: 0.
-- PostgreSQL container: Healthy.
-- Database credentials: Configured locally.
+    powershell.exe -NoProfile `
+      -ExecutionPolicy Bypass `
+      -File backend/tests/Test-BackendFoundation.ps1
 
-Results are based on local developer verification.
+The SQL smoke tests verify:
 
-The database checks verify PostgreSQL availability
-and configuration prerequisites.
+- Application table existence.
+- Identity table existence.
+- Initial migration history.
+- Unique normalized email index.
+- Valid customer and quotation inserts.
+- Rejection of invalid quotation statuses.
+- Rejection of zero quantity.
+- Rejection of negative unit price.
+- Rejection of duplicate item positions.
+- Singleton company-settings constraint.
+- Customer foreign-key enforcement.
 
-Actual ASP.NET Core database connectivity through
-EF Core has not yet been verified.
+Tests run inside a rollback-only transaction.
 
-## Implementation Status
+Record actual results after execution.
+Do not report unexecuted checks as passed.
 
-| Task                                          | Status    |
-| --------------------------------------------- | --------- |
-| 02.01 — Solution and Project Setup            | Completed |
-| 02.02 — Packages and PostgreSQL Configuration | Completed |
-| 02.03 — Domain Entities                       | Pending   |
-| 02.04 — DbContext and Entity Configuration    | Pending   |
-| 02.05 — Migrations and Database Connection    | Pending   |
-| 02.06 — Final Verification and Documentation  | Pending   |
+## 11. Implementation Status
 
-## Current Limitations
+| Task                              | Status                             |
+| --------------------------------- | ---------------------------------- |
+| 02.01 — Solution Setup            | Completed                          |
+| 02.02 — Packages and PostgreSQL   | Completed                          |
+| 02.03 — Domain Entities           | Implemented; verification required |
+| 02.04 — DbContext and Constraints | Implemented; verification required |
+| 02.05 — Migration and Connection  | Requires local execution           |
+| 02.06 — Testing and Documentation | Requires local verification        |
 
-- Domain entities are not implemented.
-- ApplicationDbContext is not implemented.
-- EF Core database connectivity is not verified yet.
-- Database migrations have not been created.
-- Authentication and authorization are not implemented.
-- Automated backend tests are not implemented.
+Update the final four rows to Completed only
+after all relevant checks pass.
 
-These items will be addressed in subsequent tasks.
+## 12. Known Limitations
+
+- Authentication and JWT are not implemented.
+- Authorization and roles are not enforced by API endpoints.
+- Inactive-user policies are not yet enforced.
+- Quotation mutation concurrency is not yet implemented.
+- Quotation reference generation is not yet implemented.
+- Business validation and monetary calculations
+  are not yet implemented in backend services.
+- The initial company settings record is not seeded.
+- Frontend continues using mock data.
+- Automated HTTP integration tests are not yet implemented.
+- Outstanding decisions in database-schema.md
+  remain subject to approval.
+
+Next implementation phase: Package 03 — Authentication.

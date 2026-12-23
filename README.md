@@ -22,7 +22,7 @@ The project aims to deliver a secure, maintainable, and production-oriented appl
 
 ## Core Features
 
-The following lists describe the intended MVP scope. Current functionality is tracked in Project Status; backend security, JWT and persistent storage are not implemented yet.
+The following lists describe the intended MVP scope. Current functionality is tracked in Project Status; backend persistence is implemented; authentication, JWT and frontend API integration remain pending.
 
 ### Authentication & Authorization
 
@@ -124,7 +124,7 @@ mini-crm/
 
 **Status:** In Development
 
-**Current Phase:** Database Foundation Complete — Backend Development Pending
+**Current Phase:** Backend Persistence Foundation Complete - Business APIs Pending
 
 **Project Type:** Full-Stack Software Development Internship
 
@@ -148,7 +148,7 @@ This project is under active development. Features, architecture, and documentat
 - Task-level progress: 30/70 original tasks implemented.
   Frontend implementation is complete.
   Database foundation is complete.
-  EF Core migrations and backend implementation remain pending.
+  The backend persistence foundation is implemented. Authentication, business services, and frontend integration remain pending.
 - Latest local verification: 210/210 automated tests, 15/15 developer-reported manual acceptance checks, 4/4 quality checks, successful production build and passing bundle budget. These are developer-supplied results, not independent CI or browser automation.
 
 - Performance: initial JavaScript 428.05 kB (28.96% smaller than Task 29); 11/11 deferred feature modules.
@@ -162,7 +162,7 @@ This project is under active development. Features, architecture, and documentat
 - Logical database design and physical schema specification
   are documented.
 - Infrastructure verification: 9/9 checks passed.
-- EF Core migrations and application tables remain pending.
+- The initial EF Core application and Identity schema is managed through migrations.
 
 ### Documentation
 
@@ -186,8 +186,22 @@ This project is under active development. Features, architecture, and documentat
 - [Database Schema](docs/database-schema.md)
 - [Database Setup](docs/database-setup.md)
 
-## Getting Started
+### Backend Foundation
+
+- .NET 10 layered backend solution.
+- EF Core 10, Npgsql and PostgreSQL 17.
+- Customer, Quotation, QuotationItem and CompanySettings entities.
+- ASP.NET Core Identity persistence schema.
+- InitialBackendSchema migration.
+- Relational constraints and database indexes.
+- UUID concurrency token and UTC timestamps.
+- Local database configuration through User Secrets.
+- Rollback-only database schema smoke tests.
+- Authentication and business APIs remain pending.
+
+See [Backend Foundation](docs/backend-foundation.md).
 
+## Getting Started
 The following instructions describe how to install and run the Mini CRM frontend locally.
 
 ### Prerequisites
