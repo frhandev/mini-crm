@@ -139,7 +139,7 @@ This project is under active development. Features, architecture, and documentat
 - Customer module: mock service-backed listing, search, details, creation, editing and administrator archival are functional.
 - Quotation module: shared service-backed list, details, customer history and creation are functional. Dynamic item forms use React Hook Form and Zod. Task 25 adds shared fixed-point TRY calculations, per-line half-up rounding, precision and amount limits. Task 26 activates normal draft updates and guarded status transitions through the existing mock service; non-normal design previews remain non-mutating.
 - Dashboard: shared mock data, exact minor-unit KPIs, status distribution, current Istanbul date, dynamic 3/6 calendar-month trend and recent customer/quotation lists are implemented. Production aggregation and OD-07 approval remain future work.
-- Account management: shared user store supports administrator list/create/edit/deactivate, live mock login and profile identity, and administrator company settings.
+- Mock account management: shared user store supports administrator list/create/edit/deactivate, live mock login and profile identity, and administrator company settings.
 - Shared feedback: common loading, error, empty and retry UI; read lifecycle cleanup and safe error mapping; application and page error boundaries.
 - Authentication: real Identity cookie sessions and React authentication context are implemented. Business API integration remains pending. Mock authentication is retained in explicit development preview mode.
 - Task 24 is approved (98/100) and merged at `628f516da143ac15552cbbc2ddac174bd0976243`. Task 25 is approved (98/100) and merged at `090f7300d74e0024eed1c54edec8273d0f35f96d`. Task 26 is approved (98/100) and merged at `4c8fea9af32c77f14cf4677c4f7c75fc81d3c37b`. Task 27 is approved and merged via PR #26 at `30dc6084693859df743e1f842f0ca094ea374c93`. Task 28 is approved (97/100); implementation `bf638cb8559c8faf6094d3aa0799eb2514cc61dd` and verified documentation `fadd08f910ca31df31240c12a4993614015d034c` are on main. Task 29 was finally approved (97/100), with implementation `65243573c8e150661a2f1cee7f80d4679da0680f` and all ten documentation files verified on main at `16faf41ca946a6f9a83a69c8c33823e4fe8f7da4`; no additional merge was required.
@@ -149,7 +149,7 @@ This project is under active development. Features, architecture, and documentat
   Frontend implementation is complete.
   Database foundation is complete.
   The backend persistence foundation is implemented. Authentication is implemented; business services and business API integration remain pending.
-- Latest local verification: 210/210 automated tests, 15/15 developer-reported manual acceptance checks, 4/4 quality checks, successful production build and passing bundle budget. These are developer-supplied results, not independent CI or browser automation.
+- Historical frontend milestone verification: 210/210 automated tests, 15/15 developer-reported manual acceptance checks, 4/4 quality checks, successful production build and passing bundle budget. These are developer-supplied results, not independent CI or browser automation.
 
 - Performance: initial JavaScript 428.05 kB (28.96% smaller than Task 29); 11/11 deferred feature modules.
 
@@ -230,33 +230,57 @@ npm ci
 
 ### Development
 
-Start the development server:
+Start PostgreSQL and configure the backend connection string
+according to [Database Setup](docs/database-setup.md).
 
-```bash
-npm run dev
+Build the frontend:
+
+```powershell
+cd frontend
+npm ci
+npm run build
+cd ..
 ```
 
-Open the application in your browser:
+Start the ASP.NET Core API from the repository root:
 
-http://localhost:5173
+```powershell
+dotnet dev-certs https --trust
+
+dotnet run --project backend/MiniCrm.Api `
+    --launch-profile https `
+    --urls "https://localhost:7080;http://localhost:5080"
+```
+
+Open https://localhost:7080/login.
+
+Development accounts must be provisioned using the explicit
+development seeding procedure described in
+[Authentication](docs/authentication.md).
 
 ### Production Build
 
-Create an optimized production build:
+Run `npm run build` from the frontend directory.
 
-```bash
-npm run build
+The generated files are written to `frontend/dist/`.
+
+The local ASP.NET Core Development environment serves
+these files using the same HTTPS origin as the API.
+
+Final production hosting is deferred to Package 11.
+
+### Mock Preview
+
+For frontend design and demonstration only:
+
+```powershell
+cd frontend
+npm run dev -- --mode mock
 ```
 
-The generated files will be available in the `frontend/dist/` directory.
+Open http://localhost:5173.
 
-### Preview
-
-Preview the production build locally:
-
-```bash
-npm run preview
-```
+The mock mode does not provide real server authentication.
 
 ### Linting
 
@@ -307,8 +331,7 @@ The password is stored in the local `.env` file.
 
 Never commit database credentials.
 
-The frontend continues to use mock services until
-backend integration is implemented.
+Authentication uses the real API. Customer and quotation data remain mocked until business API integration is implemented.
 
 ## Authentication Foundation
 

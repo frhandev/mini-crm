@@ -7,6 +7,17 @@ Release identifiers follow semantic versioning.
 
 ### Added
 
+- ASP.NET Core Identity cookie authentication.
+- Login, logout, current user and CSRF endpoints.
+- Administrator and Sales Employee authorization.
+- Account lockout and login rate limiting.
+- Security-stamp session revocation.
+- Development-only account provisioning.
+- Real React authentication integration.
+- Explicit mock preview mode.
+- Authentication smoke-test suite with 22 checks.
+- Authentication and authorization documentation.
+
 - PostgreSQL 17 development infrastructure.
 - Docker Compose database service.
 - Persistent PostgreSQL data volume.
@@ -28,6 +39,11 @@ Release identifiers follow semantic versioning.
   the published port from 5433 to 5434.
 
 ### Verification
+
+- Package 03 authentication smoke tests: 22/22 passed.
+- Package 03 frontend regression: 210/210 passed.
+- Package 03 manual acceptance: 16/16 passed.
+- Package 03 build, quality and security checks: passed.
 
 - Database infrastructure checks: 9/9 passed.
 - Container health and data persistence verified.
@@ -74,17 +90,3 @@ The frontend milestone has been published as
 
 Production backend and persistent application
 data integration remain pending.
-
-## Package 03 â€” Authentication
-
-- ASP.NET Core Identity cookie authentication.
-- HTTP login, logout and current user endpoints.
-- Administrator and Sales Employee roles.
-- CSRF protection, login rate limiting and account lockout.
-- Security-stamp session revocation.
-- Development-only account provisioning.
-- Real React authentication integration.
-- Explicit development mock authentication mode.
-- Authentication verification script and documentation.
-
-Verification results are recorded after local execution.

@@ -87,6 +87,29 @@ Existing accounts are not silently overwritten.
 
 Public registration is not available.
 
+
+### Development provisioning command
+
+Supply the following process environment variables using
+secure password prompts:
+
+- AuthSeed__AdminPassword
+- AuthSeed__SalesPassword
+- AuthSeed__InactivePassword
+
+From the repository root, run:
+
+```powershell
+dotnet run --project backend/MiniCrm.Api `
+    --launch-profile https `
+    -- --seed-dev-users=true
+```
+
+Remove the temporary environment variables after seeding.
+
+Do not commit passwords or seed real production accounts
+using this development command.
+
 ## 7. Frontend Integration
 
 Production-style frontend builds use the real authentication
@@ -117,7 +140,52 @@ Verification commands and acceptance checks:
 - Bundle budget checks
 - Manual browser and security verification
 
-Results must be recorded after successful local execution.
+### Package 03 local verification results
+
+Developer-reported execution results:
+
+- Authentication smoke tests: 22/22 passed.
+- Frontend regression: 210/210 passed.
+- Manual acceptance: 16/16 passed.
+- Backend Release build: passed.
+- Frontend production build: passed.
+- ESLint and formatting checks: passed.
+- Bundle budget: passed.
+- Database foundation regression: passed.
+- EF Core pending model changes: none.
+- NuGet vulnerability check: no known vulnerabilities reported.
+- Git whitespace and secret-tracking checks: passed.
+
+These are local developer-reported results, not an
+independent GitHub Actions or external security audit.
+
+
+### Authentication smoke-test coverage
+
+The authentication test script contains 22 checks.
+
+The additional security checks verify:
+
+- AUTH-17: rejection of incorrect passwords.
+- AUTH-18: rejection of invalid CSRF tokens.
+- AUTH-19: rejection of cross-session CSRF tokens.
+- AUTH-20: temporary account lockout.
+- AUTH-21: HTTP 429 rate limiting.
+- AUTH-22: authentication cookie security attributes.
+
+The lockout test deliberately locks the development
+Sales account for 15 minutes.
+
+Run the script only against local development accounts.
+The rate-limit test allows previous requests to leave
+the current fixed window before execution.
+
+```powershell
+powershell.exe -NoProfile `
+    -ExecutionPolicy Bypass `
+    -File backend/tests/Test-Authentication.ps1 `
+    -ConfirmDevelopmentAccounts
+```
 
 ## 9. Remaining Limitations
 
