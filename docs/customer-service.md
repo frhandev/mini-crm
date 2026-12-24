@@ -8,16 +8,16 @@ Related requirements: FR-02, FR-03, FR-04, FR-05, BR-07, BR-08, NFR-02, NFR-03, 
 
 ## 2. Source Organization
 
-| File | Responsibility |
-| --- | --- |
-| `frontend/src/types/customer.ts` | Existing customer record model; unchanged |
-| `frontend/src/types/pagination.ts` | Generic paginated response |
-| `frontend/src/lib/api-error.ts` | Typed simulated API error |
-| `frontend/src/features/customers/customer-contracts.ts` | Request DTOs, query, response, and async service interface |
-| `frontend/src/features/customers/customer-seed.ts` | Single definition of the 12 original fictional customer records |
-| `frontend/src/features/customers/mock-customer-service.ts` | Isolated service factory and shared runtime service instance |
-| `frontend/src/preview/fixtures.ts` | Transitional customer snapshot plus unchanged quotation, activity, and user fixtures |
-| `frontend/tests/customer-service.test.mjs` | Independent executable service tests |
+| File                                                       | Responsibility                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `frontend/src/types/customer.ts`                           | Existing customer record model; unchanged                                            |
+| `frontend/src/types/pagination.ts`                         | Generic paginated response                                                           |
+| `frontend/src/lib/api-error.ts`                            | Typed simulated API error                                                            |
+| `frontend/src/features/customers/customer-contracts.ts`    | Request DTOs, query, response, and async service interface                           |
+| `frontend/src/features/customers/customer-seed.ts`         | Single definition of the 12 original fictional customer records                      |
+| `frontend/src/features/customers/mock-customer-service.ts` | Isolated service factory and shared runtime service instance                         |
+| `frontend/src/preview/fixtures.ts`                         | Transitional customer snapshot plus unchanged quotation, activity, and user fixtures |
+| `frontend/tests/customer-service.test.mjs`                 | Independent executable service tests                                                 |
 
 ## 3. Contracts
 
@@ -27,13 +27,13 @@ The generic `PaginatedResponse<T>` contains `items`, `page`, `pageSize`, `totalC
 
 All service operations return a Promise and use a Member or null as the mock actor. The UI will obtain the actor from useAuth. This argument is only for simulating permission checks; a future HTTP client must not send it as a trusted identity or role claim. The backend determines identity and authorization independently.
 
-| Service method | Future API | Success semantics |
-| --- | --- | --- |
-| `getCustomers(actor, query?)` | GET `/api/customers` | 200, paginated response |
-| `getCustomerById(actor, id)` | GET `/api/customers/{id}` | 200, customer record |
-| `createCustomer(actor, input)` | POST `/api/customers` | 201, created record |
-| `updateCustomer(actor, id, input)` | PUT `/api/customers/{id}` | 200, updated record |
-| `archiveCustomer(actor, id)` | PATCH `/api/customers/{id}/archive` | 204, no response body |
+| Service method                     | Future API                          | Success semantics       |
+| ---------------------------------- | ----------------------------------- | ----------------------- |
+| `getCustomers(actor, query?)`      | GET `/api/customers`                | 200, paginated response |
+| `getCustomerById(actor, id)`       | GET `/api/customers/{id}`           | 200, customer record    |
+| `createCustomer(actor, input)`     | POST `/api/customers`               | 201, created record     |
+| `updateCustomer(actor, id, input)` | PUT `/api/customers/{id}`           | 200, updated record     |
+| `archiveCustomer(actor, id)`       | PATCH `/api/customers/{id}/archive` | 204, no response body   |
 
 No actual HTTP requests, headers, response status codes, Location headers, or network latency are produced by the mock. Success semantics above describe the preliminary future HTTP contract. Rejected Promises carry a local ApiError. Final Problem Details mapping remains open under OD-08.
 
@@ -53,13 +53,13 @@ Creation generates a UUID using crypto.randomUUID, a UTC ISO timestamp, and a fa
 
 The following are temporary frontend mock policies, not approved changes to the requirements or API contract:
 
-| Open decision | Temporary mock policy |
-| --- | --- |
-| OD-02 | All four editable fields must be non-empty strings; email receives a basic syntax check; phone is a non-empty string. No uniqueness rule or maximum field length is imposed. |
-| OD-03 | Both active roles can access all fictional customer records. Record ownership is unresolved. |
-| OD-04 | Omitted archival filter includes all records; editing an archived record is provisionally allowed without restoring it. |
-| OD-08 | Maximum page size 100; default newest-first ordering; Turkish substring search; mock-only sortOrder; ApiError with numeric status and message. |
-| OD-09 | Repeated archive calls are idempotent and complete without another state change. |
+| Open decision | Temporary mock policy                                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-02         | All four editable fields must be non-empty strings; email receives a basic syntax check; phone is a non-empty string. No uniqueness rule or maximum field length is imposed. |
+| OD-03         | Both active roles can access all fictional customer records. Record ownership is unresolved.                                                                                 |
+| OD-04         | Omitted archival filter includes all records; editing an archived record is provisionally allowed without restoring it.                                                      |
+| OD-08         | Maximum page size 100; default newest-first ordering; Turkish substring search; mock-only sortOrder; ApiError with numeric status and message.                               |
+| OD-09         | Repeated archive calls are idempotent and complete without another state change.                                                                                             |
 
 Final field schemas and user-facing form validation belong to Task 15 and must reflect confirmed decisions. Backend authentication, authorization, concurrency, validation, and persistence remain authoritative future requirements.
 
@@ -111,92 +111,92 @@ Manually verify that the existing dashboard, customer list, customer details, qu
 
 #### Preparation Environment Checks (Historical)
 
-| Check | Result |
-| --- | --- |
-| Isolated Node service tests | 24/24 passed in the assistant preparation environment (Node 22.16.0 with type stripping), as previously documented |
-| Isolated TypeScript check | Passed in the preparation environment (TypeScript 5.8.3, strict; not a full-project build), as previously documented |
+| Check                       | Result                                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Isolated Node service tests | 24/24 passed in the assistant preparation environment (Node 22.16.0 with type stripping), as previously documented   |
+| Isolated TypeScript check   | Passed in the preparation environment (TypeScript 5.8.3, strict; not a full-project build), as previously documented |
 
 #### Local Automated Checks
 
-| Check | Command | Result | Evidence |
-| --- | --- | --- | --- |
-| Service unit tests | `node --test tests/customer-service.test.mjs` | Pass | 24 passed, 0 failed; 131.0577 ms total |
-| Formatting | `npm run format` | Pass | Prettier completed |
-| Formatting verification | `npm run format:check` | Pass | All matched files use Prettier code style |
-| ESLint | `npm run lint` | Pass | No errors reported in supplied output |
-| TypeScript and production build | `npm run build` | Pass | `tsc -b && vite build`; 2301 modules; built in 640 ms |
-| Development server startup | `npm run dev` | Pass | Vite ready in 424 ms |
+| Check                           | Command                                       | Result | Evidence                                              |
+| ------------------------------- | --------------------------------------------- | ------ | ----------------------------------------------------- |
+| Service unit tests              | `node --test tests/customer-service.test.mjs` | Pass   | 24 passed, 0 failed; 131.0577 ms total                |
+| Formatting                      | `npm run format`                              | Pass   | Prettier completed                                    |
+| Formatting verification         | `npm run format:check`                        | Pass   | All matched files use Prettier code style             |
+| ESLint                          | `npm run lint`                                | Pass   | No errors reported in supplied output                 |
+| TypeScript and production build | `npm run build`                               | Pass   | `tsc -b && vite build`; 2301 modules; built in 640 ms |
+| Development server startup      | `npm run dev`                                 | Pass   | Vite ready in 424 ms                                  |
 
 The formatting command reported rewriting some files. The subsequent formatting check passed. Repository comparison at the reviewed commit showed only the 11 intended Task 12 files changed relative to the baseline `454db2e2625d961555df1817655749d7af3c57f8`; the terminal output alone does not establish the exact tested tree.
 
 #### Node Test Runner Summary
 
-| Metric | Reported value |
-| --- | ---: |
-| Tests | 24 |
-| Passed | 24 |
-| Failed | 0 |
-| Cancelled | 0 |
-| Skipped | 0 |
-| Todo | 0 |
-| Total duration (ms) | 131.0577 |
+| Metric              | Reported value |
+| ------------------- | -------------: |
+| Tests               |             24 |
+| Passed              |             24 |
+| Failed              |              0 |
+| Cancelled           |              0 |
+| Skipped             |              0 |
+| Todo                |              0 |
+| Total duration (ms) |       131.0577 |
 
-| ID | Unit test | Result |
-| --- | --- | --- |
-| CS-01 | default list returns all 12 records and correct metadata | Pass |
-| CS-02 | sales can list customers | Pass |
-| CS-03 | search matches company, name, and email | Pass |
-| CS-04 | Turkish case normalization matches IŞIK | Pass |
-| CS-05 | archive filters return 10 active and 2 archived records | Pass |
-| CS-06 | search and filter are combined before pagination | Pass |
-| CS-07 | pagination returns two distinct pages | Pass |
-| CS-08 | empty search and out-of-range page succeed with empty items | Pass |
-| CS-09 | oldest and newest ordering work | Pass |
-| CS-10 | equal creation timestamps use deterministic ID ordering | Pass |
-| CS-11 | invalid pagination parameters return 400 | Pass |
-| CS-12 | invalid search, archival filter, and sort order return 400 | Pass |
-| CS-13 | valid detail ID returns the requested record for either role | Pass |
-| CS-14 | malformed ID returns 400 and missing UUID returns 404 | Pass |
-| CS-15 | create generates ID and UTC timestamp, ignores protected fields, and adds a record | Pass |
-| CS-16 | invalid customer creation does not modify the store | Pass |
-| CS-17 | update preserves identifier, creation timestamp, and archive status | Pass |
-| CS-18 | invalid update leaves the original record unchanged | Pass |
-| CS-19 | archived record editing is provisional and does not restore the record | Pass |
-| CS-20 | admin archive preserves record identity and count; repeat is idempotent | Pass |
-| CS-21 | sales cannot archive a customer | Pass |
-| CS-22 | unauthenticated and disabled actors cannot perform any operation | Pass |
-| CS-23 | admin archiving a missing record returns 404 | Pass |
-| CS-24 | returned records are defensive copies and instances remain isolated | Pass |
+| ID    | Unit test                                                                          | Result |
+| ----- | ---------------------------------------------------------------------------------- | ------ |
+| CS-01 | default list returns all 12 records and correct metadata                           | Pass   |
+| CS-02 | sales can list customers                                                           | Pass   |
+| CS-03 | search matches company, name, and email                                            | Pass   |
+| CS-04 | Turkish case normalization matches IŞIK                                            | Pass   |
+| CS-05 | archive filters return 10 active and 2 archived records                            | Pass   |
+| CS-06 | search and filter are combined before pagination                                   | Pass   |
+| CS-07 | pagination returns two distinct pages                                              | Pass   |
+| CS-08 | empty search and out-of-range page succeed with empty items                        | Pass   |
+| CS-09 | oldest and newest ordering work                                                    | Pass   |
+| CS-10 | equal creation timestamps use deterministic ID ordering                            | Pass   |
+| CS-11 | invalid pagination parameters return 400                                           | Pass   |
+| CS-12 | invalid search, archival filter, and sort order return 400                         | Pass   |
+| CS-13 | valid detail ID returns the requested record for either role                       | Pass   |
+| CS-14 | malformed ID returns 400 and missing UUID returns 404                              | Pass   |
+| CS-15 | create generates ID and UTC timestamp, ignores protected fields, and adds a record | Pass   |
+| CS-16 | invalid customer creation does not modify the store                                | Pass   |
+| CS-17 | update preserves identifier, creation timestamp, and archive status                | Pass   |
+| CS-18 | invalid update leaves the original record unchanged                                | Pass   |
+| CS-19 | archived record editing is provisional and does not restore the record             | Pass   |
+| CS-20 | admin archive preserves record identity and count; repeat is idempotent            | Pass   |
+| CS-21 | sales cannot archive a customer                                                    | Pass   |
+| CS-22 | unauthenticated and disabled actors cannot perform any operation                   | Pass   |
+| CS-23 | admin archiving a missing record returns 404                                       | Pass   |
+| CS-24 | returned records are defensive copies and instances remain isolated                | Pass   |
 
 #### Browser Regression Checks
 
 All nine checks below were reported as passed by the developer. Individual browser logs, recordings and screenshots were not supplied; these results are developer-reported rather than independently executed by the reviewer.
 
-| ID | Check | Expected behavior | Result |
-| --- | --- | --- | --- |
-| REG-01 | Dashboard statistics | Existing dashboard statistics remain unchanged | Pass |
-| REG-02 | Customer list | All 12 original customers remain available | Pass |
-| REG-03 | Customer details | Requested customer details display correctly | Pass |
-| REG-04 | Quotation history | Original customer-to-quotation relationships remain intact | Pass |
-| REG-05 | New quotation customer selection | Active customers remain selectable | Pass |
-| REG-06 | Authentication and session restoration | Login, logout and session restoration continue to work | Pass |
-| REG-07 | Role-based access | Existing administrator and sales employee restrictions remain intact | Pass |
-| REG-08 | Preview scenarios | Loading, empty and error previews continue to work | Pass |
-| REG-09 | Browser Console | No new application console errors reported | Pass |
+| ID     | Check                                  | Expected behavior                                                    | Result |
+| ------ | -------------------------------------- | -------------------------------------------------------------------- | ------ |
+| REG-01 | Dashboard statistics                   | Existing dashboard statistics remain unchanged                       | Pass   |
+| REG-02 | Customer list                          | All 12 original customers remain available                           | Pass   |
+| REG-03 | Customer details                       | Requested customer details display correctly                         | Pass   |
+| REG-04 | Quotation history                      | Original customer-to-quotation relationships remain intact           | Pass   |
+| REG-05 | New quotation customer selection       | Active customers remain selectable                                   | Pass   |
+| REG-06 | Authentication and session restoration | Login, logout and session restoration continue to work               | Pass   |
+| REG-07 | Role-based access                      | Existing administrator and sales employee restrictions remain intact | Pass   |
+| REG-08 | Preview scenarios                      | Loading, empty and error previews continue to work                   | Pass   |
+| REG-09 | Browser Console                        | No new application console errors reported                           | Pass   |
 
 #### Build and Development Server Evidence
 
-| Metric | Reported result |
-| --- | --- |
-| Node.js version | 24.18.0 |
-| Vite version | 8.3.8 |
-| Transformed modules | 2301 |
-| Vite build duration | 640 ms |
-| HTML output | 0.47 kB (gzip: 0.30 kB) |
-| CSS output | 43.64 kB (gzip: 9.62 kB) |
-| JavaScript output | 437.78 kB (gzip: 141.12 kB) |
-| Development server startup | Ready in 424 ms |
-| Local URL | `http://localhost:5173/` |
+| Metric                     | Reported result             |
+| -------------------------- | --------------------------- |
+| Node.js version            | 24.18.0                     |
+| Vite version               | 8.3.8                       |
+| Transformed modules        | 2301                        |
+| Vite build duration        | 640 ms                      |
+| HTML output                | 0.47 kB (gzip: 0.30 kB)     |
+| CSS output                 | 43.64 kB (gzip: 9.62 kB)    |
+| JavaScript output          | 437.78 kB (gzip: 141.12 kB) |
+| Development server startup | Ready in 424 ms             |
+| Local URL                  | `http://localhost:5173/`    |
 
 These measurements describe the reported local build and startup. They do not establish production performance or the runtime cost of the customer service, which has not yet been bound to the UI.
 
@@ -221,3 +221,27 @@ Task 13 local verification passed as reported by the developer: 32/32 automated 
 ## 10. Functional creation and directory integration — Task 15
 
 Task 15 enables normal customer creation using React Hook Form and Zod, maintaining the provisional OD-02 validation rules and independent mock service validation. The list continues using the shared service directly. Customer details, edit preview, dashboard and quotation-dependent screens now read the current customer directory from that same service. The static seed array is used for historical quote/activity fixtures and stable preview sample IDs only, not for functional customer reads. Creation is the sole enabled UI mutation; update and archive remain previews. Data remains in memory until full reload; no audit entry or production backend integration is added. See [Customer Creation & Validation](./customer-creation.md) for implementation, limitations and verification. Task 15 local verification: 54/54 automated tests passed before the submit-handler fix (terminal evidence), all 4/4 standard quality checks passed after the fix (terminal evidence), development server startup succeeded, and 10/10 manual regression checks passed as reported by the developer. The fixed commit has not yet been verified on GitHub. The non-blocking Vite chunk-size warning remains. See [Task 15 verification](./customer-creation.md#local-verification-results).
+
+## Package 04.01 — Customer Contracts
+
+Status: verified.
+
+Customer response contracts are defined in
+MiniCrm.Application/Customers.
+
+Customer request validation uses built-in
+Data Annotations.
+
+The initial DTOs reuse the existing Customer
+entity fields and frontend response shape.
+
+No database schema changes are required.
+
+HTTP customer endpoints remain pending
+implementation in Package 04.02.
+
+Customer validation must also enforce trimmed
+non-empty strings before persistence.
+
+OD-02, OD-03, OD-04, OD-08 and OD-09
+remain subject to the existing MVP policies.
