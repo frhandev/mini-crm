@@ -10,7 +10,7 @@ import {
   type CustomerListState,
 } from './customer-list-loader';
 
-import { customerService } from './mock-customer-service';
+import { customerService } from './customer-service';
 
 export function useCustomers(query: CustomerListQuery, forceEmpty = false, enabled = true) {
   const { user } = useAuth();

@@ -10,13 +10,13 @@ The contracts are intended to guide frontend-first development using mock data a
 
 ### 1.2 Scope and Status
 
-| Property | Value |
-|---|---|
-| Version | 1.0 |
-| Status | Proposed baseline — pending approval |
-| API Style | REST-oriented HTTP API |
-| API Base Path | `/api` |
-| Data Format | JSON |
+| Property          | Value                                                                         |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Version           | 1.0                                                                           |
+| Status            | Proposed baseline — pending approval                                          |
+| API Style         | REST-oriented HTTP API                                                        |
+| API Base Path     | `/api`                                                                        |
+| Data Format       | JSON                                                                          |
 | Related Documents | [Project README](../README.md), [Requirements Specification](requirements.md) |
 
 The mandatory scope covers FR-01 through FR-10. Task 28 adds mock implementation and provisional semantic contracts for FR-11 (User Management) and FR-12 (Company Settings), without finalizing HTTP schemas. FR-13 (Activity History) and FR-14 (PDF Export) remain deferred or optional.
@@ -27,22 +27,22 @@ Detailed request and response bodies are specified only for Create Customer and 
 
 ### 2.1 HTTP Methods
 
-| Method | Purpose |
-|---|---|
-| GET | Retrieve a resource or collection. |
-| POST | Create a resource or execute an authentication operation. |
-| PUT | Replace the editable representation of an existing resource. |
-| PATCH | Apply a specific partial update or state change. |
+| Method | Purpose                                                      |
+| ------ | ------------------------------------------------------------ |
+| GET    | Retrieve a resource or collection.                           |
+| POST   | Create a resource or execute an authentication operation.    |
+| PUT    | Replace the editable representation of an existing resource. |
+| PATCH  | Apply a specific partial update or state change.             |
 
 Permanent customer deletion is outside the initial release scope. No DELETE endpoint is defined.
 
 ### 2.2 Authentication and Authorization
 
-| Access Level | Description |
-|---|---|
-| Public | No authentication required. |
-| Both | Authenticated users with either the Admin or Sales Employee role. |
-| Admin | Authenticated users with the Admin role only. |
+| Access Level | Description                                                       |
+| ------------ | ----------------------------------------------------------------- |
+| Public       | No authentication required.                                       |
+| Both         | Authenticated users with either the Admin or Sales Employee role. |
+| Admin        | Authenticated users with the Admin role only.                     |
 
 - The backend shall validate authentication and enforce the required role for every protected endpoint (FR-01, FR-02, NFR-01).
 - Missing, invalid, or expired authentication shall result in `401 Unauthorized`.
@@ -75,9 +75,9 @@ The following are proposed wire-format conventions for the initial contract exam
 
 Customer and quotation list endpoints shall support pagination with a default page size of 20 (NFR-02).
 
-| Parameter | Type | Proposed Meaning |
-|---|---|---|
-| `page` | Integer | One-based page number; default: 1. |
+| Parameter  | Type    | Proposed Meaning                         |
+| ---------- | ------- | ---------------------------------------- |
+| `page`     | Integer | One-based page number; default: 1.       |
 | `pageSize` | Integer | Number of records per page; default: 20. |
 
 Proposed common behavior:
@@ -106,13 +106,13 @@ An ASP.NET Core Problem Details-based format is proposed; the exact error body a
 
 Related requirements: FR-01, FR-02, NFR-01.
 
-| Method | URL | Description | Authorization | Expected Status Codes |
-|---|---|---|---|---|
-| POST | `/api/auth/login` | Authenticate a user using valid credentials. | Public + CSRF | 200, 400, 401, 429, 500 |
-| POST | `/api/auth/logout` | Log out the current authenticated user according to the session termination policy. | Both + CSRF | 204, 400, 401, 403, 500 |
-| GET | `/api/auth/me` | Retrieve the current authenticated user's profile and role. | Both | 200, 401, 403, 500 |
-| GET | `/api/auth/csrf` | Obtain a CSRF request token. | Public | 200, 500 |
-| GET | `/api/auth/admin-check` | Verify administrator permission during development. | Admin; Development only | 200, 401, 403, 404, 500 |
+| Method | URL                     | Description                                                                         | Authorization           | Expected Status Codes   |
+| ------ | ----------------------- | ----------------------------------------------------------------------------------- | ----------------------- | ----------------------- |
+| POST   | `/api/auth/login`       | Authenticate a user using valid credentials.                                        | Public + CSRF           | 200, 400, 401, 429, 500 |
+| POST   | `/api/auth/logout`      | Log out the current authenticated user according to the session termination policy. | Both + CSRF             | 204, 400, 401, 403, 500 |
+| GET    | `/api/auth/me`          | Retrieve the current authenticated user's profile and role.                         | Both                    | 200, 401, 403, 500      |
+| GET    | `/api/auth/csrf`        | Obtain a CSRF request token.                                                        | Public                  | 200, 500                |
+| GET    | `/api/auth/admin-check` | Verify administrator permission during development.                                 | Admin; Development only | 200, 401, 403, 404, 500 |
 
 ### 3.1 Login
 
@@ -132,28 +132,52 @@ The endpoint provides the authenticated user's identity and role for restoring f
 
 ## 4. Customer Endpoints
 
+### سياسة إدارة العملاء المعتمدة في المرحلة 04.02
+
+- Admin and SalesEmployee share one customer directory
+  in the current single-company MVP (OD-03).
+- Both roles can list, read, create and update customers.
+- Only Admin can archive customers.
+- All write requests require a valid X-CSRF-TOKEN.
+- Name, companyName, email and phone are trimmed and required.
+- Maximum field lengths are 100, 150, 254 and 30 respectively.
+- Email requires a syntactically valid dotted domain.
+- Customer email uniqueness is not enforced.
+- Id, createdAt and isArchived are controlled by the server.
+
 Related requirements: FR-02, FR-03, FR-04, FR-05; BR-07, BR-08.
 
-| Method | URL | Description | Authorization | Expected Status Codes |
-|---|---|---|---|---|
-| GET | `/api/customers` | Retrieve a paginated customer list with search and archival filtering. | Both | 200, 400, 401, 403, 500 |
-| GET | `/api/customers/{id}` | Retrieve the details of a specific customer. | Both | 200, 400, 401, 403, 404, 500 |
-| POST | `/api/customers` | Create a new customer using validated input. | Both | 201, 400, 401, 403, 500 |
-| PUT | `/api/customers/{id}` | Update the editable information of an existing customer. | Both | 200, 400, 401, 403, 404, 500 |
-| PATCH | `/api/customers/{id}/archive` | Archive a customer while preserving existing quotations. | Admin | 204, 400, 401, 403, 404, 500 |
+| Method | URL                           | Description                                                            | Authorization | Expected Status Codes                  |
+| ------ | ----------------------------- | ---------------------------------------------------------------------- | ------------- | -------------------------------------- |
+| GET    | `/api/customers`              | Retrieve a paginated customer list with search and archival filtering. | Both          | 200, 400, 401, 403, 500                |
+| GET    | `/api/customers/{id}`         | Retrieve the details of a specific customer.                           | Both          | 200, 400, 401, 403, 404, 500           |
+| POST   | `/api/customers`              | Create a new customer using validated input.                           | Both          | 201, 400, 401, 403, 500                |
+| PUT    | `/api/customers/{id}`         | Update editable customer fields using If-Match.                        | Both          | 200, 400, 401, 403, 404, 412, 428, 500 |
+| PATCH  | `/api/customers/{id}/archive` | Archive a customer while preserving existing quotations.               | Admin         | 204, 400, 401, 403, 404, 500           |
 
 ### 4.1 Get Customers
 
 Proposed query parameters:
 
-| Parameter | Type | Description |
-|---|---|---|
-| `search` | String | Search by customer name, company name, or email. |
+| Parameter    | Type    | Description                                                          |
+| ------------ | ------- | -------------------------------------------------------------------- |
+| `search`     | String  | Search by customer name, company name, or email.                     |
 | `isArchived` | Boolean | `true` selects archived customers; `false` selects active customers. |
-| `page` | Integer | Requested page number. |
-| `pageSize` | Integer | Number of records per page. |
+| `page`       | Integer | Requested page number.                                               |
+| `pageSize`   | Integer | Number of records per page.                                          |
+| `sortOrder`  | String  | `newest` (default) or `oldest`, followed by ascending ID.            |
 
-The behavior when `isArchived` is omitted remains subject to OD-04. Search matching details and default ordering remain subject to OD-08. See Section 7.2 for a detailed example.
+Omitting isArchived includes active and archived customers.
+The default page is 1 and the default page size is 20.
+The maximum page size is 100.
+
+Search uses Turkish case-insensitive substring matching
+on name, companyName and email. Search is limited to 254
+characters and uses PostgreSQL tr-x-icu collation.
+
+Filtering precedes sorting and pagination.
+Empty results have zero total pages.
+Out-of-range pages return empty items.
 
 ### 4.2 Get Customer Details
 
@@ -169,7 +193,20 @@ A uniqueness-related `409 Conflict` is not currently defined because customer un
 
 The request updates editable customer fields only. The customer identifier, creation timestamp, and archival state are not editable through this endpoint. Missing customers return `404 Not Found`.
 
-Whether archived customers can be edited is unresolved (OD-04). If editing archived records is prohibited, the contract shall include the corresponding `409 Conflict` behavior.
+Archived customers remain editable without restoration.
+
+The detail GET response includes an ETag header.
+PUT requires the single quoted ETag value in If-Match.
+
+- Missing If-Match returns 428.
+- Stale or mismatched If-Match returns 412.
+- Successful updates return 200.
+- The client must reload the current representation
+  before retrying a conflicting update.
+- A fresh detail GET is required before the next edit.
+
+The database update also checks the original editable
+values and archival status to prevent concurrent overwrites.
 
 ### 4.5 Archive Customer
 
@@ -178,31 +215,31 @@ Whether archived customers can be edited is unresolved (OD-04). If editing archi
 - A successful archive returns `204 No Content`.
 - A Sales Employee attempting to archive a customer receives `403 Forbidden`.
 - Permanent deletion and restoration are not exposed by the current endpoint list.
-- Repeated archive requests remain subject to OD-09; the proposed behavior is to return `204 No Content` when the customer is already archived, without creating another state change.
+- Repeated archive requests return 204 without another state change.
 
 ## 5. Quotation Endpoints
 
 Related requirements: FR-02, FR-06, FR-07, FR-08, FR-09; BR-01 through BR-06 and BR-08.
 
-| Method | URL | Description | Authorization | Expected Status Codes |
-|---|---|---|---|---|
-| GET | `/api/quotations` | Retrieve a paginated quotation list with search and filters. | Both | 200, 400, 401, 403, 500 |
-| GET | `/api/quotations/{id}` | Retrieve a quotation and its line items. | Both | 200, 400, 401, 403, 404, 500 |
-| POST | `/api/quotations` | Create a draft quotation and its initial line items. | Both | 201, 400, 401, 403, 404, 409, 500 |
-| PUT | `/api/quotations/{id}` | Update the editable contents and line items of a draft quotation. | Both | 200, 400, 401, 403, 404, 409, 500 |
-| PATCH | `/api/quotations/{id}/status` | Change a quotation status according to the state machine. | Both | 200, 400, 401, 403, 404, 409, 500 |
+| Method | URL                           | Description                                                       | Authorization | Expected Status Codes             |
+| ------ | ----------------------------- | ----------------------------------------------------------------- | ------------- | --------------------------------- |
+| GET    | `/api/quotations`             | Retrieve a paginated quotation list with search and filters.      | Both          | 200, 400, 401, 403, 500           |
+| GET    | `/api/quotations/{id}`        | Retrieve a quotation and its line items.                          | Both          | 200, 400, 401, 403, 404, 500      |
+| POST   | `/api/quotations`             | Create a draft quotation and its initial line items.              | Both          | 201, 400, 401, 403, 404, 409, 500 |
+| PUT    | `/api/quotations/{id}`        | Update the editable contents and line items of a draft quotation. | Both          | 200, 400, 401, 403, 404, 409, 500 |
+| PATCH  | `/api/quotations/{id}/status` | Change a quotation status according to the state machine.         | Both          | 200, 400, 401, 403, 404, 409, 500 |
 
 ### 5.1 Get Quotations
 
 Proposed query parameters:
 
-| Parameter | Type | Description |
-|---|---|---|
-| `search` | String | Search by quotation reference number. |
-| `status` | String | Filter by Draft, Sent, Accepted, or Rejected. |
-| `customerId` | UUID | Filter by associated customer identifier. |
-| `page` | Integer | Requested page number. |
-| `pageSize` | Integer | Number of records per page. |
+| Parameter    | Type    | Description                                   |
+| ------------ | ------- | --------------------------------------------- |
+| `search`     | String  | Search by quotation reference number.         |
+| `status`     | String  | Filter by Draft, Sent, Accepted, or Rejected. |
+| `customerId` | UUID    | Filter by associated customer identifier.     |
+| `page`       | Integer | Requested page number.                        |
+| `pageSize`   | Integer | Number of records per page.                   |
 
 Example:
 
@@ -240,13 +277,13 @@ Retrieve a quotation, its line items, status, reference number, customer associa
 
 Status changes shall follow the state machine in Section 5.1 of the Requirements Specification.
 
-| Current Status | Target Status | Condition | Expected Result |
-|---|---|---|---|
-| Draft | Sent | At least one valid line item exists. | 200 OK |
-| Draft | Sent | No line items exist. | 409 Conflict |
-| Sent | Accepted | Authorized user records customer acceptance. | 200 OK |
-| Sent | Rejected | Authorized user records customer rejection. | 200 OK |
-| Any | Different, disallowed status | Transition is not permitted. | 409 Conflict |
+| Current Status | Target Status                | Condition                                    | Expected Result |
+| -------------- | ---------------------------- | -------------------------------------------- | --------------- |
+| Draft          | Sent                         | At least one valid line item exists.         | 200 OK          |
+| Draft          | Sent                         | No line items exist.                         | 409 Conflict    |
+| Sent           | Accepted                     | Authorized user records customer acceptance. | 200 OK          |
+| Sent           | Rejected                     | Authorized user records customer rejection.  | 200 OK          |
+| Any            | Different, disallowed status | Transition is not permitted.                 | 409 Conflict    |
 
 An unrecognized status value returns `400 Bad Request`. Accepted and Rejected are terminal states for state-changing transitions. Repeated requests targeting the current state and concurrency behavior remain subject to OD-09.
 
@@ -256,14 +293,14 @@ Changing a quotation to Sent records its status and locks its content; it does n
 
 The following documents the implemented frontend mock policy and proposed backend contract, not a deployed HTTP endpoint. The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to three decimal places, and unit price is 0–999,999,999.99 TRY with up to two decimal places. Each line total and quotation total is capped at 999,999,999.99 TRY. Round each non-negative line to the nearest kuruş using half-up, then sum rounded line amounts. Empty drafts and zero-price items are allowed. Invalid precision, invalid numeric values and overflow are rejected rather than silently normalized. Portfolio totals sum valid quotations without the single-quotation cap. No tax, discount or currency conversion is introduced. Production approval of OD-06 and decimal enforcement in ASP.NET Core/PostgreSQL remain pending.
 
-| Field | Current mock type | Validation / ownership |
-|---|---|---|
-| `customerId` | UUID string | Existing active customer required for create and draft update. |
-| `items` | Array | Empty draft allowed; each item validated; no client-generated field IDs. |
-| `items[].description` | String | Trimmed, non-empty. |
-| `items[].quantity` | Number | Positive; at most three decimal places and within quantity range. |
-| `items[].unitPrice` | Number | Non-negative; at most two decimal places and within price range. |
-| `totalAmount` | Number (response only) | Computed from validated items; client-supplied totals ignored. |
+| Field                 | Current mock type      | Validation / ownership                                                   |
+| --------------------- | ---------------------- | ------------------------------------------------------------------------ |
+| `customerId`          | UUID string            | Existing active customer required for create and draft update.           |
+| `items`               | Array                  | Empty draft allowed; each item validated; no client-generated field IDs. |
+| `items[].description` | String                 | Trimmed, non-empty.                                                      |
+| `items[].quantity`    | Number                 | Positive; at most three decimal places and within quantity range.        |
+| `items[].unitPrice`   | Number                 | Non-negative; at most two decimal places and within price range.         |
+| `totalAmount`         | Number (response only) | Computed from validated items; client-supplied totals ignored.           |
 
 Illustrative create/update body (current mock shape):
 
@@ -271,8 +308,8 @@ Illustrative create/update body (current mock shape):
 {
   "customerId": "00000000-0000-4000-8000-000000001000",
   "items": [
-    { "description": "Consulting", "quantity": 1.005, "unitPrice": 1.00 },
-    { "description": "Support", "quantity": 1.005, "unitPrice": 1.00 }
+    { "description": "Consulting", "quantity": 1.005, "unitPrice": 1.0 },
+    { "description": "Support", "quantity": 1.005, "unitPrice": 1.0 }
   ]
 }
 ```
@@ -285,9 +322,9 @@ See [Task 25 implementation and verification](quotation-money.md).
 
 This section records the implemented mock workflow and proposed HTTP mapping; no HTTP endpoint has been deployed.
 
-| Operation | Proposed HTTP mapping | Mock request |
-|---|---|---|
-| Update draft | PUT /api/quotations/{id} | `customerId` and complete `items` array (Section 5.6) |
+| Operation     | Proposed HTTP mapping             | Mock request                                           |
+| ------------- | --------------------------------- | ------------------------------------------------------ |
+| Update draft  | PUT /api/quotations/{id}          | `customerId` and complete `items` array (Section 5.6)  |
 | Change status | PATCH /api/quotations/{id}/status | `{ "status": "Sent" }` (or an allowed terminal target) |
 
 Both return the updated quotation representation with preserved ID, reference, creation timestamp and computed `totalAmount`. Content updates preserve Draft status; status changes preserve contents and amounts. The UI waits for the service response. Neither caller-provided IDs, references, totals nor system-managed metadata are editable.
@@ -302,9 +339,9 @@ See [Task 26 implementation and verification](quotation-mutations.md).
 
 Related requirements: FR-02, FR-10.
 
-| Method | URL | Description | Authorization | Expected Status Codes |
-|---|---|---|---|---|
-| GET | `/api/dashboard/summary` | Retrieve aggregated customer and quotation statistics and a sales activity overview. | Both | 200, 401, 403, 500 |
+| Method | URL                      | Description                                                                          | Authorization | Expected Status Codes |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------ | ------------- | --------------------- |
+| GET    | `/api/dashboard/summary` | Retrieve aggregated customer and quotation statistics and a sales activity overview. | Both          | 200, 401, 403, 500    |
 
 The backend shall aggregate the data required by the dashboard rather than returning all customer and quotation records for client-side calculation.
 
@@ -318,15 +355,15 @@ Task 27 mock OD-07 policy: customer totals include archived records; active cust
 
 Proposed semantic fields for the future summary response (not a finalized JSON schema):
 
-| Field | Meaning |
-|---|---|
-| `customerCount`, `activeCustomerCount` | All customers and active subset. |
-| `quotationCount`, `draftCount`, `acceptedCount` | All quotations and status subsets. |
-| `totalAmount`, `acceptedAmount` | Exact TRY totals; production wire representation to be finalized. |
-| `statusCounts` | Counts for Draft, Sent, Accepted and Rejected. |
-| `recentQuotations`, `recentCustomers` | At most five and three creation-ordered records respectively. |
-| `monthlyTrend` | Ordered year-month buckets with count and exact amount; 3 or 6 calendar months. |
-| `asOf`, `timeZone` | Snapshot timestamp and Europe/Istanbul calendar interpretation. |
+| Field                                           | Meaning                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| `customerCount`, `activeCustomerCount`          | All customers and active subset.                                                |
+| `quotationCount`, `draftCount`, `acceptedCount` | All quotations and status subsets.                                              |
+| `totalAmount`, `acceptedAmount`                 | Exact TRY totals; production wire representation to be finalized.               |
+| `statusCounts`                                  | Counts for Draft, Sent, Accepted and Rejected.                                  |
+| `recentQuotations`, `recentCustomers`           | At most five and three creation-ordered records respectively.                   |
+| `monthlyTrend`                                  | Ordered year-month buckets with count and exact amount; 3 or 6 calendar months. |
+| `asOf`, `timeZone`                              | Snapshot timestamp and Europe/Istanbul calendar interpretation.                 |
 
 The existing mock reads both paginated directories and computes these values client-side; it does not implement this HTTP endpoint. The production endpoint should aggregate from authorized database records and return a coherent snapshot, without sending every record to the browser. Exact decimal serialization, query parameter naming, date validation and applicable error responses must be agreed before backend implementation. No BigInt JSON value is implied by this proposal. See [Dashboard Integration](dashboard-integration.md).
 
@@ -334,15 +371,15 @@ The existing mock reads both paginated directories and computes these values cli
 
 These endpoints are proposed for future backend integration only; the existing mandatory 14-endpoint scope and acceptance checklist are unchanged. No HTTP calls are implemented by Task 28.
 
-| Method | Proposed URL | Operation | Authorization | Proposed success and error statuses |
-|---|---|---|---|---|
-| GET | `/api/users` | List user summaries | Admin | 200, 401, 403, 500 |
-| POST | `/api/users` | Create account | Admin | 201, 400, 401, 403, 409, 500 |
-| PUT | `/api/users/{id}` | Edit name, email, role | Admin | 200, 400, 401, 403, 404, 409, 500 |
-| PATCH | `/api/users/{id}/deactivate` | Deactivate account without deletion | Admin | 200, 400, 401, 403, 404, 409, 500 |
-| GET | `/api/settings` | Read company settings | Admin | 200, 401, 403, 500 |
-| PUT | `/api/settings` | Update editable company settings | Admin | 200, 400, 401, 403, 500 |
-| GET | `/api/auth/me` | Read own current identity (existing mandatory endpoint) | Both | 200, 401, 403, 500 |
+| Method | Proposed URL                 | Operation                                               | Authorization | Proposed success and error statuses |
+| ------ | ---------------------------- | ------------------------------------------------------- | ------------- | ----------------------------------- |
+| GET    | `/api/users`                 | List user summaries                                     | Admin         | 200, 401, 403, 500                  |
+| POST   | `/api/users`                 | Create account                                          | Admin         | 201, 400, 401, 403, 409, 500        |
+| PUT    | `/api/users/{id}`            | Edit name, email, role                                  | Admin         | 200, 400, 401, 403, 404, 409, 500   |
+| PATCH  | `/api/users/{id}/deactivate` | Deactivate account without deletion                     | Admin         | 200, 400, 401, 403, 404, 409, 500   |
+| GET    | `/api/settings`              | Read company settings                                   | Admin         | 200, 401, 403, 500                  |
+| PUT    | `/api/settings`              | Update editable company settings                        | Admin         | 200, 400, 401, 403, 500             |
+| GET    | `/api/auth/me`               | Read own current identity (existing mandatory endpoint) | Both          | 200, 401, 403, 500                  |
 
 Mock member input contains `name`, `email`, `admin`; responses contain `id`, `name`, `email`, `admin`, `active`. Production role representation, password provisioning, pagination and status codes are proposals to confirm, not finalized wire contracts. Mock company settings input contains `companyName`, `contactEmail`; responses also contain fixed `language`, `currency`.
 
@@ -379,12 +416,12 @@ X-CSRF-TOKEN: <request-token>
 }
 ```
 
-| Field | JSON Type | Description |
-|---|---|---|
-| `name` | String | Customer name. |
-| `companyName` | String | Customer company name. |
-| `email` | String | Customer email address. |
-| `phone` | String | Customer phone number. |
+| Field         | JSON Type | Description             |
+| ------------- | --------- | ----------------------- |
+| `name`        | String    | Customer name.          |
+| `companyName` | String    | Customer company name.  |
+| `email`       | String    | Customer email address. |
+| `phone`       | String    | Customer phone number.  |
 
 The backend shall validate the submitted data independently of frontend validation. The request does not control `id`, `isArchived`, or `createdAt`.
 
@@ -408,25 +445,25 @@ Location: /api/customers/e2a3c15d-62e1-4a72-a31d-30ea487d6201
 }
 ```
 
-| Field | JSON Type | Description |
-|---|---|---|
-| `id` | String (UUID) | Backend-generated customer identifier. |
-| `name` | String | Customer name. |
-| `companyName` | String | Customer company name. |
-| `email` | String | Customer email address. |
-| `phone` | String | Customer phone number. |
-| `isArchived` | Boolean | Customer archival state; initially false. |
-| `createdAt` | String (UTC timestamp) | Backend-generated creation timestamp. |
+| Field         | JSON Type              | Description                               |
+| ------------- | ---------------------- | ----------------------------------------- |
+| `id`          | String (UUID)          | Backend-generated customer identifier.    |
+| `name`        | String                 | Customer name.                            |
+| `companyName` | String                 | Customer company name.                    |
+| `email`       | String                 | Customer email address.                   |
+| `phone`       | String                 | Customer phone number.                    |
+| `isArchived`  | Boolean                | Customer archival state; initially false. |
+| `createdAt`   | String (UTC timestamp) | Backend-generated creation timestamp.     |
 
 #### Expected Status Codes
 
-| Code | Condition |
-|---|---|
-| 201 | Customer created successfully. |
-| 400 | Request data is invalid. |
-| 401 | Authentication is missing or invalid. |
-| 403 | The user lacks the required permission. |
-| 500 | An unexpected server error occurs. |
+| Code | Condition                               |
+| ---- | --------------------------------------- |
+| 201  | Customer created successfully.          |
+| 400  | Request data is invalid.                |
+| 401  | Authentication is missing or invalid.   |
+| 403  | The user lacks the required permission. |
+| 500  | An unexpected server error occurs.      |
 
 ### 7.2 Get Customers
 
@@ -466,13 +503,13 @@ No request body is required.
 }
 ```
 
-| Field | JSON Type | Description |
-|---|---|---|
-| `items` | Array | Customer records returned for the requested page. |
-| `page` | Integer | Requested page number. |
-| `pageSize` | Integer | Page size used for the request. |
-| `totalCount` | Integer | Total accessible records matching the search and filters. |
-| `totalPages` | Integer | Total pages calculated from totalCount and pageSize. |
+| Field        | JSON Type | Description                                               |
+| ------------ | --------- | --------------------------------------------------------- |
+| `items`      | Array     | Customer records returned for the requested page.         |
+| `page`       | Integer   | Requested page number.                                    |
+| `pageSize`   | Integer   | Page size used for the request.                           |
+| `totalCount` | Integer   | Total accessible records matching the search and filters. |
+| `totalPages` | Integer   | Total pages calculated from totalCount and pageSize.      |
 
 #### Response — 200 OK (Empty Result)
 
@@ -490,27 +527,27 @@ An empty list is a successful query, not a missing resource error.
 
 #### Expected Status Codes
 
-| Code | Condition |
-|---|---|
-| 200 | Customer list returned, including empty results. |
-| 400 | A query parameter is invalid. |
-| 401 | Authentication is missing or invalid. |
-| 403 | The user lacks the required permission. |
-| 500 | An unexpected server error occurs. |
+| Code | Condition                                        |
+| ---- | ------------------------------------------------ |
+| 200  | Customer list returned, including empty results. |
+| 400  | A query parameter is invalid.                    |
+| 401  | Authentication is missing or invalid.            |
+| 403  | The user lacks the required permission.          |
+| 500  | An unexpected server error occurs.               |
 
 ## 8. HTTP Status Codes
 
-| Code | Meaning | Usage |
-|---|---|---|
-| 200 | OK | Successful retrieval, login, content update, or status update. |
-| 201 | Created | A customer or quotation was created. |
-| 204 | No Content | Successful logout or archiving without a response body. |
-| 400 | Bad Request | Invalid input, malformed identifiers, or invalid query parameters. |
-| 401 | Unauthorized | Valid authentication is missing. |
-| 403 | Forbidden | The authenticated user does not have the required permission. |
-| 404 | Not Found | A requested resource or required referenced customer does not exist. |
-| 409 | Conflict | The requested operation conflicts with the resource state or a business rule. |
-| 500 | Internal Server Error | An unexpected server-side error occurred. |
+| Code | Meaning               | Usage                                                                         |
+| ---- | --------------------- | ----------------------------------------------------------------------------- |
+| 200  | OK                    | Successful retrieval, login, content update, or status update.                |
+| 201  | Created               | A customer or quotation was created.                                          |
+| 204  | No Content            | Successful logout or archiving without a response body.                       |
+| 400  | Bad Request           | Invalid input, malformed identifiers, or invalid query parameters.            |
+| 401  | Unauthorized          | Valid authentication is missing.                                              |
+| 403  | Forbidden             | The authenticated user does not have the required permission.                 |
+| 404  | Not Found             | A requested resource or required referenced customer does not exist.          |
+| 409  | Conflict              | The requested operation conflicts with the resource state or a business rule. |
+| 500  | Internal Server Error | An unexpected server-side error occurred.                                     |
 
 Malformed UUIDs in ID routes are documented as `400`; ASP.NET Core routing/model-binding configuration must be aligned with this proposed behavior, since a route constraint may otherwise produce `404`.
 
@@ -524,16 +561,16 @@ The 400/404 detail classification is a mock UI decision, not a change to HTTP st
 
 The frontend may use mock responses conforming to the customer examples while the backend is under development. Detailed contracts shall be agreed before implementing each remaining feature. The backend's OpenAPI description shall be maintained in alignment with the approved contracts once implemented.
 
-| Requirement | Contract Coverage |
-|---|---|
-| FR-01, FR-02 | Authentication endpoints and authorization conventions. |
-| FR-03, FR-04 | Customer endpoints, customer examples, and quotation history filtering. |
-| FR-05 | Admin-only archive endpoint; associated quotations preserved. |
+| Requirement         | Contract Coverage                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| FR-01, FR-02        | Authentication endpoints and authorization conventions.                                          |
+| FR-03, FR-04        | Customer endpoints, customer examples, and quotation history filtering.                          |
+| FR-05               | Admin-only archive endpoint; associated quotations preserved.                                    |
 | FR-06, FR-07, FR-08 | Quotation list, detail, creation and draft-update endpoints; backend-authoritative calculations. |
-| FR-09 | Quotation status endpoint and state-transition rules. |
-| FR-10 | Dashboard summary endpoint. |
-| FR-11, FR-12 | Task 28 mock; optional endpoint proposals in Section 6.2, not finalized HTTP contracts. |
-| FR-13, FR-14 | Deferred or optional; no current endpoint contracts. |
+| FR-09               | Quotation status endpoint and state-transition rules.                                            |
+| FR-10               | Dashboard summary endpoint.                                                                      |
+| FR-11, FR-12        | Task 28 mock; optional endpoint proposals in Section 6.2, not finalized HTTP contracts.          |
+| FR-13, FR-14        | Deferred or optional; no current endpoint contracts.                                             |
 
 ### 9.1 Open Decisions
 

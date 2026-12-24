@@ -29,7 +29,7 @@ import {
   getCustomerArchiveError,
 } from './customer-archive';
 
-import { customerService } from './mock-customer-service';
+import { customerService } from './customer-service';
 
 export function CustomerDetail({
   customer,

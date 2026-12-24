@@ -70,22 +70,22 @@ The following lists describe the intended MVP scope. Current functionality is tr
 
 The stack includes both implemented frontend technologies and planned backend, database, authentication, containerization and CI/CD technologies. See Project Status for the implementation boundary.
 
-| Category             | Technology            |
-| -------------------- | --------------------- |
-| Frontend             | React                 |
-| Programming Language | TypeScript            |
-| Styling              | Tailwind CSS          |
-| Backend              | ASP.NET Core Web API  |
-| Backend Language     | C#                    |
-| ORM                  | Entity Framework Core |
-| Database             | PostgreSQL            |
+| Category             | Technology                    |
+| -------------------- | ----------------------------- |
+| Frontend             | React                         |
+| Programming Language | TypeScript                    |
+| Styling              | Tailwind CSS                  |
+| Backend              | ASP.NET Core Web API          |
+| Backend Language     | C#                            |
+| ORM                  | Entity Framework Core         |
+| Database             | PostgreSQL                    |
 | Authentication       | ASP.NET Core Identity Cookies |
-| API Documentation    | OpenAPI               |
-| Version Control      | Git & GitHub          |
-| Build Tool           | Vite                  |
-| UI Components        | shadcn/ui             |
-| Containerization     | Docker                |
-| CI/CD                | GitHub Actions        |
+| API Documentation    | OpenAPI                       |
+| Version Control      | Git & GitHub                  |
+| Build Tool           | Vite                          |
+| UI Components        | shadcn/ui                     |
+| Containerization     | Docker                        |
+| CI/CD                | GitHub Actions                |
 
 ## Project Structure
 
@@ -202,6 +202,7 @@ This project is under active development. Features, architecture, and documentat
 See [Backend Foundation](docs/backend-foundation.md).
 
 ## Getting Started
+
 The following instructions describe how to install and run the Mini CRM frontend locally.
 
 ### Prerequisites
@@ -331,7 +332,10 @@ The password is stored in the local `.env` file.
 
 Never commit database credentials.
 
-Authentication uses the real API. Customer and quotation data remain mocked until business API integration is implemented.
+Authentication uses the real API.
+
+The [Customer API](docs/api-contracts.md#4-customer-endpoints)
+supports PostgreSQL-backed customer management.
 
 ## Authentication Foundation
 
@@ -342,3 +346,89 @@ the ASP.NET Core API on https://localhost:7080.
 
 Run `npm run dev -- --mode mock` only for the legacy
 frontend demonstration mode.
+
+<!-- PACKAGE-04.03-START -->
+
+## Customer Management Integration
+
+Customer management is connected to the PostgreSQL-backed
+ASP.NET Core Customer API in normal application mode.
+
+### Supported Operations
+
+- Customer listing with search, filtering, sorting and pagination.
+- Customer detail retrieval.
+- Customer creation and editing.
+- Administrator-only customer archival.
+- Persistent customer storage in PostgreSQL.
+
+### Security
+
+- Same-origin cookie authentication.
+- Server-side role-based authorization.
+- CSRF protection for write operations.
+- ETag and If-Match conditional updates.
+- Stale update rejection with HTTP 412.
+- Missing precondition handling with HTTP 428.
+- Session expiration handling for customer HTTP 401 responses.
+- Explicit selection of editable request fields.
+
+### Application Modes
+
+Normal application mode uses the real Customer API.
+
+Explicit development mock mode remains available:
+
+```powershell
+cd frontend
+npm run dev -- --mode mock
+```
+
+Mock mode retains the original customer and quotation fixtures.
+
+Quotation persistence remains pending. Real mode starts
+with an empty in-memory quotation store until quotation
+backend integration is completed.
+
+### Frontend Verification
+
+```powershell
+cd frontend
+npm test
+npm run lint
+npm run format:check
+npm run build
+```
+
+<!-- PACKAGE-04.03-END -->
+
+<!-- PACKAGE-04.04-START -->
+
+## Customer Management - Final Verification
+
+The customer management module is implemented and locally
+verified against the real ASP.NET Core API and PostgreSQL.
+
+### Completed functionality
+
+- Customer listing, search, filtering, sorting and pagination.
+- Customer details and persistent customer creation.
+- Conditional customer updates using ETag and If-Match.
+- Administrator-only customer archival.
+- Cookie authentication and server-side authorization.
+- CSRF protection for all customer write operations.
+- Session-expiration handling during CSRF acquisition.
+- Explicit development mock mode.
+
+### Verification
+
+The developer reported successful completion of the frontend,
+backend, authentication and browser regression checks.
+
+See [Customer Service](docs/customer-service.md)
+for implementation details, verification results and
+accepted MVP limitations.
+
+Final repository review and merge approval remain separate steps.
+
+<!-- PACKAGE-04.04-END -->

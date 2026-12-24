@@ -17,16 +17,21 @@ export function saveCustomerForm(
   actor: Member | null,
   customerId: string | undefined,
   values: CreateCustomerRequest,
+  etag?: string,
 ): Promise<Customer> {
   const input = getCustomerFormValues(values);
 
   return customerId === undefined
     ? service.createCustomer(actor, input)
-    : service.updateCustomer(actor, customerId, input);
+    : service.updateCustomer(actor, customerId, input, etag);
 }
 
 export function getCustomerFormError(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.status === 412 || error.status === 428) {
+      return 'Kayıt değişti. Değişikliklerinizi kopyalayıp sayfayı yenileyin.';
+    }
+
     if (error.status === 404) {
       return 'Müşteri bulunamadı.';
     }

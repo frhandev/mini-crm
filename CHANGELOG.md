@@ -5,7 +5,26 @@ Release identifiers follow semantic versioning.
 
 ## [Unreleased]
 
+- PostgreSQL-backed customer management API.
+- Customer search, archive filtering, sorting and pagination.
+- Customer creation and conditional updates using ETag and If-Match.
+- Administrator-only customer archival.
+- Customer API integration checks in PowerShell.
+
 ### Added
+
+<!-- PACKAGE-04.03 -->
+
+- Integrated React customer management with the authenticated Customer API.
+- Added real customer listing, details, creation, editing and archival.
+- Reused same-origin cookie authentication and CSRF protection.
+- Preserved original ETags for conditional customer updates.
+- Added HTTP 412 and 428 concurrency conflict feedback.
+- Added customer API session-expiration handling.
+- Aligned frontend field limits with backend validation.
+- Connected dependent customer directory consumers.
+- Preserved explicit development mock mode.
+- Added customer HTTP adapter regression tests.
 
 - ASP.NET Core Identity cookie authentication.
 - Login, logout, current user and CSRF endpoints.
@@ -34,6 +53,15 @@ Release identifiers follow semantic versioning.
 - Backend Foundation documentation.
 
 ### Fixed
+
+<!-- PACKAGE-04.04 -->
+
+- Handle session expiration during customer CSRF token acquisition.
+- Prevent customer mutations after failed CSRF requests.
+- Extend customer HTTP adapter regression coverage.
+- Complete customer management regression verification.
+- Update customer management documentation.
+- Record accepted MVP limitations.
 
 - PostgreSQL host port conflict by changing
   the published port from 5433 to 5434.

@@ -65,6 +65,10 @@ function RealAuthProvider({ children }: AuthProviderProps) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
+    const expire = () => setUser(null);
+
+    window.addEventListener('crm:expired', expire);
+
     let active = true;
 
     authApi
@@ -83,6 +87,8 @@ function RealAuthProvider({ children }: AuthProviderProps) {
 
     return () => {
       active = false;
+
+      window.removeEventListener('crm:expired', expire);
     };
   }, []);
 
