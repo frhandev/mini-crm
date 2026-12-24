@@ -1,3 +1,5 @@
+import { isMockMode } from '../auth/auth-mode';
+
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,7 +22,7 @@ import { createCustomerSchema, type CreateCustomerFormValues } from './customer-
 
 import { getCustomerFormValues, saveCustomerForm, getCustomerFormError } from './customer-form';
 
-import { customerService } from './mock-customer-service';
+import { customerService } from './customer-service';
 
 type CustomerFormProps = {
   customer?: Customer;
@@ -71,7 +73,13 @@ export function CustomerForm({ customer, go, scenario }: CustomerFormProps) {
     clearErrors('root');
 
     try {
-      const result = await saveCustomerForm(customerService, user, customer?.id, values);
+      const result = await saveCustomerForm(
+        customerService,
+        user,
+        customer?.id,
+        values,
+        customer?.etag,
+      );
 
       reset(getCustomerFormValues(result));
 
@@ -177,8 +185,8 @@ export function CustomerForm({ customer, go, scenario }: CustomerFormProps) {
 
           {saved && (
             <p role="status" className="notice">
-              {customer ? 'Müşteri güncellendi.' : 'Müşteri oluşturuldu.'} Kayıt sayfa yenilenene
-              kadar bellekte saklanır.
+              {customer ? 'Müşteri güncellendi.' : 'Müşteri oluşturuldu.'}
+              {isMockMode && ' Kayıt sayfa yenilenene kadar bellekte saklanır.'}
             </p>
           )}
 

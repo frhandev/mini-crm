@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import type { Member } from '@/types/user';
 
-import { customerService } from './mock-customer-service';
+import { customerService } from './customer-service';
 
 import { startCustomerDetailRequest, type CustomerDetailResult } from './customer-details';
 

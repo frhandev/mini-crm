@@ -13,6 +13,19 @@ Release identifiers follow semantic versioning.
 
 ### Added
 
+<!-- PACKAGE-04.03 -->
+
+- Integrated React customer management with the authenticated Customer API.
+- Added real customer listing, details, creation, editing and archival.
+- Reused same-origin cookie authentication and CSRF protection.
+- Preserved original ETags for conditional customer updates.
+- Added HTTP 412 and 428 concurrency conflict feedback.
+- Added customer API session-expiration handling.
+- Aligned frontend field limits with backend validation.
+- Connected dependent customer directory consumers.
+- Preserved explicit development mock mode.
+- Added customer HTTP adapter regression tests.
+
 - ASP.NET Core Identity cookie authentication.
 - Login, logout, current user and CSRF endpoints.
 - Administrator and Sales Employee authorization.

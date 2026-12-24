@@ -13,7 +13,7 @@ export class AuthApiError extends Error {
   }
 }
 
-async function csrfToken(): Promise<string> {
+export async function csrfToken(): Promise<string> {
   const response = await fetch('/api/auth/csrf', {
     credentials: 'same-origin',
     cache: 'no-store',

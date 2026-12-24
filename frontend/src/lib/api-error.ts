@@ -1,4 +1,4 @@
-export type ApiErrorStatus = 400 | 401 | 403 | 404 | 409 | 500;
+export type ApiErrorStatus = 400 | 401 | 403 | 404 | 409 | 412 | 428 | 500;
 
 export class ApiError extends Error {
   readonly status: ApiErrorStatus;

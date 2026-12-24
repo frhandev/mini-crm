@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Customer } from '@/types/customer';
 import type { Member } from '@/types/user';
 import { startReadRequest } from '@/lib/read-request';
-import { customerService } from './mock-customer-service';
+import { customerService } from './customer-service';
 import { readCustomerDirectory } from './customer-directory';
 
 type DirectoryResult = { status: 'success'; customers: Customer[] } | { status: 'error' };

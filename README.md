@@ -337,9 +337,6 @@ Authentication uses the real API.
 The [Customer API](docs/api-contracts.md#4-customer-endpoints)
 supports PostgreSQL-backed customer management.
 
-React still uses mock customer and quotation data
-until the corresponding frontend integration stages.
-
 ## Authentication Foundation
 
 See [Authentication and Authorization](docs/authentication.md).
@@ -349,3 +346,58 @@ the ASP.NET Core API on https://localhost:7080.
 
 Run `npm run dev -- --mode mock` only for the legacy
 frontend demonstration mode.
+
+<!-- PACKAGE-04.03-START -->
+
+## Customer Management Integration
+
+Customer management is connected to the PostgreSQL-backed
+ASP.NET Core Customer API in normal application mode.
+
+### Supported Operations
+
+- Customer listing with search, filtering, sorting and pagination.
+- Customer detail retrieval.
+- Customer creation and editing.
+- Administrator-only customer archival.
+- Persistent customer storage in PostgreSQL.
+
+### Security
+
+- Same-origin cookie authentication.
+- Server-side role-based authorization.
+- CSRF protection for write operations.
+- ETag and If-Match conditional updates.
+- Stale update rejection with HTTP 412.
+- Missing precondition handling with HTTP 428.
+- Session expiration handling for customer HTTP 401 responses.
+- Explicit selection of editable request fields.
+
+### Application Modes
+
+Normal application mode uses the real Customer API.
+
+Explicit development mock mode remains available:
+
+```powershell
+cd frontend
+npm run dev -- --mode mock
+```
+
+Mock mode retains the original customer and quotation fixtures.
+
+Quotation persistence remains pending. Real mode starts
+with an empty in-memory quotation store until quotation
+backend integration is completed.
+
+### Frontend Verification
+
+```powershell
+cd frontend
+npm test
+npm run lint
+npm run format:check
+npm run build
+```
+
+<!-- PACKAGE-04.03-END -->

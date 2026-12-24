@@ -1,3 +1,5 @@
+import { customerService as directory } from '../customers/customer-service.ts';
+
 import type { Item, Quote, Status } from '@/types/quotation';
 import type { Member } from '@/types/user';
 import { ApiError } from '../../lib/api-error.ts';
@@ -246,4 +248,7 @@ export function createMockQuotationService(
 }
 
 // UI integration in Tasks 21–26 uses this single shared instance.
-export const quotationService = createMockQuotationService();
+export const quotationService = createMockQuotationService(
+  directory,
+  directory === customerService ? quotationSeed : [],
+);

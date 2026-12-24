@@ -264,3 +264,194 @@ The script performs HTTP status and response-body checks.
 Each successful run leaves one archived test customer.
 
 Local verification results will be recorded after execution.
+
+<!-- PACKAGE-04.03-START -->
+
+## Package 04.03 - Frontend Customer Integration
+
+**Status:** Implemented and locally verified by the developer.
+Pending final GitHub review.
+
+### Objective
+
+Connect the existing React customer management screens
+to the authenticated ASP.NET Core Customer API without
+changing the established user interface.
+
+### Architecture
+
+```text
+React Customer Screens
+        |
+Customer Service Contract
+        |
+Service Selection
+        |
+        +-- Development Mock Service
+        |
+        +-- HTTP Customer Service
+                    |
+             ASP.NET Core API
+                    |
+                 EF Core
+                    |
+                PostgreSQL
+```
+
+### Service Selection
+
+- `customer-service.ts` selects the active customer service.
+- `http-customers.ts` implements the real HTTP adapter.
+- `mock-customer-service.ts` remains available in explicit
+  development mock mode.
+- Real API failures do not trigger a fallback to mock data.
+
+### API Integration
+
+| Method | Endpoint                    | Purpose                   |
+| ------ | --------------------------- | ------------------------- |
+| GET    | /api/customers              | List customers            |
+| GET    | /api/customers/{id}         | Retrieve customer details |
+| POST   | /api/customers              | Create customer           |
+| PUT    | /api/customers/{id}         | Update customer           |
+| PATCH  | /api/customers/{id}/archive | Archive customer          |
+
+Customer listing supports search, archive filtering,
+pagination and sorting.
+
+### Authentication and Authorization
+
+- HTTP requests use same-origin credentials.
+- Authentication cookies are managed by the browser.
+- The backend determines the authenticated identity.
+- Frontend actor information is not trusted as authorization.
+- Archive authorization remains enforced by the backend.
+- Customer HTTP 401 responses notify the authentication provider.
+- HTTP 403 does not automatically terminate the user session.
+
+### CSRF Protection
+
+Write requests obtain an antiforgery token from:
+
+```http
+GET /api/auth/csrf
+```
+
+The token is sent using:
+
+```http
+X-CSRF-TOKEN: <token>
+```
+
+CSRF protection applies to POST, PUT and PATCH operations.
+
+### Optimistic Concurrency
+
+Customer detail requests obtain the ETag response header.
+
+The edit form preserves the ETag received when the customer
+was originally loaded.
+
+Updates send that original value using:
+
+```http
+If-Match: "<etag>"
+```
+
+The HTTP adapter does not retrieve a newer ETag immediately
+before saving.
+
+- Missing ETag prevents the update request.
+- HTTP 412 indicates a stale customer version.
+- HTTP 428 indicates a missing required precondition.
+- Form input is preserved when a concurrency conflict occurs.
+- Conflicting updates are not automatically retried.
+
+### Input Validation
+
+| Field       | Maximum Length |
+| ----------- | -------------: |
+| Name        |            100 |
+| CompanyName |            150 |
+| Email       |            254 |
+| Phone       |             30 |
+
+Frontend validation uses Zod.
+
+Backend validation remains authoritative.
+
+Only name, companyName, email and phone are included
+in customer creation and update request bodies.
+
+### Error Handling
+
+| Status | Handling                                               |
+| ------ | ------------------------------------------------------ |
+| 400    | Invalid request feedback                               |
+| 401    | Session expiration notification for customer responses |
+| 403    | Authorization error                                    |
+| 404    | Missing customer feedback                              |
+| 409    | Conflict feedback                                      |
+| 412    | Stale customer version                                 |
+| 428    | Missing update precondition                            |
+| 500    | Generic operation failure                              |
+
+Archive requests accept HTTP 204 without attempting
+to parse an empty JSON response.
+
+### Dependent Features
+
+Customer directory consumers use the selected customer service.
+
+The quotation service uses the active customer directory
+to validate customer references.
+
+Real-mode quotations remain in memory and start empty.
+Quotation persistence is outside the scope of Package 04.03.
+
+Explicit mock mode retains the original demonstration fixtures.
+
+### Automated Tests
+
+The existing frontend test suite is preserved.
+
+Additional tests in `frontend/tests/customer-http.test.mjs`
+cover:
+
+1. Original ETag forwarding and CSRF protection.
+2. Missing ETag rejection before network access.
+3. Empty HTTP 204 archive responses.
+4. No automatic retry after a stale update conflict.
+
+These tests use mocked HTTP responses and do not replace
+browser-to-database integration verification.
+
+### Local Verification
+
+The developer reported that the local verification tests
+completed successfully.
+
+Exact test counts and individual runtime evidence remain
+subject to final review.
+
+Verification commands:
+
+```powershell
+cd frontend
+npm test
+npm run lint
+npm run format:check
+npm run build
+```
+
+### Scope and Limitations
+
+- No new dependencies.
+- No database migrations.
+- No backend architecture changes.
+- No redesign of the existing customer screens.
+- Quotation persistence remains pending.
+- Final package regression and documentation review
+  belong to Package 04.04.
+
+<!-- PACKAGE-04.03-END -->
