@@ -251,7 +251,7 @@ is required.
 Customer search uses Turkish case-insensitive matching.
 Conditional updates use ETag and If-Match.
 
-The existing React customer module still uses mock data.
+At the end of Package 04.02, the React customer module still used mock data. Package 04.03 subsequently integrated the real Customer API.
 
 See [Customer API contracts](./api-contracts.md#4-customer-endpoints).
 
@@ -263,14 +263,13 @@ development API on https://localhost:7080.
 The script performs HTTP status and response-body checks.
 Each successful run leaves one archived test customer.
 
-Local verification results will be recorded after execution.
+Package 04.02 was reviewed and approved with a score of 97/100. Final regression results are documented under Package 04.04.
 
 <!-- PACKAGE-04.03-START -->
 
 ## Package 04.03 - Frontend Customer Integration
 
-**Status:** Implemented and locally verified by the developer.
-Pending final GitHub review.
+**Status:** Approved and closed (96/100). Reviewed commit: 0197600c95bc8e7b6a8a0d05712a00005ec012ec.
 
 ### Objective
 
@@ -455,3 +454,131 @@ npm run build
   belong to Package 04.04.
 
 <!-- PACKAGE-04.03-END -->
+
+<!-- PACKAGE-04.04-START -->
+
+## Package 04.04 - Final Customer Management Verification
+
+**Status:** Implementation and local verification completed.
+
+**Verification date:** 2026-12-25
+
+**Branch:** feature/customer-management
+
+**Repository review:** Pending final review and merge approval.
+
+### Package implementation status
+
+| Stage | Description                        | Status             |
+| ----- | ---------------------------------- | ------------------ |
+| 04.01 | Customer contracts and validation  | Approved - 100/100 |
+| 04.02 | Customer business logic and API    | Approved - 97/100  |
+| 04.03 | Frontend and backend integration   | Approved - 96/100  |
+| 04.04 | Final regression and documentation | Locally verified   |
+
+### Completed functionality
+
+- Persistent customer management using PostgreSQL.
+- Customer listing, details, creation and editing.
+- Administrator-only customer archival.
+- Search, filtering, sorting and pagination.
+- Turkish case-insensitive customer search.
+- Backend request validation.
+- Explicit development mock mode.
+- Existing frontend design preserved.
+
+### Security verification
+
+- Cookie-based authentication.
+- Server-side role-based authorization.
+- CSRF protection for POST, PUT and PATCH.
+- Explicit selection of editable request fields.
+- Rejection of malformed customer identifiers.
+- ETag and If-Match conditional updates.
+- HTTP 412 and 428 concurrency handling.
+- Session-expiration handling for customer HTTP 401 responses.
+- Session-expiration handling during CSRF token acquisition.
+- No mutation after failed CSRF token acquisition.
+- No automatic retry of conflicting updates.
+
+### Final regression results
+
+The following checks were reported as successful
+by the developer after local execution.
+
+| Check                           | Reported result |
+| ------------------------------- | --------------- |
+| Customer HTTP adapter tests     | Passed          |
+| Full frontend automated suite   | Passed          |
+| Customer API integration tests  | Passed          |
+| Authentication regression tests | Passed          |
+| ESLint                          | Passed          |
+| Prettier                        | Passed          |
+| Frontend production build       | Passed          |
+| Backend Release build           | Passed          |
+| Git whitespace validation       | Passed          |
+| Manual browser regression       | Passed          |
+| PostgreSQL persistence          | Passed          |
+| Explicit mock-mode regression   | Passed          |
+
+Exact terminal test counts and execution durations
+were not supplied in the final developer confirmation.
+
+These results are developer-reported and do not imply
+independent CI or browser execution by the reviewer.
+
+### Additional HTTP adapter regression coverage
+
+Package 04.04 extends the existing HTTP adapter tests
+with seven additional scenarios:
+
+1. Customer list query parameter forwarding.
+2. Explicit selection of editable creation fields.
+3. Session-expiration notification for HTTP 401.
+4. Session preservation for HTTP 403.
+5. CSRF HTTP 401 handling without sending a mutation.
+6. Failed CSRF acquisition prevents mutations.
+7. Invalid customer identifiers are rejected before network access.
+
+The existing ETag, conflict and archive response tests
+remain part of the regression suite.
+
+### Technical observation register
+
+| ID      | Observation                             | Status                  |
+| ------- | --------------------------------------- | ----------------------- |
+| SEC-01  | CSRF token acquisition returns HTTP 401 | Resolved                |
+| TEST-01 | Additional HTTP adapter coverage        | Resolved                |
+| TEST-02 | Final verification documentation        | Recorded                |
+| DOC-01  | Outdated Package 04.02 status           | Resolved                |
+| DOC-02  | Package 04.03 approval status           | Resolved                |
+| PERF-01 | Full customer directory retrieval       | Accepted MVP limitation |
+
+### Accepted MVP limitations
+
+- Customer directory consumers may retrieve multiple pages.
+- Directory optimization is deferred until justified by
+  actual dataset size and performance requirements.
+- Quotation persistence is outside Package 04.
+- Real-mode quotations remain temporary in-memory records.
+- Content-based ETags retain their documented limitations.
+- Historical mock-service documentation is preserved.
+
+### Architecture and dependency impact
+
+- No additional runtime dependencies.
+- No database schema changes.
+- No new database migrations.
+- No frontend redesign.
+- No unnecessary architectural abstractions.
+
+### Merge readiness
+
+All local verification checks were reported as successful.
+
+Final GitHub review must confirm the committed implementation,
+tests and documentation before merge approval.
+
+Package 05 has not been started.
+
+<!-- PACKAGE-04.04-END -->

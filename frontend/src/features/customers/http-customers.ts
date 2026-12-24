@@ -1,6 +1,6 @@
 import type { Customer } from '@/types/customer';
 import { ApiError } from '../../lib/api-error.ts';
-import { csrfToken } from '../auth/auth-api.ts';
+import { AuthApiError, csrfToken } from '../auth/auth-api.ts';
 import type { CustomerService, CreateCustomerRequest } from './customer-contracts.ts';
 
 function path(id: string) {
@@ -14,7 +14,19 @@ async function request(suffix: string, method = 'GET', data?: CreateCustomerRequ
   const headers = new Headers();
 
   if (method !== 'GET') {
-    headers.set('X-CSRF-TOKEN', await csrfToken());
+    try {
+      headers.set('X-CSRF-TOKEN', await csrfToken());
+    } catch (error) {
+      if (error instanceof AuthApiError && error.status === 401) {
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('crm:expired'));
+        }
+
+        throw new ApiError(401, 'Oturumunuz sona erdi.');
+      }
+
+      throw error;
+    }
   }
 
   if (tag) {

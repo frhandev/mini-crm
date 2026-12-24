@@ -401,3 +401,34 @@ npm run build
 ```
 
 <!-- PACKAGE-04.03-END -->
+
+<!-- PACKAGE-04.04-START -->
+
+## Customer Management - Final Verification
+
+The customer management module is implemented and locally
+verified against the real ASP.NET Core API and PostgreSQL.
+
+### Completed functionality
+
+- Customer listing, search, filtering, sorting and pagination.
+- Customer details and persistent customer creation.
+- Conditional customer updates using ETag and If-Match.
+- Administrator-only customer archival.
+- Cookie authentication and server-side authorization.
+- CSRF protection for all customer write operations.
+- Session-expiration handling during CSRF acquisition.
+- Explicit development mock mode.
+
+### Verification
+
+The developer reported successful completion of the frontend,
+backend, authentication and browser regression checks.
+
+See [Customer Service](docs/customer-service.md)
+for implementation details, verification results and
+accepted MVP limitations.
+
+Final repository review and merge approval remain separate steps.
+
+<!-- PACKAGE-04.04-END -->

@@ -54,6 +54,15 @@ Release identifiers follow semantic versioning.
 
 ### Fixed
 
+<!-- PACKAGE-04.04 -->
+
+- Handle session expiration during customer CSRF token acquisition.
+- Prevent customer mutations after failed CSRF requests.
+- Extend customer HTTP adapter regression coverage.
+- Complete customer management regression verification.
+- Update customer management documentation.
+- Record accepted MVP limitations.
+
 - PostgreSQL host port conflict by changing
   the published port from 5433 to 5434.
 
