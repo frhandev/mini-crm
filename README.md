@@ -70,22 +70,22 @@ The following lists describe the intended MVP scope. Current functionality is tr
 
 The stack includes both implemented frontend technologies and planned backend, database, authentication, containerization and CI/CD technologies. See Project Status for the implementation boundary.
 
-| Category             | Technology            |
-| -------------------- | --------------------- |
-| Frontend             | React                 |
-| Programming Language | TypeScript            |
-| Styling              | Tailwind CSS          |
-| Backend              | ASP.NET Core Web API  |
-| Backend Language     | C#                    |
-| ORM                  | Entity Framework Core |
-| Database             | PostgreSQL            |
+| Category             | Technology                    |
+| -------------------- | ----------------------------- |
+| Frontend             | React                         |
+| Programming Language | TypeScript                    |
+| Styling              | Tailwind CSS                  |
+| Backend              | ASP.NET Core Web API          |
+| Backend Language     | C#                            |
+| ORM                  | Entity Framework Core         |
+| Database             | PostgreSQL                    |
 | Authentication       | ASP.NET Core Identity Cookies |
-| API Documentation    | OpenAPI               |
-| Version Control      | Git & GitHub          |
-| Build Tool           | Vite                  |
-| UI Components        | shadcn/ui             |
-| Containerization     | Docker                |
-| CI/CD                | GitHub Actions        |
+| API Documentation    | OpenAPI                       |
+| Version Control      | Git & GitHub                  |
+| Build Tool           | Vite                          |
+| UI Components        | shadcn/ui                     |
+| Containerization     | Docker                        |
+| CI/CD                | GitHub Actions                |
 
 ## Project Structure
 
@@ -202,6 +202,7 @@ This project is under active development. Features, architecture, and documentat
 See [Backend Foundation](docs/backend-foundation.md).
 
 ## Getting Started
+
 The following instructions describe how to install and run the Mini CRM frontend locally.
 
 ### Prerequisites
@@ -331,7 +332,13 @@ The password is stored in the local `.env` file.
 
 Never commit database credentials.
 
-Authentication uses the real API. Customer and quotation data remain mocked until business API integration is implemented.
+Authentication uses the real API.
+
+The [Customer API](docs/api-contracts.md#4-customer-endpoints)
+supports PostgreSQL-backed customer management.
+
+React still uses mock customer and quotation data
+until the corresponding frontend integration stages.
 
 ## Authentication Foundation
 

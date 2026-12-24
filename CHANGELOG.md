@@ -5,6 +5,12 @@ Release identifiers follow semantic versioning.
 
 ## [Unreleased]
 
+- PostgreSQL-backed customer management API.
+- Customer search, archive filtering, sorting and pagination.
+- Customer creation and conditional updates using ETag and If-Match.
+- Administrator-only customer archival.
+- Customer API integration checks in PowerShell.
+
 ### Added
 
 - ASP.NET Core Identity cookie authentication.

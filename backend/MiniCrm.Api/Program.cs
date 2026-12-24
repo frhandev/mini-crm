@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using MiniCrm.Api.Authentication;
+using MiniCrm.Infrastructure.Customers;
 using MiniCrm.Infrastructure.Identity;
 using MiniCrm.Infrastructure.Persistence;
 
@@ -29,6 +30,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 });
 
 builder.Services.AddCrmAuthentication();
+
+builder.Services.AddScoped<CustomerService>();
 
 var app = builder.Build();
 

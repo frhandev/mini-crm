@@ -237,11 +237,30 @@ entity fields and frontend response shape.
 
 No database schema changes are required.
 
-HTTP customer endpoints remain pending
-implementation in Package 04.02.
+## المرحلة 04.02 — واجهات إدارة العملاء
 
-Customer validation must also enforce trimmed
-non-empty strings before persistence.
+The customer HTTP API supports list, detail, creation,
+conditional update and administrator-only archival.
 
-OD-02, OD-03, OD-04, OD-08 and OD-09
-remain subject to the existing MVP policies.
+Persistence uses the existing ApplicationDbContext
+and PostgreSQL Customers table.
+
+No additional database migration or runtime dependency
+is required.
+
+Customer search uses Turkish case-insensitive matching.
+Conditional updates use ETag and If-Match.
+
+The existing React customer module still uses mock data.
+
+See [Customer API contracts](./api-contracts.md#4-customer-endpoints).
+
+### الاختبارات
+
+Run backend/tests/Test-Customers.ps1 against the local
+development API on https://localhost:7080.
+
+The script performs HTTP status and response-body checks.
+Each successful run leaves one archived test customer.
+
+Local verification results will be recorded after execution.
