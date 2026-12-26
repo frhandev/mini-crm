@@ -6,6 +6,7 @@ using MiniCrm.Api.Authentication;
 using MiniCrm.Infrastructure.Customers;
 using MiniCrm.Infrastructure.Identity;
 using MiniCrm.Infrastructure.Persistence;
+using MiniCrm.Infrastructure.Quotations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +33,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddCrmAuthentication();
 
 builder.Services.AddScoped<CustomerService>();
+builder.Services.AddScoped<QuotationService>();
 
 var app = builder.Build();
 
