@@ -68,6 +68,41 @@ public sealed class QuotationsController(QuotationService service) : ControllerB
         CancellationToken ct
     )
     {
+        var error = CheckPreconditions(id, out var version);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        return WriteResponse(await service.UpdateAsync(id, request, version, ct));
+    }
+
+    [HttpPatch("{id}/status")]
+    public async Task<ActionResult<QuotationResponse>> ChangeStatus(
+        Guid id,
+        [FromBody] ChangeQuotationStatusRequest request,
+        CancellationToken ct
+    )
+    {
+        var error = CheckPreconditions(id, out var version);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        if (!Enum.TryParse<MiniCrm.Domain.Enums.QuotationStatus>(request.Status, out var target)
+            || !Enum.IsDefined(target)
+            || target.ToString() != request.Status)
+        {
+            return BadRequest();
+        }
+
+        return WriteResponse(await service.ChangeStatusAsync(id, target, version, ct));
+    }
+
+    private ActionResult? CheckPreconditions(Guid id, out Guid expectedVersion)
+    {
+        expectedVersion = Guid.Empty;
         if (id == Guid.Empty)
         {
             return BadRequest();
@@ -81,7 +116,7 @@ public sealed class QuotationsController(QuotationService service) : ControllerB
             );
         }
 
-        if (values.Count != 1 || !TryReadVersion(values[0], out var expectedVersion))
+        if (values.Count != 1 || !TryReadVersion(values[0], out expectedVersion))
         {
             return Problem(
                 statusCode: StatusCodes.Status400BadRequest,
@@ -89,8 +124,11 @@ public sealed class QuotationsController(QuotationService service) : ControllerB
             );
         }
 
-        var result = await service.UpdateAsync(id, request, expectedVersion, ct);
+        return null;
+    }
 
+    private ActionResult<QuotationResponse> WriteResponse(QuotationWriteResult result)
+    {
         if (result.Error != QuotationWriteError.None)
         {
             return WriteFailure(result.Error);
@@ -130,6 +168,11 @@ public sealed class QuotationsController(QuotationService service) : ControllerB
             QuotationWriteError.ArchivedCustomer => Problem(
                 statusCode: StatusCodes.Status409Conflict,
                 title: "The selected customer is archived."
+            ),
+
+            QuotationWriteError.InvalidTransition => Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "The quotation cannot move to the requested status."
             ),
 
             QuotationWriteError.NotDraft => Problem(

@@ -386,9 +386,9 @@ npm run dev -- --mode mock
 
 Mock mode retains the original customer and quotation fixtures.
 
-Quotation persistence remains pending. Real mode starts
-with an empty in-memory quotation store until quotation
-backend integration is completed.
+The backend persists quotations and supports status transitions.
+The React quotation store still uses memory in real mode until Package 07.
+See [Quotation lifecycle](docs/quotation-lifecycle.md).
 
 ### Frontend Verification
 
