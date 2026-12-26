@@ -5,6 +5,9 @@ Release identifiers follow semantic versioning.
 
 ## [Unreleased]
 
+- Centralized quotation monetary validation and per-line rounding.
+- Added version-protected quotation status transitions and conflict checks.
+
 - PostgreSQL-backed customer management API.
 - Customer search, archive filtering, sorting and pagination.
 - Customer creation and conditional updates using ETag and If-Match.

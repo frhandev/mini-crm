@@ -114,15 +114,32 @@ covering the complete four-state transition matrix,
 customer eligibility, item validation, monetary limits
 and unknown enum values.
 
-The expected combined validation count is 91.
+The developer reported 91 passing checks for Phase 06.02 (35 validation, 24 money and 32 lifecycle).
 
 ### Scope
 
 This phase does not introduce HTTP endpoints,
 database mutations, migrations or new dependencies.
 
-Transactional status changes, authorization,
-concurrency and HTTP response mapping remain
-assigned to Phase 06.03.
+## Phase 06.03 - Status API
 
-Changing quotation status does not send email.
+PATCH /api/quotations/{id}/status requires CrmUser, CSRF and one strong If-Match.
+PUT and PATCH share the quotation version. Missing, malformed and stale tags
+return 428, 400 and 412 respectively. Invalid transitions return 409.
+Sending checks the customer under a shared row lock inside the transaction.
+A successful change returns 200 and a new ETag. No email is sent.
+
+## Phase 06.04 - Verification procedure
+
+- Run Test-QuotationValidation.ps1. Expect 94 checks including null items,
+  descriptions over 500 characters and embedded NUL characters.
+- Run Test-QuotationWrites.ps1 with -ConfirmDevelopmentDatabase and
+  -VerifyAfterRestart against a disposable development database.
+  The script creates records and archives test customers.
+- Concurrent acceptance and rejection with one ETag must produce one 200
+  and one 412. Parallel requests do not guarantee database overlap.
+- Restart only the API at the prompt, confirm manually and sign in again.
+  The script compares three saved decisions, content and ETags.
+  It does not independently detect the process restart.
+- Run Test-QuotationReads.ps1 with populated data. Record actual counts
+  separately as they can vary with the dataset and race outcome.

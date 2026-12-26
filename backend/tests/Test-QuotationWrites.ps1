@@ -1,7 +1,8 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
     [Parameter(Mandatory = $true)]
-    [switch]$ConfirmDevelopmentDatabase
+    [switch]$ConfirmDevelopmentDatabase,
+    [switch]$VerifyAfterRestart
 )
 
 $ErrorActionPreference = "Stop"
@@ -39,7 +40,7 @@ $apiRoot = "https://localhost:7080/api"
 
 if (-not $PSCmdlet.ShouldProcess(
     $apiRoot,
-    "Create development customers and quotations, update drafts change statuses and archive test customers"
+    "Create development customers and quotations, update drafts, change statuses and archive test customers"
 )) {
     return
 }
@@ -656,6 +657,12 @@ try {
     Assert-QuotationResult "Distinct quotation IDs" `
         ($first.id -ne $second.id)
 
+    # Compare every returned field except status. ETag is a response header.
+    function Get-QuotationSnapshot($Quote) {
+        return ($Quote | Select-Object -Property * -ExcludeProperty status |
+            ConvertTo-Json -Depth 10 -Compress)
+    }
+
     # The two POST responses above are independent drafts for customer B.
     $one = "$path/$($first.id)"
     $two = "$path/$($second.id)"
@@ -680,6 +687,9 @@ try {
     $data = $sent.Content | ConvertFrom-Json
     Assert-QuotationResult "Sent and version rotated" ($data.status -ceq "Sent" -and $sentTag -and $sentTag -cne $tag)
     Assert-QuotationResult "Content preserved" ($data.reference -ceq $first.reference -and $data.totalAmount -eq $first.totalAmount)
+    Assert-QuotationResult "All sent fields preserved" (
+        (Get-QuotationSnapshot $data) -ceq (Get-QuotationSnapshot $first)
+    )
     $null = Invoke-QuotationCheck $sales PATCH "$one/status" 412 $send $h
     $fresh = Get-QuotationHeaders $sales $sentTag
     $null = Invoke-QuotationCheck $sales PATCH "$one/status" 409 $send $fresh
@@ -702,6 +712,28 @@ try {
         $read = Invoke-QuotationCheck $sales PATCH "$two/status" 200 $send (Get-QuotationHeaders $sales $nextTag)
         $nextTag = [string]$read.Headers["ETag"]
     }
+
+    # Two conflicting decisions share the exact same Sent version.
+    $draftResponse = Invoke-QuotationCheck $sales POST $path 201 $raceA (Get-QuotationHeaders $sales)
+    $decisionPath = "$path/$(($draftResponse.Content | ConvertFrom-Json).id)"
+    $draftHeaders = Get-QuotationHeaders $sales ([string]$draftResponse.Headers["ETag"])
+    $pending = Invoke-QuotationCheck $sales PATCH "$decisionPath/status" 200 $send $draftHeaders
+    $sharedTag = [string]$pending.Headers["ETag"]
+    $yes = New-QuotationHttpRequest "PATCH" "$decisionPath/status" @{status="Accepted"} (Get-QuotationHeaders $sales $sharedTag)
+    $no = New-QuotationHttpRequest "PATCH" "$decisionPath/status" @{status="Rejected"} (Get-QuotationHeaders $admin $sharedTag)
+    $pairResult = Invoke-QuotationPair $clientA $clientB $yes $no
+    $codes = @($pairResult.StatusA, $pairResult.StatusB) | Sort-Object
+    Assert-QuotationResult "PATCH vs PATCH" (($codes -join ',') -eq "200,412")
+    $winnerStatus = if ($pairResult.StatusA -eq 200) { "Accepted" } else { "Rejected" }
+    $decision = Invoke-QuotationCheck $sales GET $decisionPath 200
+    $record = $decision.Content | ConvertFrom-Json
+    $decisionTag = [string]$decision.Headers["ETag"]
+    Assert-QuotationResult "Only winning decision persisted" (
+        $record.status -ceq $winnerStatus -and $decisionTag -and $decisionTag -cne $sharedTag
+    )
+    Assert-QuotationResult "Decision preserved content" (
+        (Get-QuotationSnapshot $record) -ceq (Get-QuotationSnapshot ($pending.Content | ConvertFrom-Json))
+    )
 
     $emptyBody = @{customerId=$customerB; items=@()}
     $emptyDraft = Invoke-QuotationCheck $sales POST $path 201 $emptyBody (Get-QuotationHeaders $sales)
@@ -728,6 +760,24 @@ finally {
 }
 
 Write-Host ""
+if ($VerifyAfterRestart) {
+    Write-Host "Restart the development API in the other terminal. Keep this window open."
+    $answer = Read-Host "Type RESTARTED when the API is ready"
+    if ($answer -cne "RESTARTED") { throw "Restart verification incomplete." }
+    $reader = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+    Connect-QuotationTest $reader "mert@example.com"
+    foreach ($prior in @($accepted, $rejected, $decision)) {
+        $before = $prior.Content | ConvertFrom-Json
+        $again = Invoke-QuotationCheck $reader GET "$path/$($before.id)" 200
+        $now = $again.Content | ConvertFrom-Json
+        Assert-QuotationResult "Reloaded $($before.id) after operator-confirmed restart" (
+            $now.status -ceq $before.status -and
+            (Get-QuotationSnapshot $now) -ceq (Get-QuotationSnapshot $before) -and
+            [string]$again.Headers["ETag"] -ceq [string]$prior.Headers["ETag"]
+        )
+    }
+}
+
 Write-Host "Passed checks: $script:passed" `
     -ForegroundColor Green
 

@@ -526,6 +526,18 @@ Check("QL-32 Unknown target status",
     Transition(draft, (QuotationStatus)999)
         == invalid);
 
+Check("QL-33 Null item",
+    Transition(draft, sent, items: new QuotationItem[] { null! })
+        == QuotationTransitionError.InvalidItem);
+
+Check("QL-34 Description exceeds 500 characters",
+    Transition(draft, sent, items: new[] { LifecycleItem(new string('x', 501)) })
+        == QuotationTransitionError.InvalidItem);
+
+Check("QL-35 Embedded null character",
+    Transition(draft, sent, items: new[] { LifecycleItem("A\0B") })
+        == QuotationTransitionError.InvalidItem);
+
 Console.WriteLine();
 Console.WriteLine($"Passed: {passed}");
 Console.WriteLine($"Failed: {failed}");
