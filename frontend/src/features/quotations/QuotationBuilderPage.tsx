@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 
 import type { Customer } from '@/types/customer';
 import type { Scenario } from '@/preview/types';
-import type { Quote } from '@/types/quotation';
+import type { QuotationResponse } from './quotation-contracts';
 import type { Go } from '@/app/navigation';
 
 import { Header } from '@/components/shared/Header';
@@ -21,14 +21,19 @@ import { Field } from '@/components/shared/Field';
 import { PreviewNotice } from '@/preview/PreviewNotice';
 
 import { useAuth } from '@/features/auth/useAuth';
-import { quotationService } from './mock-quotation-service';
+import { quotationService } from './quotation-service';
 
 import {
   getQuotationCustomerError,
   getQuotationCreationError,
   saveNewQuotation,
 } from './quotation-creation';
-import { getQuotationMutationError, saveDraftQuotation } from './quotation-mutations';
+import {
+  getQuotationMutationError,
+  requiresQuotationReload,
+  saveDraftQuotation,
+} from './quotation-mutations';
+import { QuotationWriteOutcomeUnknownError } from './http-quotations';
 
 import {
   quotationFormSchema,
@@ -48,7 +53,7 @@ import {
 
 type QuotationBuilderProps = {
   customers: Customer[];
-  quote?: Quote;
+  quote?: QuotationResponse;
   customerId?: string;
   go: Go;
   scenario: Scenario;
@@ -65,10 +70,12 @@ export function QuotationBuilderPage({
 
   const saving = useRef(false);
   const mounted = useRef(false);
+  const originalETag = useRef(quote?.etag);
 
   const [isSaving, setIsSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [done, setDone] = useState(false);
+  const [reloadRequired, setReloadRequired] = useState(false);
 
   const {
     register,
@@ -103,12 +110,13 @@ export function QuotationBuilderPage({
   }, []);
 
   function nextPage() {
-    go(quote ? 'quote' : 'quotes', quote?.id);
+    if (reloadRequired) go('quotes');
+    else go(quote ? 'quote' : 'quotes', quote?.id);
   }
 
   function clearFeedback() {
     setDone(false);
-    clearErrors('root');
+    if (!reloadRequired) clearErrors('root');
   }
 
   function addLine() {
@@ -134,7 +142,9 @@ export function QuotationBuilderPage({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving.current || confirm) return;
+    if (reloadRequired || saving.current || confirm) {
+      return;
+    }
 
     saving.current = true;
     setIsSaving(true);
@@ -174,6 +184,7 @@ export function QuotationBuilderPage({
               quote.id,
               values.customerId,
               values.items,
+              originalETag.current,
             )
           : await saveNewQuotation(
               quotationService,
@@ -193,6 +204,12 @@ export function QuotationBuilderPage({
       })();
     } catch (error) {
       if (mounted.current) {
+        if (
+          error instanceof QuotationWriteOutcomeUnknownError ||
+          (quote && requiresQuotationReload(error))
+        ) {
+          setReloadRequired(true);
+        }
         setError('root.server', {
           message: quote
             ? getQuotationMutationError(error, 'update')
@@ -229,7 +246,7 @@ export function QuotationBuilderPage({
               Şirket
               <select
                 {...register('customerId')}
-                disabled={isSaving}
+                disabled={isSaving || reloadRequired}
                 aria-invalid={!!errors.customerId}
                 aria-describedby={errors.customerId ? 'quotation-customer-error' : undefined}
               >
@@ -264,7 +281,12 @@ export function QuotationBuilderPage({
         <Panel
           title="Teklif kalemleri"
           action={
-            <Button type="button" variant="outline" disabled={isSaving} onClick={addLine}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSaving || reloadRequired}
+              onClick={addLine}
+            >
               <Plus />
               Kalem ekle
             </Button>
@@ -280,7 +302,7 @@ export function QuotationBuilderPage({
                   label={'Kalem ' + (index + 1)}
                   placeholder="Hizmet açıklaması"
                   {...register(`items.${index}.description`)}
-                  readOnly={isSaving}
+                  readOnly={isSaving || reloadRequired}
                   error={errors.items?.[index]?.description?.message}
                 />
                 <Field
@@ -290,7 +312,7 @@ export function QuotationBuilderPage({
                   max={MAX_QUANTITY}
                   step="0.001"
                   {...register(`items.${index}.quantity`, { valueAsNumber: true })}
-                  readOnly={isSaving}
+                  readOnly={isSaving || reloadRequired}
                   error={errors.items?.[index]?.quantity?.message}
                 />
                 <Field
@@ -300,14 +322,14 @@ export function QuotationBuilderPage({
                   max={MAX_UNIT_PRICE}
                   step="0.01"
                   {...register(`items.${index}.unitPrice`, { valueAsNumber: true })}
-                  readOnly={isSaving}
+                  readOnly={isSaving || reloadRequired}
                   error={errors.items?.[index]?.unitPrice?.message}
                 />
                 <strong>{formatMinorUnits(item ? lineTotalMinorUnits(item) : null)}</strong>
                 <Button
                   type="button"
                   variant="ghost"
-                  disabled={isSaving}
+                  disabled={isSaving || reloadRequired}
                   aria-label={'Kalem ' + (index + 1) + ' sil'}
                   onClick={() => removeLine(index)}
                 >
@@ -341,8 +363,18 @@ export function QuotationBuilderPage({
         {scenario === 'invalid' && (
           <p className="invalid">Örnek doğrulama hatası: Kalem bilgilerini kontrol edin.</p>
         )}
+        {reloadRequired && (
+          <div className="actions">
+            <p className="invalid" role="alert">
+              Tekrar kaydetmeden önce güncel teklif listesini kontrol edin.
+            </p>
+            <Button type="button" variant="outline" onClick={cancel}>
+              Güncel kayda dön
+            </Button>
+          </div>
+        )}
         <div className="actions">
-          <Button type="submit" disabled={isSaving || scenario === 'invalid'}>
+          <Button type="submit" disabled={reloadRequired || isSaving || scenario === 'invalid'}>
             {isSaving ? 'Kaydediliyor…' : 'Taslağı kaydet'}
           </Button>
           <Button type="button" variant="outline" disabled={isSaving} onClick={cancel}>

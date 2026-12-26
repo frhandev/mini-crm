@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Member } from '@/types/user';
 import { startReadRequest } from '@/lib/read-request';
 import type { QuotationResponse } from './quotation-contracts';
-import { quotationService } from './mock-quotation-service';
+import { quotationService } from './quotation-service';
 import { readQuotationDirectory } from './quotation-directory';
 
 type DirectoryResult = { status: 'success'; quotations: QuotationResponse[] } | { status: 'error' };

@@ -4,6 +4,10 @@ import type { Item } from '@/types/quotation';
 import type { Scenario } from '@/preview/types';
 
 import { ApiError } from '../../lib/api-error.ts';
+import {
+  QuotationCreateConflictError,
+  QuotationWriteOutcomeUnknownError,
+} from './http-quotations.ts';
 import { lineTotalMinorUnits } from './quotation-money.ts';
 
 import type {
@@ -81,6 +85,13 @@ export async function saveNewQuotation(
 }
 
 export function getQuotationCreationError(error: unknown): string {
+  if (
+    error instanceof QuotationWriteOutcomeUnknownError ||
+    error instanceof QuotationCreateConflictError
+  ) {
+    return error.message;
+  }
+
   if (error instanceof ApiError) {
     switch (error.status) {
       case 400:

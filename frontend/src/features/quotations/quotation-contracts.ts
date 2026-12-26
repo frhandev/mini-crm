@@ -8,7 +8,10 @@ export type CreateQuotationRequest = {
 };
 
 export type UpdateQuotationRequest = CreateQuotationRequest;
-export type ChangeQuotationStatusRequest = { status: Status };
+
+export type ChangeQuotationStatusRequest = {
+  status: Status;
+};
 
 export type QuotationSortOrder = 'newest' | 'oldest';
 
@@ -18,27 +21,36 @@ export type QuotationListQuery = {
   customerId?: string;
   page?: number;
   pageSize?: number;
-  // Mock-only ordering proposal (OD-08).
   sortOrder?: QuotationSortOrder;
 };
 
-// Mock MVP: TRY, rounded line totals, two monetary decimal places.
-// Production OD-06 approval and backend decimal enforcement remain pending.
-export type QuotationResponse = Quote & { totalAmount: number };
+// The backend is authoritative for monetary calculations.
+// ETags are returned by detail and successful write requests.
+export type QuotationResponse = Quote & {
+  totalAmount: number;
+  etag?: string;
+};
+
 export type QuotationListResponse = PaginatedResponse<QuotationResponse>;
 
 export interface QuotationService {
   getQuotations(actor: Member | null, query?: QuotationListQuery): Promise<QuotationListResponse>;
+
   getQuotationById(actor: Member | null, id: string): Promise<QuotationResponse>;
+
   createQuotation(actor: Member | null, input: CreateQuotationRequest): Promise<QuotationResponse>;
+
   updateQuotation(
     actor: Member | null,
     id: string,
     input: UpdateQuotationRequest,
+    etag?: string,
   ): Promise<QuotationResponse>;
+
   changeQuotationStatus(
     actor: Member | null,
     id: string,
     input: ChangeQuotationStatusRequest,
+    etag?: string,
   ): Promise<QuotationResponse>;
 }
