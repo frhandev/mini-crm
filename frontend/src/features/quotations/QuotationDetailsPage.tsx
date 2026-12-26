@@ -28,6 +28,7 @@ import {
   getQuotationTransitionError,
   saveQuotationStatus,
 } from './quotation-mutations';
+import { isMockMode } from '@/features/auth/auth-mode';
 
 export function QuotationDetailsPage({
   quote,
@@ -41,6 +42,7 @@ export function QuotationDetailsPage({
   scenario: Scenario;
 }) {
   const { user } = useAuth();
+  const writesEnabled = isMockMode || scenario !== 'normal';
   const saving = useRef(false);
   const mounted = useRef(false);
   const [updated, setUpdated] = useState<QuotationResponse | null>(null);
@@ -73,7 +75,9 @@ export function QuotationDetailsPage({
   }, []);
 
   function openTransition(status: Status) {
-    if (saving.current || !transitions.includes(status)) return;
+    if (!writesEnabled || saving.current || !transitions.includes(status)) {
+      return;
+    }
     setError(null);
     setSuccess(null);
     setDone(false);
@@ -87,7 +91,9 @@ export function QuotationDetailsPage({
   }
 
   async function confirmTransition() {
-    if (!target || blocked || saving.current) return;
+    if (!writesEnabled || !target || blocked || saving.current) {
+      return;
+    }
     saving.current = true;
     setPending(true);
     setError(null);
@@ -121,7 +127,7 @@ export function QuotationDetailsPage({
           <Button
             type="button"
             variant="outline"
-            disabled={pending}
+            disabled={pending || !writesEnabled}
             onClick={() => {
               if (!saving.current) go('editQuote', q.id);
             }}
@@ -141,6 +147,11 @@ export function QuotationDetailsPage({
           </Button>
         ))}
       </Header>
+      {!writesEnabled && (
+        <p className="muted" role="status">
+          Teklif düzenleme işlemleri geçici olarak devre dışıdır.
+        </p>
+      )}
       <Panel title="Teklif kalemleri" action={<StatusBadge status={q.status} />}>
         {q.items.length ? (
           <Table heads={['Açıklama', 'Miktar', 'Birim fiyat', 'Tutar']}>

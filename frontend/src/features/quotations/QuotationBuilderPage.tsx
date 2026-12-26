@@ -37,6 +37,8 @@ import {
   type QuotationFormValues,
 } from './quotation-schema';
 
+import { isMockMode } from '@/features/auth/auth-mode';
+
 import {
   formatMinorUnits,
   lineTotalMinorUnits,
@@ -62,6 +64,8 @@ export function QuotationBuilderPage({
   scenario,
 }: QuotationBuilderProps) {
   const { user } = useAuth();
+
+  const writesEnabled = isMockMode || scenario !== 'normal';
 
   const saving = useRef(false);
   const mounted = useRef(false);
@@ -134,7 +138,9 @@ export function QuotationBuilderPage({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving.current || confirm) return;
+    if (!writesEnabled || saving.current || confirm) {
+      return;
+    }
 
     saving.current = true;
     setIsSaving(true);
@@ -341,8 +347,13 @@ export function QuotationBuilderPage({
         {scenario === 'invalid' && (
           <p className="invalid">Örnek doğrulama hatası: Kalem bilgilerini kontrol edin.</p>
         )}
+        {!writesEnabled && (
+          <p className="muted" role="status">
+            Teklif kaydetme işlemleri geçici olarak devre dışıdır.
+          </p>
+        )}
         <div className="actions">
-          <Button type="submit" disabled={isSaving || scenario === 'invalid'}>
+          <Button type="submit" disabled={!writesEnabled || isSaving || scenario === 'invalid'}>
             {isSaving ? 'Kaydediliyor…' : 'Taslağı kaydet'}
           </Button>
           <Button type="button" variant="outline" disabled={isSaving} onClick={cancel}>

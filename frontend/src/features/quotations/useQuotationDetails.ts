@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Member } from '@/types/user';
-import { quotationService } from './mock-quotation-service';
+import { quotationService } from './quotation-service';
 import { startQuotationDetailRequest, type QuotationDetailResult } from './quotation-details';
 
 type QuotationDetailState = QuotationDetailResult | { status: 'loading' } | { status: 'idle' };

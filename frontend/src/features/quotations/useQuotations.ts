@@ -10,7 +10,7 @@ import {
   type QuotationListState,
 } from './quotation-list-loader';
 
-import { quotationService } from './mock-quotation-service';
+import { quotationService } from './quotation-service';
 
 export function useQuotations(query: QuotationListQuery, forceEmpty = false, enabled = true) {
   const { user } = useAuth();
