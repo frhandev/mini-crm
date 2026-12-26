@@ -226,32 +226,25 @@ Related requirements: FR-02, FR-06, FR-07, FR-08, FR-09; BR-01 through BR-06 and
 | GET    | `/api/quotations`             | Retrieve a paginated quotation list with search and filters.      | Both          | 200, 400, 401, 403, 500           |
 | GET    | `/api/quotations/{id}`        | Retrieve a quotation and its line items.                          | Both          | 200, 400, 401, 403, 404, 500      |
 | POST   | `/api/quotations`             | Create a draft quotation and its initial line items.              | Both          | 201, 400, 401, 403, 404, 409, 500 |
-| PUT    | `/api/quotations/{id}`        | Update the editable contents and line items of a draft quotation. | Both          | 200, 400, 401, 403, 404, 409, 500 |
+| PUT | `/api/quotations/{id}` | Update the editable contents and line items of a draft quotation. | Both | 200, 400, 401, 403, 404, 409, 412, 428, 500 |
 | PATCH  | `/api/quotations/{id}/status` | Change a quotation status according to the state machine.         | Both          | 200, 400, 401, 403, 404, 409, 500 |
 
 ### 5.1 Get Quotations
 
-Proposed query parameters:
+| Parameter | Type | Behavior |
+| --- | --- | --- |
+| `search` | String | Case-insensitive reference substring; maximum 50 characters; no null characters. |
+| `status` | String | Draft, Sent, Accepted or Rejected. |
+| `customerId` | UUID | Non-empty customer identifier. |
+| `page` | Integer | Positive; default 1. |
+| `pageSize` | Integer | 1-100; default 20. |
+| `sortOrder` | String | newest or oldest; default newest. |
 
-| Parameter    | Type    | Description                                   |
-| ------------ | ------- | --------------------------------------------- |
-| `search`     | String  | Search by quotation reference number.         |
-| `status`     | String  | Filter by Draft, Sent, Accepted, or Rejected. |
-| `customerId` | UUID    | Filter by associated customer identifier.     |
-| `page`       | Integer | Requested page number.                        |
-| `pageSize`   | Integer | Number of records per page.                   |
-
-Example:
-
-```http
-GET /api/quotations?status=Accepted&page=1&pageSize=20
-```
-
-An invalid status or malformed query parameter returns `400 Bad Request`. Valid filters with no matching records return `200 OK` and an empty collection.
+Filtering precedes sorting and pagination. Creation timestamp ordering uses ascending ID as a tie-breaker. Empty and out-of-range pages return 200 with empty items. The response contains items, page, pageSize, totalCount and totalPages. Archived customer associations remain accessible. Invalid parameters return 400.
 
 ### 5.2 Get Quotation Details
 
-Retrieve a quotation, its line items, status, reference number, customer association, and backend-calculated totals. The detailed response schema will be defined during quotation feature development.
+Returns id, reference, customerId, createdAt, status, ordered items and server-calculated totalAmount. A strong quoted GUID ETag is returned; Version is not exposed in JSON. Malformed or empty IDs return 400; missing quotations return 404.
 
 ### 5.3 Create Quotation
 
@@ -273,6 +266,12 @@ Retrieve a quotation, its line items, status, reference number, customer associa
 - Reference number and status cannot be modified through this content update endpoint.
 - The Task 26 mock replaces the editable customer ID and complete item array; the target customer must be active. An archived-customer draft can be reassigned to an active customer. Production approval and persistence semantics remain subject to OD-04 and OD-09; see Section 5.7.
 
+### Implemented Quotation Concurrency Contract
+
+GET details, POST and successful PUT return a strong quoted GUID ETag. PUT requires the original ETag in If-Match. Missing If-Match returns 428; malformed or unsupported values return 400; stale versions return 412. Successful updates rotate the ETag. Clients must reload before retrying conflicts and must not automatically overwrite changes.
+
+Package 05 implements reads and draft writes. Status transitions remain assigned to Package 06.
+
 ### 5.5 Change Quotation Status
 
 Status changes shall follow the state machine in Section 5.1 of the Requirements Specification.
@@ -291,7 +290,7 @@ Changing a quotation to Sent records its status and locks its content; it does n
 
 ### 5.6 Monetary policy and mock quotation DTOs — Task 25 (OD-06)
 
-The following documents the implemented frontend mock policy and proposed backend contract, not a deployed HTTP endpoint. The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to three decimal places, and unit price is 0–999,999,999.99 TRY with up to two decimal places. Each line total and quotation total is capped at 999,999,999.99 TRY. Round each non-negative line to the nearest kuruş using half-up, then sum rounded line amounts. Empty drafts and zero-price items are allowed. Invalid precision, invalid numeric values and overflow are rejected rather than silently normalized. Portfolio totals sum valid quotations without the single-quotation cap. No tax, discount or currency conversion is introduced. Production approval of OD-06 and decimal enforcement in ASP.NET Core/PostgreSQL remain pending.
+The following documents the frontend mock policy and provisional monetary safeguards implemented in Package 05. The Task 25 mock MVP uses TRY only; quantity is 0.001–999,999.999 with up to three decimal places, and unit price is 0–999,999,999.99 TRY with up to two decimal places. Each line total and quotation total is capped at 999,999,999.99 TRY. Round each non-negative line to the nearest kuruş using half-up, then sum rounded line amounts. Empty drafts and zero-price items are allowed. Invalid precision, invalid numeric values and overflow are rejected rather than silently normalized. Portfolio totals sum valid quotations without the single-quotation cap. No tax, discount or currency conversion is introduced. Package 05 implements decimal validation and monetary limits; final financial policy approval remains pending.
 
 | Field                 | Current mock type      | Validation / ownership                                                   |
 | --------------------- | ---------------------- | ------------------------------------------------------------------------ |
@@ -320,7 +319,7 @@ See [Task 25 implementation and verification](quotation-money.md).
 
 ### 5.7 Draft update and status mutation — Task 26 (OD-04, OD-09)
 
-This section records the implemented mock workflow and proposed HTTP mapping; no HTTP endpoint has been deployed.
+Draft content updates are implemented in Package 05; status transitions remain pending until Package 06.
 
 | Operation     | Proposed HTTP mapping             | Mock request                                           |
 | ------------- | --------------------------------- | ------------------------------------------------------ |
@@ -547,6 +546,8 @@ An empty list is a successful query, not a missing resource error.
 | 403  | Forbidden             | The authenticated user does not have the required permission.                 |
 | 404  | Not Found             | A requested resource or required referenced customer does not exist.          |
 | 409  | Conflict              | The requested operation conflicts with the resource state or a business rule. |
+| 412 | Precondition Failed | The supplied resource version is stale. |
+| 428 | Precondition Required | A required If-Match header is missing. |
 | 500  | Internal Server Error | An unexpected server-side error occurred.                                     |
 
 Malformed UUIDs in ID routes are documented as `400`; ASP.NET Core routing/model-binding configuration must be aligned with this proposed behavior, since a route constraint may otherwise produce `404`.
@@ -587,7 +588,7 @@ Unresolved decisions are tracked in Section 8 of [requirements.md](requirements.
 - [ ] Deferred features and unresolved decisions are explicitly identified.
 - [ ] The proposed API contract is reviewed and approved before implementing affected features.
 
-Package 03 authentication endpoints are implemented. Remaining business endpoints are preliminary specifications until their corresponding packages are completed.
+Packages 03 authentication, 04 customers and 05 quotation reads and draft writes are implemented. Remaining endpoints are preliminary.
 
 ## Package 03 Authentication Contract
 
@@ -608,3 +609,9 @@ Missing or invalid CSRF validation returns 400.
 Rate-limited login requests return 429.
 
 See [Authentication](authentication.md).
+
+## Package 05 Quotation Backend Contract
+
+GET list/detail, POST and PUT are implemented for Admin and SalesEmployee under the shared CrmUser policy. Unsafe requests require CSRF. Writes accept customerId and the complete items array. IDs, references, timestamps, initial status, versions and totals are server-controlled. The selected customer must exist and be active. Historical reads survive archival. Monetary safeguards use decimal arithmetic, per-line rounding and line/aggregate caps. PATCH status is deferred to Package 06.
+
+See [Quotation Backend](quotation-backend.md) for verification and limitations.
