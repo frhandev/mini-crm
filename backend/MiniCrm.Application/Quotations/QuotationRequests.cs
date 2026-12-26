@@ -1,11 +1,17 @@
 using System.ComponentModel.DataAnnotations;
+using MiniCrm.Domain.Enums;
 
 namespace MiniCrm.Application.Quotations;
 
 public sealed class QuotationItemRequest : IValidatableObject
 {
-    [Required]
-    public string Description { get; init; } = string.Empty;
+    [Required, StringLength(500)]
+    [RegularExpression(@"[^\x00]+")]
+    public string Description
+    {
+        get;
+        init => field = value?.Trim() ?? "";
+    } = "";
 
     public decimal Quantity { get; init; }
 
@@ -13,19 +19,10 @@ public sealed class QuotationItemRequest : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (Description is not null && Description.Trim().Length > 500)
-        {
-            yield return new ValidationResult(
-                "Description cannot exceed 500 characters.",
-                new[] { nameof(Description) }
-            );
-        }
-
         if (Quantity < 0.001m || Quantity > 999999.999m || decimal.Round(Quantity, 3) != Quantity)
         {
             yield return new ValidationResult(
-                "Quantity must be between 0.001 and "
-                    + "999999.999 with at most three decimal places.",
+                "Invalid quantity or decimal precision.",
                 new[] { nameof(Quantity) }
             );
         }
@@ -38,8 +35,7 @@ public sealed class QuotationItemRequest : IValidatableObject
         )
         {
             yield return new ValidationResult(
-                "Unit price is required and must be between "
-                    + "0 and 999999999.99 with at most two decimal places.",
+                "Invalid unit price or decimal precision.",
                 new[] { nameof(UnitPrice) }
             );
         }
@@ -77,6 +73,45 @@ public sealed class QuotationWriteRequest : IValidatableObject
                     new[] { $"Items[{index}]" }
                 );
             }
+        }
+    }
+}
+
+public sealed class QuotationListQuery : IValidatableObject
+{
+    [StringLength(50)]
+    [RegularExpression(@"[^\x00]*")]
+    public string? Search { get; set; }
+
+    public string? Status { get; set; }
+
+    public Guid? CustomerId { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int Page { get; set; } = 1;
+
+    [Range(1, 100)]
+    public int PageSize { get; set; } = 20;
+
+    [Required, RegularExpression("newest|oldest")]
+    public string SortOrder { get; set; } = "newest";
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (
+            Status is not null
+            && !Enum.GetNames<QuotationStatus>().Contains(Status, StringComparer.Ordinal)
+        )
+        {
+            yield return new ValidationResult(
+                "Invalid quotation status.",
+                new[] { nameof(Status) }
+            );
+        }
+
+        if (CustomerId == Guid.Empty)
+        {
+            yield return new ValidationResult("Invalid customer ID.", new[] { nameof(CustomerId) });
         }
     }
 }
