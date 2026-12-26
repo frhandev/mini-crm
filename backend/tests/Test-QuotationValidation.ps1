@@ -42,6 +42,8 @@ $source = @'
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using MiniCrm.Application.Quotations;
+using MiniCrm.Domain.Entities;
+using MiniCrm.Domain.Enums;
 
 var passed = 0;
 var failed = 0;
@@ -323,6 +325,206 @@ Check("QM-24 Aggregate boundary exceeded",
     !QuotationMoney.IsValidAmount(
         999999999.99m + 0.01m
     ));
+
+// Quotation lifecycle tests.
+
+QuotationItem LifecycleItem(
+    string description = "Laptop",
+    decimal quantity = 1m,
+    decimal price = 100m)
+{
+    return new QuotationItem
+    {
+        Description = description,
+        Quantity = quantity,
+        UnitPrice = price,
+        Position = 0
+    };
+}
+
+QuotationTransitionError Transition(
+    QuotationStatus current,
+    QuotationStatus target,
+    bool archived = false,
+    QuotationItem[]? items = null)
+{
+    return QuotationLifecycle.ValidateTransition(
+        current,
+        target,
+        archived,
+        items ?? new[] { LifecycleItem() }
+    );
+}
+
+var draft = QuotationStatus.Draft;
+var sent = QuotationStatus.Sent;
+var accepted = QuotationStatus.Accepted;
+var rejected = QuotationStatus.Rejected;
+
+var allowed = QuotationTransitionError.None;
+var invalid = QuotationTransitionError.InvalidTransition;
+
+// Complete state transition matrix.
+
+Check("QL-01 Draft to Draft",
+    Transition(draft, draft) == invalid);
+
+Check("QL-02 Draft to Sent",
+    Transition(draft, sent) == allowed);
+
+Check("QL-03 Draft to Accepted",
+    Transition(draft, accepted) == invalid);
+
+Check("QL-04 Draft to Rejected",
+    Transition(draft, rejected) == invalid);
+
+Check("QL-05 Sent to Draft",
+    Transition(sent, draft) == invalid);
+
+Check("QL-06 Sent to Sent",
+    Transition(sent, sent) == invalid);
+
+Check("QL-07 Sent to Accepted",
+    Transition(sent, accepted) == allowed);
+
+Check("QL-08 Sent to Rejected",
+    Transition(sent, rejected) == allowed);
+
+Check("QL-09 Accepted to Draft",
+    Transition(accepted, draft) == invalid);
+
+Check("QL-10 Accepted to Sent",
+    Transition(accepted, sent) == invalid);
+
+Check("QL-11 Accepted to Accepted",
+    Transition(accepted, accepted) == invalid);
+
+Check("QL-12 Accepted to Rejected",
+    Transition(accepted, rejected) == invalid);
+
+Check("QL-13 Rejected to Draft",
+    Transition(rejected, draft) == invalid);
+
+Check("QL-14 Rejected to Sent",
+    Transition(rejected, sent) == invalid);
+
+Check("QL-15 Rejected to Accepted",
+    Transition(rejected, accepted) == invalid);
+
+Check("QL-16 Rejected to Rejected",
+    Transition(rejected, rejected) == invalid);
+
+// Customer eligibility.
+
+Check("QL-17 Archived customer blocks sending",
+    Transition(draft, sent, archived: true)
+        == QuotationTransitionError.ArchivedCustomer);
+
+Check("QL-18 Archived customer allows acceptance",
+    Transition(sent, accepted, archived: true)
+        == allowed);
+
+Check("QL-19 Archived customer allows rejection",
+    Transition(sent, rejected, archived: true)
+        == allowed);
+
+// Sending requirements.
+
+Check("QL-20 Empty draft cannot be sent",
+    Transition(
+        draft,
+        sent,
+        items: Array.Empty<QuotationItem>()
+    ) == QuotationTransitionError.EmptyQuotation);
+
+Check("QL-21 Empty description",
+    Transition(
+        draft,
+        sent,
+        items: new[] { LifecycleItem(description: "") }
+    ) == QuotationTransitionError.InvalidItem);
+
+Check("QL-22 Whitespace description",
+    Transition(
+        draft,
+        sent,
+        items: new[] { LifecycleItem(description: "   ") }
+    ) == QuotationTransitionError.InvalidItem);
+
+Check("QL-23 Invalid quantity",
+    Transition(
+        draft,
+        sent,
+        items: new[] { LifecycleItem(quantity: 0m) }
+    ) == QuotationTransitionError.InvalidItem);
+
+Check("QL-24 Invalid price",
+    Transition(
+        draft,
+        sent,
+        items: new[] { LifecycleItem(price: -1m) }
+    ) == QuotationTransitionError.InvalidItem);
+
+Check("QL-25 Zero-price item allowed",
+    Transition(
+        draft,
+        sent,
+        items: new[] { LifecycleItem(price: 0m) }
+    ) == allowed);
+
+Check("QL-26 Invalid quantity precision",
+    Transition(
+        draft,
+        sent,
+        items: new[] { LifecycleItem(quantity: 1.0001m) }
+    ) == QuotationTransitionError.InvalidItem);
+
+Check("QL-27 Invalid price precision",
+    Transition(
+        draft,
+        sent,
+        items: new[] { LifecycleItem(price: 1.001m) }
+    ) == QuotationTransitionError.InvalidItem);
+
+Check("QL-28 Line amount overflow",
+    Transition(
+        draft,
+        sent,
+        items: new[]
+        {
+            LifecycleItem(quantity: 2m, price: 999999999.99m)
+        }
+    ) == QuotationTransitionError.InvalidAmount);
+
+Check("QL-29 Aggregate overflow",
+    Transition(
+        draft,
+        sent,
+        items: new[]
+        {
+            LifecycleItem(price: 600000000m),
+            LifecycleItem(price: 600000000m)
+        }
+    ) == QuotationTransitionError.InvalidAmount);
+
+Check("QL-30 Invalid second item",
+    Transition(
+        draft,
+        sent,
+        items: new[]
+        {
+            LifecycleItem(),
+            LifecycleItem(quantity: -1m)
+        }
+    ) == QuotationTransitionError.InvalidItem);
+
+Check("QL-31 Unknown current status",
+    Transition((QuotationStatus)999, sent)
+        == invalid);
+
+Check("QL-32 Unknown target status",
+    Transition(draft, (QuotationStatus)999)
+        == invalid);
 
 Console.WriteLine();
 Console.WriteLine($"Passed: {passed}");
