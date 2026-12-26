@@ -1,5 +1,7 @@
 [CmdletBinding()]
-param()
+param(
+    [switch]$FunctionsOnly
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -15,6 +17,11 @@ function Invoke-QuotationCheck {
         $Body = $null,
         $Headers = @{}
     )
+
+    # Prevent headers from leaking between requests.
+
+    $Session.Headers.Remove("X-CSRF-TOKEN") | Out-Null
+    $Session.Headers.Remove("If-Match") | Out-Null
 
     $options = @{
         Uri                = "$root$Path"
@@ -90,7 +97,7 @@ function Connect-QuotationTest {
         -AsSecureString
 
     $login = @{
-        email = $Email
+        email    = $Email
         password = [Net.NetworkCredential]::new(
             "",
             $secret
@@ -100,6 +107,10 @@ function Connect-QuotationTest {
     $null = Invoke-QuotationCheck `
         $Session POST "/auth/login" 200 `
         $login @{ "X-CSRF-TOKEN" = $token }
+}
+
+if ($FunctionsOnly) {
+    return
 }
 
 $sales = New-Object `
@@ -134,19 +145,19 @@ $response = Invoke-QuotationCheck `
 $data = $response.Content | ConvertFrom-Json
 
 Assert-QuotationResult "Default page" `
-    ($data.page -eq 1)
+($data.page -eq 1)
 
 Assert-QuotationResult "Default page size" `
-    ($data.pageSize -eq 20)
+($data.pageSize -eq 20)
 
 Assert-QuotationResult "Items collection" `
-    ($data.items -is [array])
+($data.items -is [array])
 
 Assert-QuotationResult "Valid total count" `
-    ($null -ne $data.totalCount -and $data.totalCount -ge 0)
+($null -ne $data.totalCount -and $data.totalCount -ge 0)
 
 Assert-QuotationResult "Correct page count" `
-    ($data.totalPages -eq [Math]::Ceiling(
+($data.totalPages -eq [Math]::Ceiling(
         $data.totalCount / 20.0
     ))
 
@@ -158,11 +169,11 @@ $null = Invoke-QuotationCheck `
 # Valid status filters.
 
 foreach ($status in @(
-    "Draft",
-    "Sent",
-    "Accepted",
-    "Rejected"
-)) {
+        "Draft",
+        "Sent",
+        "Accepted",
+        "Rejected"
+    )) {
     $r = Invoke-QuotationCheck `
         $sales GET "${path}?status=$status" 200
 
@@ -170,12 +181,12 @@ foreach ($status in @(
 
     $wrong = @(
         $result.items |
-            Where-Object { $_.status -cne $status }
+        Where-Object { $_.status -cne $status }
     )
 
     Assert-QuotationResult `
         "Status filter $status" `
-        ($wrong.Count -eq 0)
+    ($wrong.Count -eq 0)
 }
 
 # Valid ordering.
@@ -188,8 +199,8 @@ foreach ($order in @("newest", "oldest")) {
 
     Assert-QuotationResult `
         "Page size for $order" `
-        ($result.pageSize -eq 6 -and
-         $result.items.Count -le 6)
+    ($result.pageSize -eq 6 -and
+        $result.items.Count -le 6)
 
     for ($i = 1; $i -lt $result.items.Count; $i++) {
         $previous = [DateTimeOffset]::Parse(
@@ -227,9 +238,9 @@ $r = Invoke-QuotationCheck `
 $empty = $r.Content | ConvertFrom-Json
 
 Assert-QuotationResult "Empty customer result" `
-    ($empty.items.Count -eq 0 -and
-     $empty.totalCount -eq 0 -and
-     $empty.totalPages -eq 0)
+($empty.items.Count -eq 0 -and
+    $empty.totalCount -eq 0 -and
+    $empty.totalPages -eq 0)
 
 # Large page number must not overflow.
 
@@ -239,7 +250,7 @@ $r = Invoke-QuotationCheck `
 $largePage = $r.Content | ConvertFrom-Json
 
 Assert-QuotationResult "Large page is empty" `
-    ($largePage.items.Count -eq 0)
+($largePage.items.Count -eq 0)
 
 # Invalid query parameters.
 
@@ -284,29 +295,29 @@ if ($data.items.Count -gt 0) {
     $record = $detail.Content | ConvertFrom-Json
 
     Assert-QuotationResult "Detail ID" `
-        ($record.id -eq $first.id)
+    ($record.id -eq $first.id)
 
     Assert-QuotationResult "Reference consistency" `
-        ($record.reference -ceq $first.reference)
+    ($record.reference -ceq $first.reference)
 
     Assert-QuotationResult "Customer consistency" `
-        ($record.customerId -eq $first.customerId)
+    ($record.customerId -eq $first.customerId)
 
     Assert-QuotationResult "Items returned" `
-        ($record.items -is [array])
+    ($record.items -is [array])
 
     Assert-QuotationResult "ETag format" `
-        ($detail.Headers["ETag"] -match `
-        '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$')
+    ($detail.Headers["ETag"] -match `
+            '^"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"$')
 
     Assert-QuotationResult "Version hidden from JSON" `
-        ($record.PSObject.Properties.Name -notcontains "version")
+    ($record.PSObject.Properties.Name -notcontains "version")
 
     $expectedTotal = [decimal]0
 
     foreach ($item in $record.items) {
         $amount = [decimal]$item.quantity *
-                  [decimal]$item.unitPrice
+        [decimal]$item.unitPrice
 
         $expectedTotal += [decimal]::Round(
             $amount,
@@ -316,12 +327,12 @@ if ($data.items.Count -gt 0) {
     }
 
     Assert-QuotationResult "Calculated total" `
-        ($null -ne $record.totalAmount -and
-         [decimal]$record.totalAmount -eq $expectedTotal)
+    ($null -ne $record.totalAmount -and
+        [decimal]$record.totalAmount -eq $expectedTotal)
 
     Assert-QuotationResult "List and detail total consistency" `
-        ($null -ne $first.totalAmount -and
-         [decimal]$first.totalAmount -eq $expectedTotal)
+    ($null -ne $first.totalAmount -and
+        [decimal]$first.totalAmount -eq $expectedTotal)
 
     $term = [Uri]::EscapeDataString(
         $first.reference.ToLowerInvariant()
@@ -333,7 +344,7 @@ if ($data.items.Count -gt 0) {
     $matches = $search.Content | ConvertFrom-Json
 
     Assert-QuotationResult "Case-insensitive search" `
-        ($matches.items.id -contains $first.id)
+    ($matches.items.id -contains $first.id)
 
     $filtered = Invoke-QuotationCheck `
         $sales GET "${path}?customerId=$($first.customerId)" 200
@@ -342,21 +353,21 @@ if ($data.items.Count -gt 0) {
 
     $wrongCustomer = @(
         $customerRows.items |
-            Where-Object {
-                $_.customerId -ne $first.customerId
-            }
+        Where-Object {
+            $_.customerId -ne $first.customerId
+        }
     )
 
     Assert-QuotationResult "Customer filter" `
-        ($customerRows.items.Count -gt 0 -and
-         $wrongCustomer.Count -eq 0)
+    ($customerRows.items.Count -gt 0 -and
+        $wrongCustomer.Count -eq 0)
 
     $adminDetail = Invoke-QuotationCheck `
         $admin GET "$path/$($first.id)" 200
 
     Assert-QuotationResult "Stable ETag across readers" `
-        ($adminDetail.Headers["ETag"] -eq
-         $detail.Headers["ETag"])
+    ($adminDetail.Headers["ETag"] -eq
+        $detail.Headers["ETag"])
 }
 else {
     Write-Warning (

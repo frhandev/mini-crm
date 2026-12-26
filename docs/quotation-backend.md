@@ -10,8 +10,7 @@ The implementation follows KISS, YAGNI and MVP-first principles.
 
 ## Phase 05.01 - Contracts and Request Validation
 
-Implementation and local validation completed.
-Repository review and phase approval are pending.
+Implementation, local validation and repository review completed.
 
 ### Application Contracts
 
@@ -57,8 +56,7 @@ Location:
 The proposed backend ordering follows the existing customer
 pagination convention and frontend mock contract.
 
-Actual filtering, ordering and pagination will be implemented
-and verified in a subsequent phase.
+Filtering, ordering and pagination were implemented in Phase 05.02.
 
 ### Response Contracts
 
@@ -115,30 +113,22 @@ database persistence, authorization or transaction behavior.
 - No frontend changes.
 - No changes to existing customer or authentication endpoints.
 
-### Pending Implementation and Decisions
+### Remaining Decisions
 
-The following are not implemented or finalized by Phase 05.01:
+OD-03, OD-04, OD-05, OD-06, OD-08 and OD-09 remain provisional or subject to final approval.
 
-- Quotation HTTP endpoints.
-- Database-backed quotation queries.
-- Customer existence and archival checks.
-- Reference number generation.
-- Atomic quotation and item persistence.
-- Server-side monetary calculations.
-- Line and aggregate monetary limit enforcement.
-- Status transition rules.
-- Record-level authorization policy (OD-03).
-- Archived customer policy (OD-04).
-- Production monetary policy approval (OD-06).
-- Final API and ordering policy (OD-08).
-- Optimistic concurrency and mutation policy (OD-09).
+## Phase 05.02 - Quotation Reads
 
-GUID-based ETag and If-Match handling remain proposed
-concurrency mechanisms, not implemented HTTP behavior.
+| Method | Endpoint | Success |
+| --- | --- | --- |
+| GET | `/api/quotations` | 200 |
+| GET | `/api/quotations/{id}` | 200 |
 
-No quotation write endpoint should be exposed for use before
-the required monetary, authorization and persistence rules
-are implemented and verified.
+Both roles use the CrmUser policy. Reference search is case-insensitive; status and customer filters are supported. Pagination defaults to page 1, size 20, maximum 100. Newest/oldest ordering uses ascending ID as a tie-breaker. Out-of-range pages return empty items, and offsets are overflow-safe.
+
+Details include ordered items, server-calculated totals and a strong quoted GUID ETag. Version is excluded from JSON. Archived customer history remains readable.
+
+The initial read run passed 43 checks with data-dependent checks skipped. A later run with persisted data passed 60 checks.
 
 ## Related Documentation
 
@@ -238,14 +228,63 @@ Failed transactions are rolled back.
 
 ### Verification
 
-Local build, request validation, read regression and draft
-write checks must be recorded after execution.
+Release build, validation, read regression and draft write checks passed according to developer-reported results.
 
 ### Remaining Work
 
-- Consolidated integration and regression testing.
-- Concurrent request and persistence verification.
-- Consolidated API documentation.
+- Integration testing and documentation are covered in Phase 05.04.
 - Final review of provisional business decisions.
 - Financial rules and status transitions in Package 06.
 - Frontend HTTP integration in Package 07.
+
+## Phase 05.04 - Integration Testing and Documentation
+
+### Test Infrastructure
+
+- `backend/tests/Test-QuotationValidation.ps1`
+- `backend/tests/Test-QuotationReads.ps1`
+- `backend/tests/Test-QuotationWrites.ps1`
+
+Read helpers support FunctionsOnly mode. CSRF and If-Match headers are isolated between requests. Write tests support WhatIf and require explicit development database confirmation. Dedicated test customers and quotations are retained after execution.
+
+### Reported Verification Results
+
+The developer reported all final local tests passed. Exact final assertion counts were not supplied.
+
+| Check | Reported result |
+| --- | --- |
+| Release build and EF model consistency | Passed |
+| Request validation (35 checks in previous run) | Passed |
+| Quotation read and write integration | Passed |
+| CSRF, mass assignment and monetary limits | Passed |
+| Archived customer restrictions and reassignment | Passed |
+| Parallel updates and reference allocation | Passed |
+| Persistence after backend restart | Passed |
+| Customer and authentication regression | Passed |
+| Frontend tests, lint, formatting and build | Passed |
+| OpenAPI verification | Passed |
+
+Parallel updates using the same ETag expect one 200 and one 412; parallel creates expect two 201 responses with distinct references and IDs. Client-side parallelism does not guarantee simultaneous database execution.
+
+### Running Tests
+
+Run from the repository root against the local development backend only.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File backend/tests/Test-QuotationValidation.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File backend/tests/Test-QuotationWrites.ps1 -ConfirmDevelopmentDatabase -WhatIf
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File backend/tests/Test-QuotationWrites.ps1 -ConfirmDevelopmentDatabase
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File backend/tests/Test-QuotationReads.ps1
+```
+
+### Known Limitations and Deferred Work
+
+- Financial policy consolidation and status transitions: Package 06.
+- Frontend HTTP integration: Package 07.
+- Record-level ownership policy remains unresolved.
+- Explicit maximum item count and quotation cache-control hardening remain open.
+- Deterministic equal-timestamp fixtures and non-Draft mutation integration coverage remain open.
+- Database fault-injection rollback testing: Package 10. Rejected-write consistency is not equivalent to fault-injection testing.
+- Isolated test databases and fixture cleanup remain future improvements.
+
+Implementation and developer-reported verification are complete. Final repository review and merge approval are pending.
