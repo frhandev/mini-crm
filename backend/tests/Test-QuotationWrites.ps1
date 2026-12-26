@@ -39,7 +39,7 @@ $apiRoot = "https://localhost:7080/api"
 
 if (-not $PSCmdlet.ShouldProcess(
     $apiRoot,
-    "Create development customers and quotations, update drafts and archive a test customer"
+    "Create development customers and quotations, update drafts change statuses and archive test customers"
 )) {
     return
 }
@@ -655,6 +655,72 @@ try {
 
     Assert-QuotationResult "Distinct quotation IDs" `
         ($first.id -ne $second.id)
+
+    # The two POST responses above are independent drafts for customer B.
+    $one = "$path/$($first.id)"
+    $two = "$path/$($second.id)"
+    $send = @{ status = "Sent" }
+    $read = Invoke-QuotationCheck $sales GET $one 200
+    $tag = [string]$read.Headers["ETag"]
+    $h = Get-QuotationHeaders $sales $tag
+    $null = Invoke-QuotationCheck $anonymous PATCH "$one/status" 401 $send
+    $sales.Headers.Remove("X-CSRF-TOKEN") | Out-Null
+    $sales.Headers.Remove("If-Match") | Out-Null
+    $null = Invoke-QuotationCheck $sales PATCH "$one/status" 400 $send @{"If-Match"=$tag}
+    $sales.Headers.Remove("If-Match") | Out-Null
+    $null = Invoke-QuotationCheck $sales PATCH "$one/status" 428 $send (Get-QuotationHeaders $sales)
+    $null = Invoke-QuotationCheck $sales PATCH "$one/status" 400 $send (Get-QuotationHeaders $sales "*")
+    $null = Invoke-QuotationCheck $sales PATCH "$one/status" 400 @{status="1"} $h
+    $null = Invoke-QuotationCheck $sales PATCH "$one/status" 409 @{status="Accepted"} $h
+    $missing = "$path/$([guid]::NewGuid())/status"
+    $null = Invoke-QuotationCheck $sales PATCH $missing 404 $send $h
+
+    $sent = Invoke-QuotationCheck $sales PATCH "$one/status" 200 $send $h
+    $sentTag = [string]$sent.Headers["ETag"]
+    $data = $sent.Content | ConvertFrom-Json
+    Assert-QuotationResult "Sent and version rotated" ($data.status -ceq "Sent" -and $sentTag -and $sentTag -cne $tag)
+    Assert-QuotationResult "Content preserved" ($data.reference -ceq $first.reference -and $data.totalAmount -eq $first.totalAmount)
+    $null = Invoke-QuotationCheck $sales PATCH "$one/status" 412 $send $h
+    $fresh = Get-QuotationHeaders $sales $sentTag
+    $null = Invoke-QuotationCheck $sales PATCH "$one/status" 409 $send $fresh
+    $null = Invoke-QuotationCheck $sales PUT $one 409 $raceA $fresh
+
+    $read = Invoke-QuotationCheck $sales GET $two 200
+    $tag = [string]$read.Headers["ETag"]
+    $req1 = New-QuotationHttpRequest "PATCH" "$two/status" $send (Get-QuotationHeaders $sales $tag)
+    $req2 = New-QuotationHttpRequest "PUT" $two $raceA (Get-QuotationHeaders $admin $tag)
+    $mixed = Invoke-QuotationPair $clientA $clientB $req1 $req2
+    Assert-QuotationResult "PATCH vs PUT" ((@($mixed.StatusA,$mixed.StatusB) | Sort-Object) -join ',' -eq '200,412')
+    $read = Invoke-QuotationCheck $sales GET $two 200
+    $after = $read.Content | ConvertFrom-Json
+    $nextTag = [string]$read.Headers["ETag"]
+    Assert-QuotationResult "Mixed race version" ($nextTag -and $nextTag -cne $tag)
+    if ($mixed.StatusA -eq 200) {
+        Assert-QuotationResult "PATCH won" ($after.status -ceq "Sent" -and $after.totalAmount -eq $second.totalAmount)
+    } else {
+        Assert-QuotationResult "PUT won" ($after.status -ceq "Draft" -and $after.totalAmount -eq 100)
+        $read = Invoke-QuotationCheck $sales PATCH "$two/status" 200 $send (Get-QuotationHeaders $sales $nextTag)
+        $nextTag = [string]$read.Headers["ETag"]
+    }
+
+    $emptyBody = @{customerId=$customerB; items=@()}
+    $emptyDraft = Invoke-QuotationCheck $sales POST $path 201 $emptyBody (Get-QuotationHeaders $sales)
+    $emptyId = ($emptyDraft.Content | ConvertFrom-Json).id
+    $emptyHeaders = Get-QuotationHeaders $sales ([string]$emptyDraft.Headers["ETag"])
+    $null = Invoke-QuotationCheck $sales PATCH "$path/$emptyId/status" 409 $send $emptyHeaders
+
+    $blocked = Invoke-QuotationCheck $sales POST $path 201 $raceA (Get-QuotationHeaders $sales)
+    $blockedId = ($blocked.Content | ConvertFrom-Json).id
+    $blockedHeaders = Get-QuotationHeaders $sales ([string]$blocked.Headers["ETag"])
+    $null = Invoke-QuotationCheck $admin PATCH "/customers/$customerB/archive" 204 $null (Get-QuotationHeaders $admin)
+    $null = Invoke-QuotationCheck $sales PATCH "$path/$blockedId/status" 409 $send $blockedHeaders
+    $check = Invoke-QuotationCheck $sales GET "$path/$blockedId" 200
+    Assert-QuotationResult "Archived draft unchanged" (( $check.Content | ConvertFrom-Json ).status -ceq "Draft" -and [string]$check.Headers["ETag"] -ceq [string]$blocked.Headers["ETag"])
+    $accepted = Invoke-QuotationCheck $admin PATCH "$one/status" 200 @{status="Accepted"} (Get-QuotationHeaders $admin $sentTag)
+    $rejected = Invoke-QuotationCheck $sales PATCH "$two/status" 200 @{status="Rejected"} (Get-QuotationHeaders $sales $nextTag)
+    Assert-QuotationResult "Accepted after archive" (($accepted.Content | ConvertFrom-Json).status -ceq "Accepted")
+    Assert-QuotationResult "Rejected after archive" (($rejected.Content | ConvertFrom-Json).status -ceq "Rejected")
+    $null = Invoke-QuotationCheck $sales PATCH "$one/status" 409 $send (Get-QuotationHeaders $sales ([string]$accepted.Headers["ETag"]))
 }
 finally {
     $clientA.Dispose()

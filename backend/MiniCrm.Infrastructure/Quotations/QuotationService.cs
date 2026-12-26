@@ -15,6 +15,7 @@ public enum QuotationWriteError
     InvalidAmount,
     VersionConflict,
     ReferenceConflict,
+    InvalidTransition,
 }
 
 public sealed record QuotationWriteResult(
@@ -309,6 +310,74 @@ public sealed class QuotationService(ApplicationDbContext db)
         await transaction.CommitAsync(ct);
 
         return new(QuotationWriteError.None, result.Data, result.Version);
+    }
+
+    public async Task<QuotationWriteResult> ChangeStatusAsync(
+        Guid id,
+        QuotationStatus target,
+        Guid expectedVersion,
+        CancellationToken ct
+    )
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        var quotation = await db.Quotations
+            .AsTracking()
+            .Include(q => q.Items)
+            .AsSingleQuery()
+            .SingleOrDefaultAsync(q => q.Id == id, ct);
+
+        if (quotation is null)
+        {
+            return new(QuotationWriteError.NotFound);
+        }
+
+        if (quotation.Version != expectedVersion)
+        {
+            return new(QuotationWriteError.VersionConflict);
+        }
+
+        var customer = target == QuotationStatus.Sent && quotation.Status == QuotationStatus.Draft
+            ? await CheckCustomerAsync(quotation.CustomerId, ct)
+            : QuotationWriteError.None;
+
+        if (customer == QuotationWriteError.NotFound)
+        {
+            return new(customer);
+        }
+
+        var transition = QuotationLifecycle.ValidateTransition(
+            quotation.Status,
+            target,
+            customer == QuotationWriteError.ArchivedCustomer,
+            quotation.Items.ToList()
+        );
+
+        if (transition == QuotationTransitionError.ArchivedCustomer)
+        {
+            return new(QuotationWriteError.ArchivedCustomer);
+        }
+
+        if (transition != QuotationTransitionError.None)
+        {
+            return new(QuotationWriteError.InvalidTransition);
+        }
+
+        quotation.Status = target;
+        quotation.Version = Guid.NewGuid();
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(QuotationWriteError.VersionConflict);
+        }
+
+        var data = Map(quotation);
+        await transaction.CommitAsync(ct);
+        return new(QuotationWriteError.None, data, quotation.Version);
     }
 
     public async Task<QuotationWriteResult> UpdateAsync(

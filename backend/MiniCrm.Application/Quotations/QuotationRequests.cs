@@ -110,3 +110,9 @@ public sealed class QuotationListQuery : IValidatableObject
         }
     }
 }
+
+public sealed class ChangeQuotationStatusRequest
+{
+    [Required]
+    public string Status { get; init; } = "";
+}

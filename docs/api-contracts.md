@@ -227,7 +227,7 @@ Related requirements: FR-02, FR-06, FR-07, FR-08, FR-09; BR-01 through BR-06 and
 | GET    | `/api/quotations/{id}`        | Retrieve a quotation and its line items.                          | Both          | 200, 400, 401, 403, 404, 500      |
 | POST   | `/api/quotations`             | Create a draft quotation and its initial line items.              | Both          | 201, 400, 401, 403, 404, 409, 500 |
 | PUT | `/api/quotations/{id}` | Update the editable contents and line items of a draft quotation. | Both | 200, 400, 401, 403, 404, 409, 412, 428, 500 |
-| PATCH  | `/api/quotations/{id}/status` | Change a quotation status according to the state machine.         | Both          | 200, 400, 401, 403, 404, 409, 500 |
+| PATCH  | `/api/quotations/{id}/status` | Change a quotation status according to the state machine.         | Both          | 200, 400, 401, 403, 404, 409, 412, 428, 500 |
 
 ### 5.1 Get Quotations
 
@@ -270,7 +270,7 @@ Returns id, reference, customerId, createdAt, status, ordered items and server-c
 
 GET details, POST and successful PUT return a strong quoted GUID ETag. PUT requires the original ETag in If-Match. Missing If-Match returns 428; malformed or unsupported values return 400; stale versions return 412. Successful updates rotate the ETag. Clients must reload before retrying conflicts and must not automatically overwrite changes.
 
-Package 05 implements reads and draft writes. Status transitions remain assigned to Package 06.
+Package 05 implements reads and draft writes. Package 06.03 adds status transitions.
 
 ### 5.5 Change Quotation Status
 
@@ -284,9 +284,9 @@ Status changes shall follow the state machine in Section 5.1 of the Requirements
 | Sent           | Rejected                     | Authorized user records customer rejection.  | 200 OK          |
 | Any            | Different, disallowed status | Transition is not permitted.                 | 409 Conflict    |
 
-An unrecognized status value returns `400 Bad Request`. Accepted and Rejected are terminal states for state-changing transitions. Repeated requests targeting the current state and concurrency behavior remain subject to OD-09.
+An unrecognized status value returns `400 Bad Request`. Accepted and Rejected are terminal states for state-changing transitions. With a current version, repeating a status returns 409. A stale version returns 412.
 
-Changing a quotation to Sent records its status and locks its content; it does not trigger automatic email delivery. The Task 26 mock blocks sending an archived-customer draft, while a prior Sent quotation may still be accepted or rejected after archival. Production approval remains subject to OD-04; see Section 5.7.
+Changing a quotation to Sent records its status and locks its content; it does not trigger automatic email delivery. The API blocks sending an archived-customer draft, while a prior Sent quotation may still be accepted or rejected after archival.
 
 ### 5.6 Monetary policy and mock quotation DTOs — Task 25 (OD-06)
 
@@ -319,16 +319,16 @@ See [Task 25 implementation and verification](quotation-money.md).
 
 ### 5.7 Draft update and status mutation — Task 26 (OD-04, OD-09)
 
-Draft content updates are implemented in Package 05; status transitions remain pending until Package 06.
+PATCH /api/quotations/{id}/status requires the same CSRF token and single strong If-Match as PUT. Missing If-Match returns 428, malformed tags return 400. Both writes share one version. Success returns 200 with the quotation and a new ETag. Sending requires an active customer and valid, nonempty items within monetary limits (409 otherwise). Archival does not block a decision on a sent quotation. No email is sent.
 
-| Operation     | Proposed HTTP mapping             | Mock request                                           |
+| Operation     | HTTP mapping                      | Mock request                                           |
 | ------------- | --------------------------------- | ------------------------------------------------------ |
 | Update draft  | PUT /api/quotations/{id}          | `customerId` and complete `items` array (Section 5.6)  |
 | Change status | PATCH /api/quotations/{id}/status | `{ "status": "Sent" }` (or an allowed terminal target) |
 
 Both return the updated quotation representation with preserved ID, reference, creation timestamp and computed `totalAmount`. Content updates preserve Draft status; status changes preserve contents and amounts. The UI waits for the service response. Neither caller-provided IDs, references, totals nor system-managed metadata are editable.
 
-The mock UI and service allow both active roles to edit Draft quotations, including empty drafts, and to replace the customer with an existing active customer. An archived customer cannot remain the selected customer when saving a normal draft update, and a draft associated with an archived customer cannot be sent. Draft -> Sent requires at least one valid line and valid monetary amounts. Sent -> Accepted or Rejected remains possible after customer archival. Sent and terminal quotations cannot be edited; repeated, reverse and otherwise disallowed transitions return 409 in the mock. Marking Sent does not send email. OD-04 and OD-09 production approval, transaction boundaries, stale-client versioning and distributed concurrency remain open.
+The mock UI and service allow both active roles to edit Draft quotations, including empty drafts, and to replace the customer with an existing active customer. An archived customer cannot remain the selected customer when saving a normal draft update, and a draft associated with an archived customer cannot be sent. Draft -> Sent requires at least one valid line and valid monetary amounts. Sent -> Accepted or Rejected remains possible after customer archival. Sent and terminal quotations cannot be edited; repeated, reverse and otherwise disallowed transitions return 409 in the mock. Marking Sent does not send email.
 
 Malformed input/invalid monetary values return 400, unauthenticated/disabled actors return 401, absent records or required customers return 404, and state/customer conflicts return 409 in the mock. The UI maps errors to safe messages. Production 403 handling, error payloads and concurrency tokens remain to be finalized. The mock does not implement HTTP, transactional persistence or version-based stale client protection.
 
