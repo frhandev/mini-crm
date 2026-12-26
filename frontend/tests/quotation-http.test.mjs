@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { httpQuotations as api } from '../src/features/quotations/http-quotations.ts';
+import {
+  httpQuotations as api,
+  QuotationWriteOutcomeUnknownError,
+} from '../src/features/quotations/http-quotations.ts';
 
 const id = '11111111-1111-4111-8111-111111111111';
 
@@ -410,7 +413,10 @@ for (const status of [400, 401, 403, 404, 409, 412, 428, 500]) {
       });
     });
 
-    await assert.rejects(api.updateQuotation(null, id, input, tag), { status });
+    await assert.rejects(
+      api.updateQuotation(null, id, input, tag),
+      status === 500 ? QuotationWriteOutcomeUnknownError : { status },
+    );
 
     assert.deepEqual(calls, ['/api/auth/csrf', `/api/quotations/${id}`]);
   });

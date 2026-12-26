@@ -15,6 +15,19 @@ const EMPTY_UUID = '00000000-0000-0000-0000-000000000000';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH';
 
+export class QuotationWriteOutcomeUnknownError extends Error {
+  constructor() {
+    super('İşlem sonucu doğrulanamadı. Tekrar kaydetmeden önce teklif listesini kontrol edin.');
+    this.name = 'QuotationWriteOutcomeUnknownError';
+  }
+}
+
+export class QuotationCreateConflictError extends ApiError {
+  constructor() {
+    super(409, 'Teklif oluşturulamadı. Müşterinin durumunu ve teklif listesini kontrol edin.');
+  }
+}
+
 function validateId(id: string): void {
   if (!UUID_PATTERN.test(id) || id === EMPTY_UUID) {
     throw new ApiError(400, 'Geçersiz kayıt kimliği.');
@@ -139,13 +152,28 @@ async function request(
     body = JSON.stringify(data);
   }
 
-  const response = await fetch(BASE_PATH + suffix, {
-    method,
-    headers,
-    body,
-    credentials: 'same-origin',
-    cache: 'no-store',
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(BASE_PATH + suffix, {
+      method,
+      headers,
+      body,
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+  } catch (error) {
+    if (method !== 'GET') throw new QuotationWriteOutcomeUnknownError();
+    throw error;
+  }
+
+  if (method !== 'GET' && response.status >= 500) {
+    throw new QuotationWriteOutcomeUnknownError();
+  }
+
+  if (method === 'POST' && response.status === 409) {
+    throw new QuotationCreateConflictError();
+  }
 
   if (!response.ok) {
     throwHttpError(response.status);
@@ -163,10 +191,31 @@ async function readVersionedQuotation(response: Response): Promise<QuotationResp
 
   const quotation: QuotationResponse = await response.json();
 
+  if (
+    !quotation ||
+    !UUID_PATTERN.test(quotation.id) ||
+    !UUID_PATTERN.test(quotation.customerId) ||
+    typeof quotation.reference !== 'string' ||
+    typeof quotation.createdAt !== 'string' ||
+    !['Draft', 'Sent', 'Accepted', 'Rejected'].includes(quotation.status) ||
+    !Array.isArray(quotation.items) ||
+    !Number.isFinite(quotation.totalAmount)
+  ) {
+    throw new ApiError(500, 'Teklif bilgileri alınamadı.');
+  }
+
   return {
     ...quotation,
     etag,
   };
+}
+
+async function readWriteResult(response: Response): Promise<QuotationResponse> {
+  try {
+    return await readVersionedQuotation(response);
+  } catch {
+    throw new QuotationWriteOutcomeUnknownError();
+  }
 }
 
 export const httpQuotations: QuotationService = {
@@ -210,7 +259,7 @@ export const httpQuotations: QuotationService = {
 
     const response = await request('', 'POST', payload);
 
-    return readVersionedQuotation(response);
+    return readWriteResult(response);
   },
 
   async updateQuotation(_, id, input, etag) {
@@ -220,7 +269,7 @@ export const httpQuotations: QuotationService = {
 
     const response = await request(path, 'PUT', payload, version);
 
-    return readVersionedQuotation(response);
+    return readWriteResult(response);
   },
 
   async changeQuotationStatus(_, id, input, etag) {
@@ -236,6 +285,6 @@ export const httpQuotations: QuotationService = {
       version,
     );
 
-    return readVersionedQuotation(response);
+    return readWriteResult(response);
   },
 };

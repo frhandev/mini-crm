@@ -9,26 +9,22 @@ import { Table } from '@/components/shared/Table';
 import { Empty } from '@/components/shared/Empty';
 import { PreviewNotice } from '@/preview/PreviewNotice';
 import { Modal } from '@/components/shared/Modal';
-import type { Quote, Status } from '@/types/quotation';
+import type { Status } from '@/types/quotation';
 import { date } from '@/lib/formatters';
-import {
-  formatMinorUnits,
-  unitPriceToMinorUnits,
-  lineTotalMinorUnits,
-  quotationTotalMinorUnits,
-} from './quotation-money';
+import { formatMinorUnits, unitPriceToMinorUnits, lineTotalMinorUnits } from './quotation-money';
 import { statusLabels } from '@/lib/status-labels';
 import type { Go } from '@/app/navigation';
 import { useAuth } from '@/features/auth/useAuth';
-import { quotationService } from './mock-quotation-service';
+import { quotationService } from './quotation-service';
 import type { QuotationResponse } from './quotation-contracts';
 import {
   getAllowedQuotationTransitions,
   getQuotationMutationError,
   getQuotationTransitionError,
   saveQuotationStatus,
+  requiresQuotationReload,
 } from './quotation-mutations';
-import { isMockMode } from '@/features/auth/auth-mode';
+import { QuotationWriteOutcomeUnknownError } from './http-quotations';
 
 export function QuotationDetailsPage({
   quote,
@@ -36,18 +32,18 @@ export function QuotationDetailsPage({
   go,
   scenario,
 }: {
-  quote: Quote;
+  quote: QuotationResponse;
   customer: Customer;
   go: Go;
   scenario: Scenario;
 }) {
   const { user } = useAuth();
-  const writesEnabled = isMockMode || scenario !== 'normal';
   const saving = useRef(false);
   const mounted = useRef(false);
   const [updated, setUpdated] = useState<QuotationResponse | null>(null);
   const [target, setTarget] = useState<Status | null>(null);
   const [pending, setPending] = useState(false);
+  const [reloadRequired, setReloadRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
@@ -75,7 +71,7 @@ export function QuotationDetailsPage({
   }, []);
 
   function openTransition(status: Status) {
-    if (!writesEnabled || saving.current || !transitions.includes(status)) {
+    if (reloadRequired || saving.current || !transitions.includes(status)) {
       return;
     }
     setError(null);
@@ -87,11 +83,11 @@ export function QuotationDetailsPage({
   function closeTransition() {
     if (saving.current) return;
     setTarget(null);
-    setError(null);
+    if (!reloadRequired) setError(null);
   }
 
   async function confirmTransition() {
-    if (!writesEnabled || !target || blocked || saving.current) {
+    if (reloadRequired || !target || blocked || saving.current) {
       return;
     }
     saving.current = true;
@@ -99,7 +95,14 @@ export function QuotationDetailsPage({
     setError(null);
 
     try {
-      const result = await saveQuotationStatus(quotationService, user, scenario, q.id, target);
+      const result = await saveQuotationStatus(
+        quotationService,
+        user,
+        scenario,
+        q.id,
+        target,
+        q.etag,
+      );
       if (!mounted.current) return;
       if (result.status === 'updated') {
         if (result.quotation.customerId !== customer.id) {
@@ -113,7 +116,12 @@ export function QuotationDetailsPage({
       }
       setTarget(null);
     } catch (cause) {
-      if (mounted.current) setError(getQuotationMutationError(cause, 'status'));
+      if (mounted.current) {
+        setError(getQuotationMutationError(cause, 'status'));
+        if (cause instanceof QuotationWriteOutcomeUnknownError || requiresQuotationReload(cause)) {
+          setReloadRequired(true);
+        }
+      }
     } finally {
       saving.current = false;
       if (mounted.current) setPending(false);
@@ -127,7 +135,7 @@ export function QuotationDetailsPage({
           <Button
             type="button"
             variant="outline"
-            disabled={pending || !writesEnabled}
+            disabled={pending || reloadRequired}
             onClick={() => {
               if (!saving.current) go('editQuote', q.id);
             }}
@@ -140,17 +148,22 @@ export function QuotationDetailsPage({
             type="button"
             key={s}
             variant={s === 'Rejected' ? 'outline' : 'default'}
-            disabled={pending}
+            disabled={pending || reloadRequired}
             onClick={() => openTransition(s)}
           >
             {s === 'Sent' ? 'Gönderildi işaretle' : s === 'Accepted' ? 'Kabul et' : 'Reddet'}
           </Button>
         ))}
       </Header>
-      {!writesEnabled && (
-        <p className="muted" role="status">
-          Teklif düzenleme işlemleri geçici olarak devre dışıdır.
-        </p>
+      {reloadRequired && (
+        <div className="actions">
+          <p className="invalid" role="alert">
+            {error ?? 'Tekrar işlem yapmadan önce güncel teklif listesini kontrol edin.'}
+          </p>
+          <Button type="button" variant="outline" onClick={() => go('quotes')}>
+            Teklif listesine dön
+          </Button>
+        </div>
       )}
       <Panel title="Teklif kalemleri" action={<StatusBadge status={q.status} />}>
         {q.items.length ? (
@@ -168,7 +181,7 @@ export function QuotationDetailsPage({
           <Empty text="Bu taslakta henüz kalem yok." />
         )}
         <div className="summary">
-          Teklif toplamı <strong>{formatMinorUnits(quotationTotalMinorUnits(q.items))}</strong>
+          Teklif toplamı <strong>{formatMinorUnits(unitPriceToMinorUnits(q.totalAmount))}</strong>
         </div>
       </Panel>
       <Panel title="Durum geçmişi">
@@ -216,7 +229,7 @@ export function QuotationDetailsPage({
               )}
               <Button
                 type="button"
-                disabled={pending}
+                disabled={pending || reloadRequired}
                 onClick={() => {
                   void confirmTransition();
                 }}

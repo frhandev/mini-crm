@@ -3,6 +3,7 @@ import type { Item, Quote, Status } from '@/types/quotation';
 import type { Member } from '@/types/user';
 import type { Scenario } from '@/preview/types';
 import { ApiError } from '../../lib/api-error.ts';
+import { QuotationWriteOutcomeUnknownError } from './http-quotations.ts';
 import type { QuotationResponse, QuotationService } from './quotation-contracts.ts';
 import { isValidQuotationItem, toCreateQuotationRequest } from './quotation-creation.ts';
 import { quotationTotalMinorUnits } from './quotation-money.ts';
@@ -56,14 +57,15 @@ export async function saveDraftQuotation(
   id: string,
   customerId: string,
   items: readonly Item[],
+  etag?: string,
 ): Promise<QuotationMutationResult> {
   if (scenario !== 'normal') return { status: 'preview' };
 
-  const quotation = await service.updateQuotation(
-    actor,
-    id,
-    toCreateQuotationRequest(customerId, items),
-  );
+  const input = toCreateQuotationRequest(customerId, items);
+  const quotation =
+    etag === undefined
+      ? await service.updateQuotation(actor, id, input)
+      : await service.updateQuotation(actor, id, input, etag);
   return { status: 'updated', quotation };
 }
 
@@ -73,14 +75,21 @@ export async function saveQuotationStatus(
   scenario: Scenario,
   id: string,
   target: Status,
+  etag?: string,
 ): Promise<QuotationMutationResult> {
   if (scenario !== 'normal') return { status: 'preview' };
 
-  const quotation = await service.changeQuotationStatus(actor, id, { status: target });
+  const input = { status: target };
+  const quotation =
+    etag === undefined
+      ? await service.changeQuotationStatus(actor, id, input)
+      : await service.changeQuotationStatus(actor, id, input, etag);
   return { status: 'updated', quotation };
 }
 
 export function getQuotationMutationError(error: unknown, operation: 'update' | 'status'): string {
+  if (error instanceof QuotationWriteOutcomeUnknownError) return error.message;
+
   if (error instanceof ApiError) {
     switch (error.status) {
       case 400:
@@ -95,10 +104,18 @@ export function getQuotationMutationError(error: unknown, operation: 'update' | 
         return 'Teklif veya müşteri bulunamadı.';
       case 409:
         return 'Teklif veya müşteri durumu bu işleme izin vermiyor. Güncel kaydı kontrol edin.';
+      case 412:
+        return 'Teklif başka bir işlem tarafından değiştirildi. Güncel kaydı yeniden yükleyin.';
+      case 428:
+        return 'Teklifi yeniden yükleyin.';
     }
   }
 
   return operation === 'update'
     ? 'Teklif güncellenemedi. Lütfen tekrar deneyin.'
     : 'Teklif durumu güncellenemedi. Lütfen tekrar deneyin.';
+}
+
+export function requiresQuotationReload(error: unknown): boolean {
+  return error instanceof ApiError && [404, 409, 412, 428].includes(error.status);
 }
