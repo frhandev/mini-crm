@@ -25,13 +25,6 @@ public sealed record QuotationWriteResult(
 
 public sealed class QuotationService(ApplicationDbContext db)
 {
-    private const decimal MaximumAmount = 999999999.99m;
-
-    private static decimal LineAmount(decimal quantity, decimal unitPrice)
-    {
-        return decimal.Round(quantity * unitPrice, 2, MidpointRounding.AwayFromZero);
-    }
-
     private static QuotationResponse Map(Quotation quotation)
     {
         var items = quotation
@@ -43,7 +36,9 @@ public sealed class QuotationService(ApplicationDbContext db)
             ))
             .ToList();
 
-        var total = items.Sum(item => LineAmount(item.Quantity, item.UnitPrice));
+        var total = items.Sum(item =>
+            QuotationMoney.CalculateLineAmount(item.Quantity, item.UnitPrice)
+        );
 
         return new QuotationResponse(
             quotation.Id,
@@ -140,6 +135,7 @@ public sealed class QuotationService(ApplicationDbContext db)
         }
 
         var items = new List<QuotationItem>(request.Items.Count);
+
         decimal total = 0m;
 
         for (var index = 0; index < request.Items.Count; index++)
@@ -151,16 +147,24 @@ public sealed class QuotationService(ApplicationDbContext db)
                 return null;
             }
 
-            var amount = LineAmount(input.Quantity, price);
+            if (
+                !QuotationMoney.IsValidQuantity(input.Quantity)
+                || !QuotationMoney.IsValidUnitPrice(price)
+            )
+            {
+                return null;
+            }
 
-            if (amount > MaximumAmount)
+            var amount = QuotationMoney.CalculateLineAmount(input.Quantity, price);
+
+            if (!QuotationMoney.IsValidAmount(amount))
             {
                 return null;
             }
 
             total += amount;
 
-            if (total > MaximumAmount)
+            if (!QuotationMoney.IsValidAmount(total))
             {
                 return null;
             }

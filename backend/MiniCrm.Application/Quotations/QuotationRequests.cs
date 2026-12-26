@@ -19,7 +19,7 @@ public sealed class QuotationItemRequest : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (Quantity < 0.001m || Quantity > 999999.999m || decimal.Round(Quantity, 3) != Quantity)
+        if (!QuotationMoney.IsValidQuantity(Quantity))
         {
             yield return new ValidationResult(
                 "Invalid quantity or decimal precision.",
@@ -27,12 +27,7 @@ public sealed class QuotationItemRequest : IValidatableObject
             );
         }
 
-        if (
-            UnitPrice is not decimal price
-            || price < 0m
-            || price > 999999999.99m
-            || decimal.Round(price, 2) != price
-        )
+        if (UnitPrice is not decimal price || !QuotationMoney.IsValidUnitPrice(price))
         {
             yield return new ValidationResult(
                 "Invalid unit price or decimal precision.",

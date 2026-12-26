@@ -29,6 +29,7 @@ if ($LASTEXITCODE -ne 0) {
 
 if ($branch -notin @(
     "feature/quotation-backend",
+    "feature/quotation-lifecycle",
     "main"
 )) {
     throw "Unexpected Git branch: $branch"

@@ -234,6 +234,96 @@ Check("QV-35 Search null character",
         Search = "QUO\0"
     }));
 
+// Financial policy tests.
+
+Check("QM-01 Minimum quantity",
+    QuotationMoney.IsValidQuantity(0.001m));
+
+Check("QM-02 Maximum quantity",
+    QuotationMoney.IsValidQuantity(999999.999m));
+
+Check("QM-03 Quantity below minimum",
+    !QuotationMoney.IsValidQuantity(0.000m));
+
+Check("QM-04 Quantity above maximum",
+    !QuotationMoney.IsValidQuantity(1000000m));
+
+Check("QM-05 Invalid quantity precision",
+    !QuotationMoney.IsValidQuantity(1.0001m));
+
+Check("QM-06 Zero unit price",
+    QuotationMoney.IsValidUnitPrice(0m));
+
+Check("QM-07 Maximum unit price",
+    QuotationMoney.IsValidUnitPrice(999999999.99m));
+
+Check("QM-08 Negative unit price",
+    !QuotationMoney.IsValidUnitPrice(-0.01m));
+
+Check("QM-09 Invalid price precision",
+    !QuotationMoney.IsValidUnitPrice(1.001m));
+
+Check("QM-10 Price above maximum",
+    !QuotationMoney.IsValidUnitPrice(1000000000m));
+
+Check("QM-11 Basic line calculation",
+    QuotationMoney.CalculateLineAmount(2m, 15000m)
+        == 30000m);
+
+Check("QM-12 Fractional quantity",
+    QuotationMoney.CalculateLineAmount(1.5m, 100m)
+        == 150m);
+
+Check("QM-13 Half-up rounding",
+    QuotationMoney.CalculateLineAmount(1.005m, 1m)
+        == 1.01m);
+
+Check("QM-14 Round down below midpoint",
+    QuotationMoney.CalculateLineAmount(1.004m, 1m)
+        == 1.00m);
+
+Check("QM-15 Zero amount",
+    QuotationMoney.CalculateLineAmount(100m, 0m)
+        == 0m);
+
+Check("QM-16 Maximum valid amount",
+    QuotationMoney.IsValidAmount(999999999.99m));
+
+Check("QM-17 Amount above maximum",
+    !QuotationMoney.IsValidAmount(1000000000m));
+
+Check("QM-18 Negative amount",
+    !QuotationMoney.IsValidAmount(-0.01m));
+
+Check("QM-19 Round each line before summation",
+    QuotationMoney.CalculateLineAmount(1.005m, 1m)
+    + QuotationMoney.CalculateLineAmount(1.005m, 1m)
+        == 2.02m);
+
+Check("QM-20 Aggregate amount overflow",
+    !QuotationMoney.IsValidAmount(
+        QuotationMoney.CalculateLineAmount(1m, 600000000m)
+        + QuotationMoney.CalculateLineAmount(1m, 600000000m)
+    ));
+
+Check("QM-21 Line amount overflow",
+    !QuotationMoney.IsValidAmount(
+        QuotationMoney.CalculateLineAmount(2m, 999999999.99m)
+    ));
+
+Check("QM-22 Empty quotation total",
+    QuotationMoney.IsValidAmount(0m));
+
+Check("QM-23 Exact aggregate boundary",
+    QuotationMoney.IsValidAmount(
+        999999999.98m + 0.01m
+    ));
+
+Check("QM-24 Aggregate boundary exceeded",
+    !QuotationMoney.IsValidAmount(
+        999999999.99m + 0.01m
+    ));
+
 Console.WriteLine();
 Console.WriteLine($"Passed: {passed}");
 Console.WriteLine($"Failed: {failed}");
