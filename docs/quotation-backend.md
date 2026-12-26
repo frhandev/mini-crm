@@ -19,14 +19,14 @@ Location:
 
 `backend/MiniCrm.Application/Quotations/`
 
-| Type | Responsibility |
-| --- | --- |
-| QuotationItemRequest | Validates individual line-item inputs. |
-| QuotationWriteRequest | Defines create and update request inputs. |
-| QuotationListQuery | Defines search, filtering, sorting and pagination. |
-| QuotationItemResponse | Represents a quotation line item. |
-| QuotationResponse | Represents a quotation and its calculated total. |
-| QuotationListResponse | Represents a paginated quotation collection. |
+| Type                  | Responsibility                                     |
+| --------------------- | -------------------------------------------------- |
+| QuotationItemRequest  | Validates individual line-item inputs.             |
+| QuotationWriteRequest | Defines create and update request inputs.          |
+| QuotationListQuery    | Defines search, filtering, sorting and pagination. |
+| QuotationItemResponse | Represents a quotation line item.                  |
+| QuotationResponse     | Represents a quotation and its calculated total.   |
+| QuotationListResponse | Represents a paginated quotation collection.       |
 
 ### Request Validation
 
@@ -45,14 +45,14 @@ Location:
 
 ### List Query
 
-| Parameter | Default | Validation |
-| --- | --- | --- |
-| search | null | Maximum 50 characters; no null characters. |
-| status | null | Draft, Sent, Accepted or Rejected. |
-| customerId | null | Non-empty GUID when supplied. |
-| page | 1 | Positive integer. |
-| pageSize | 20 | Between 1 and 100. |
-| sortOrder | newest | newest or oldest. |
+| Parameter  | Default | Validation                                 |
+| ---------- | ------- | ------------------------------------------ |
+| search     | null    | Maximum 50 characters; no null characters. |
+| status     | null    | Draft, Sent, Accepted or Rejected.         |
+| customerId | null    | Non-empty GUID when supplied.              |
+| page       | 1       | Positive integer.                          |
+| pageSize   | 20      | Between 1 and 100.                         |
+| sortOrder  | newest  | newest or oldest.                          |
 
 The proposed backend ordering follows the existing customer
 pagination convention and frontend mock contract.
@@ -92,12 +92,12 @@ powershell.exe -NoProfile `
 
 Reported local verification results:
 
-| Check | Result |
-| --- | --- |
-| Request validation tests | 35/35 passed |
-| Failed validation tests | 0 |
-| Release build | Passed |
-| Pending EF Core model changes | None |
+| Check                         | Result       |
+| ----------------------------- | ------------ |
+| Request validation tests      | 35/35 passed |
+| Failed validation tests       | 0            |
+| Release build                 | Passed       |
+| Pending EF Core model changes | None         |
 
 The validation script creates a temporary .NET console project
 that references the actual application project.
@@ -148,3 +148,104 @@ are implemented and verified.
 - [Quotation Money](quotation-money.md)
 - [Quotation Mutations](quotation-mutations.md)
 - [Requirements](requirements.md)
+
+## Phase 05.03 - Draft Creation and Updates
+
+### Scope
+
+This phase introduces database-backed draft quotation creation
+and updates using the existing quotation domain model and
+application request contracts.
+
+### Endpoints
+
+| Method | Endpoint               | Success     |
+| ------ | ---------------------- | ----------- |
+| POST   | `/api/quotations`      | 201 Created |
+| PUT    | `/api/quotations/{id}` | 200 OK      |
+
+Both endpoints use the existing CrmUser authorization policy
+and global antiforgery validation.
+
+### Draft Rules
+
+- New quotations are created in Draft status.
+- Only Draft quotations can be edited.
+- Empty draft item collections are permitted.
+- The selected customer must exist and be active.
+- Reassignment to another active customer is permitted.
+- Existing archived customer associations remain readable.
+- Reference and creation timestamp are preserved during updates.
+- Item positions follow request array order.
+- Updates replace the complete item collection.
+
+### Reference Generation
+
+The provisional MVP reference format is `QUO-YYYY-NNNN`.
+
+The year is based on the UTC creation timestamp.
+A PostgreSQL transaction-scoped advisory lock serializes
+reference allocation for the same year.
+
+The existing unique reference index provides an additional
+database-level uniqueness guarantee.
+
+### Monetary Safeguards
+
+The existing server-side calculation rounds each non-negative
+line amount to two decimal places using AwayFromZero.
+
+Line amounts and quotation totals must not exceed
+999999999.99 TRY.
+
+The complete financial policy review remains assigned to
+Package 06.
+
+### Concurrency
+
+The existing GUID Version property is configured as an
+EF Core concurrency token.
+
+GET details, POST and successful PUT responses return a
+strong quoted GUID ETag.
+
+PUT requires the original ETag through If-Match.
+
+Successful updates generate a new GUID version.
+
+The current MVP accepts one strong canonical quotation ETag.
+
+| Condition                                | HTTP status |
+| ---------------------------------------- | ----------- |
+| Invalid request or malformed ETag        | 400         |
+| Missing customer or quotation            | 404         |
+| Archived customer or non-Draft quotation | 409         |
+| Stale quotation version                  | 412         |
+| Missing If-Match                         | 428         |
+
+### Transaction Integrity
+
+Quotation creation and item persistence share one explicit
+database transaction.
+
+Draft updates validate and update the parent concurrency
+token before replacing existing items.
+
+Customer eligibility is protected with a PostgreSQL
+FOR SHARE row lock within the transaction.
+
+Failed transactions are rolled back.
+
+### Verification
+
+Local build, request validation, read regression and draft
+write checks must be recorded after execution.
+
+### Remaining Work
+
+- Consolidated integration and regression testing.
+- Concurrent request and persistence verification.
+- Consolidated API documentation.
+- Final review of provisional business decisions.
+- Financial rules and status transitions in Package 06.
+- Frontend HTTP integration in Package 07.
