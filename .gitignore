@@ -42,8 +42,8 @@ secrets.json
 
 # Browser test artifacts
 playwright-report/
-playwright/.cache/
-playwright/.auth/
+**/playwright/.cache/
+**/playwright/.auth/
 test-results/
 blob-report/
 
