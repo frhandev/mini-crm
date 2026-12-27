@@ -16,7 +16,7 @@ public sealed class UserManagementService(
 
     public async Task<IReadOnlyList<UserResponse>> ListAsync(CancellationToken ct)
     {
-        var members = await (
+        return await (
             from user in db.Users.AsNoTracking()
             join userRole in db.UserRoles on user.Id equals userRole.UserId
             join role in db.Roles on userRole.RoleId equals role.Id
@@ -30,8 +30,6 @@ public sealed class UserManagementService(
                 user.IsActive
             )
         ).ToListAsync(ct);
-
-        return members;
     }
 
     public async Task<UserWriteResult> CreateAsync(
@@ -272,6 +270,13 @@ public sealed class UserManagementService(
         CancellationToken ct
     )
     {
+        // Capture the authentication-time snapshot, if tracked.
+        var authenticatedActor = db
+            .ChangeTracker.Entries<ApplicationUser>()
+            .FirstOrDefault(entry => entry.Entity.Id == actorId);
+
+        var authenticatedStamp = authenticatedActor?.Entity.SecurityStamp;
+
         await using var transaction = await db.Database.BeginTransactionAsync(
             System.Data.IsolationLevel.ReadCommitted,
             ct
@@ -284,21 +289,42 @@ public sealed class UserManagementService(
                 ct
             );
 
-            // Read the actor after acquiring the lock.
-            // Never trust an earlier authorization snapshot.
-            var actor = await users.FindByIdAsync(actorId.ToString());
+            // Authentication may have populated the change tracker
+            // before this request acquired the database lock.
+            var actor = await db
+                .Users.AsNoTracking()
+                .SingleOrDefaultAsync(user => user.Id == actorId, ct);
 
             if (actor is null || !actor.IsActive)
             {
                 return Fail(UserWriteError.Unauthorized);
             }
 
-            var actorRoles = await users.GetRolesAsync(actor);
+            if (
+                authenticatedActor is not null
+                && !string.Equals(authenticatedStamp, actor.SecurityStamp, StringComparison.Ordinal)
+            )
+            {
+                return Fail(UserWriteError.Unauthorized);
+            }
+
+            // Read role membership directly from the database.
+            var actorRoles = await (
+                from userRole in db.UserRoles.AsNoTracking()
+                join role in db.Roles.AsNoTracking() on userRole.RoleId equals role.Id
+                where userRole.UserId == actorId
+                select role.Name
+            ).ToListAsync(ct);
 
             if (actorRoles.Count != 1 || !actorRoles.Contains(AppRoles.Admin))
             {
                 return Fail(UserWriteError.Forbidden);
             }
+
+            // No pending writes exist at this point.
+            // Discard authentication-time tracked entities so that
+            // subsequent Identity operations load current records.
+            db.ChangeTracker.Clear();
 
             var result = await operation(actor);
 
