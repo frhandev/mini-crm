@@ -7,6 +7,7 @@ using MiniCrm.Infrastructure.Customers;
 using MiniCrm.Infrastructure.Identity;
 using MiniCrm.Infrastructure.Persistence;
 using MiniCrm.Infrastructure.Quotations;
+using MiniCrm.Infrastructure.Settings;
 using MiniCrm.Infrastructure.Users;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,6 +37,7 @@ builder.Services.AddCrmAuthentication();
 builder.Services.AddScoped<CustomerService>();
 builder.Services.AddScoped<QuotationService>();
 builder.Services.AddScoped<UserManagementService>();
+builder.Services.AddScoped<CompanySettingsService>();
 
 var app = builder.Build();
 
@@ -52,7 +54,6 @@ if (app.Configuration.GetValue<bool>("seed-dev-users"))
 }
 
 app.UseExceptionHandler();
-
 app.UseHttpsRedirection();
 
 StaticFileOptions? frontendFiles = null;
@@ -77,10 +78,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
-
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.UseRateLimiter();
 
 app.MapControllers().RequireAuthorization(AuthenticationConfiguration.CrmUserPolicy);
