@@ -8,6 +8,16 @@ export default defineConfig({
 
   build: { manifest: true },
 
+  server: {
+    proxy: {
+      '/api': {
+        target: 'https://localhost:7080',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
+
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
