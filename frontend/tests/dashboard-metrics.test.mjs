@@ -6,7 +6,10 @@ import {
   getDashboardStatusRows,
   getMonthlyQuotationTrend,
 } from '../src/features/dashboard/dashboard-metrics.ts';
-import { MAX_UNIT_PRICE } from '../src/features/quotations/quotation-money.ts';
+import {
+  MAX_UNIT_PRICE,
+  quotationTotalAmount,
+} from '../src/features/quotations/quotation-money.ts';
 import { createMockCustomerService } from '../src/features/customers/mock-customer-service.ts';
 import { createMockQuotationService } from '../src/features/quotations/mock-quotation-service.ts';
 import { readCustomerDirectory } from '../src/features/customers/customer-directory.ts';
@@ -31,6 +34,7 @@ const quote = (id, createdAt, status = 'Draft', items = [item()], customerId = '
   createdAt,
   status,
   items,
+  totalAmount: quotationTotalAmount(items),
 });
 const at = (value) => new Date(value);
 const moment = '2026-12-11T10:00:00Z';

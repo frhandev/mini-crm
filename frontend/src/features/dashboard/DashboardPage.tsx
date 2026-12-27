@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Customer } from '@/types/customer';
-import type { Quote } from '@/types/quotation';
+import type { QuotationResponse } from '../quotations/quotation-contracts';
 import {
   ArrowRight,
   CalendarDays,
@@ -30,7 +30,7 @@ export function Dashboard({
   empty,
 }: {
   customers: Customer[];
-  quotes: Quote[];
+  quotes: QuotationResponse[];
   go: Go;
   empty: boolean;
 }) {
