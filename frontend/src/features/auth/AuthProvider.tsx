@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import type { Member } from '@/types/user';
 
@@ -48,12 +48,19 @@ function MockAuthProvider({ children }: AuthProviderProps) {
     return Promise.resolve();
   }
 
+  function refreshUser(): Promise<void> {
+    // Mock account changes are already propagated
+    // through useSyncExternalStore.
+    return Promise.resolve();
+  }
+
   const value: AuthContextValue = {
     user,
     isAuthenticated: user !== null,
     isAdmin: user?.admin === true,
     login,
     logout,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -64,37 +71,77 @@ function RealAuthProvider({ children }: AuthProviderProps) {
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
+  const revision = useRef(0);
+
   useEffect(() => {
-    const expire = () => setUser(null);
+    const expire = () => {
+      revision.current += 1;
+      setUser(null);
+    };
 
     window.addEventListener('crm:expired', expire);
 
     let active = true;
+
+    const currentRevision = ++revision.current;
 
     authApi
       .me()
       .then((member) => {
         if (!active) return;
 
-        setUser(member);
+        if (currentRevision === revision.current) {
+          setUser(member);
+        }
+
         setStatus('ready');
       })
       .catch(() => {
         if (!active) return;
 
-        setStatus('error');
+        setStatus(currentRevision === revision.current ? 'error' : 'ready');
       });
 
     return () => {
       active = false;
+      revision.current += 1;
 
       window.removeEventListener('crm:expired', expire);
     };
   }, []);
 
+  async function refreshUser(): Promise<void> {
+    const currentRevision = ++revision.current;
+
+    try {
+      const member = await authApi.me();
+
+      if (currentRevision !== revision.current) {
+        return;
+      }
+
+      setUser(member);
+    } catch (error) {
+      if (currentRevision !== revision.current) {
+        return;
+      }
+
+      throw error;
+    }
+  }
+
   async function login(credentials: LoginCredentials): Promise<LoginResult> {
+    const currentRevision = ++revision.current;
+
     try {
       const member = await authApi.login(credentials);
+
+      if (currentRevision !== revision.current) {
+        return {
+          ok: false,
+          message: 'Oturum durumu değişti.',
+        };
+      }
 
       setUser(member);
 
@@ -121,9 +168,14 @@ function RealAuthProvider({ children }: AuthProviderProps) {
   }
 
   async function logout(): Promise<void> {
+    const currentRevision = ++revision.current;
+
     await authApi.logout();
 
-    setUser(null);
+    if (currentRevision === revision.current) {
+      revision.current += 1;
+      setUser(null);
+    }
   }
 
   if (status === 'loading') {
@@ -154,6 +206,7 @@ function RealAuthProvider({ children }: AuthProviderProps) {
     isAdmin: user?.admin === true,
     login,
     logout,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
