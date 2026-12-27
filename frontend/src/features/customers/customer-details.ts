@@ -23,7 +23,10 @@ export function startCustomerDetailRequest(
   );
 }
 
-export function getCustomerQuotationHistory(quotes: readonly Quote[], customerId: string): Quote[] {
+export function getCustomerQuotationHistory<T extends Quote>(
+  quotes: readonly T[],
+  customerId: string,
+): T[] {
   return quotes
     .filter((quote) => quote.customerId === customerId)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id));

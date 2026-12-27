@@ -10,7 +10,7 @@ import { Header } from '@/components/shared/Header';
 import { Panel } from '@/components/shared/Panel';
 import { Empty } from '@/components/shared/Empty';
 
-import { type Quote } from '@/types/quotation';
+import type { QuotationResponse } from '../quotations/quotation-contracts';
 import { date } from '@/lib/formatters';
 
 import { Modal } from '@/components/shared/Modal';
@@ -38,7 +38,7 @@ export function CustomerDetail({
   admin,
 }: {
   customer: Customer;
-  quotes: Quote[];
+  quotes: QuotationResponse[];
   go: Go;
   admin: boolean;
 }) {

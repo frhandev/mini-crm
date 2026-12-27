@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Panel } from '@/components/shared/Panel';
 import { formatMinorUnits } from '../../quotations/quotation-money';
-import type { Quote } from '@/types/quotation';
+import type { QuotationResponse } from '../../quotations/quotation-contracts';
 import { getMonthlyQuotationTrend, type DashboardPeriod } from '../dashboard-metrics';
 
 const axisFormatter = new Intl.NumberFormat('tr-TR', {
@@ -9,7 +9,7 @@ const axisFormatter = new Intl.NumberFormat('tr-TR', {
   maximumFractionDigits: 2,
 });
 
-export function QuotationTrendChart({ quotes, asOf }: { quotes: Quote[]; asOf: Date }) {
+export function QuotationTrendChart({ quotes, asOf }: { quotes: QuotationResponse[]; asOf: Date }) {
   const [months, setMonths] = useState<DashboardPeriod>(6);
   const values = getMonthlyQuotationTrend(quotes, asOf, months).map((point) => ({
     ...point,
