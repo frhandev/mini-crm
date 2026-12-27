@@ -21,4 +21,5 @@ export type AuthContextValue = {
   isAdmin: boolean;
   login: (credentials: LoginCredentials) => Promise<LoginResult>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 };

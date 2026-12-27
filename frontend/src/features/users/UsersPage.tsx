@@ -23,7 +23,7 @@ const passwordMessage =
   'Parola en az 12 karakter olmalı; büyük harf, küçük harf, rakam ve özel karakter içermelidir.';
 
 export function UserList({ scenario }: { scenario: Scenario }) {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
 
   const [members, setMembers] = useState<Member[]>([]);
   const [search, setSearch] = useState('');
@@ -38,6 +38,8 @@ export function UserList({ scenario }: { scenario: Scenario }) {
   const [done, setDone] = useState(false);
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
+  const [refreshError, setRefreshError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
   const mutationLock = useRef(false);
   const mounted = useRef(false);
@@ -101,7 +103,7 @@ export function UserList({ scenario }: { scenario: Scenario }) {
   }
 
   function open(next: Dialog) {
-    if (mutationLock.current || loading || loadError) {
+    if (mutationLock.current || loading || loadError || refreshing) {
       return;
     }
 
@@ -116,6 +118,23 @@ export function UserList({ scenario }: { scenario: Scenario }) {
 
     setDialog(null);
     setError('');
+  }
+
+  async function refreshOwnAccount() {
+    setRefreshing(true);
+    setRefreshError('');
+
+    try {
+      await refreshUser();
+    } catch {
+      if (mounted.current) {
+        setRefreshError('Hesap kaydedildi ancak oturum bilgileri yenilenemedi.');
+      }
+    } finally {
+      if (mounted.current) {
+        setRefreshing(false);
+      }
+    }
   }
 
   async function perform(action: () => Promise<Member>, message: string) {
@@ -153,6 +172,10 @@ export function UserList({ scenario }: { scenario: Scenario }) {
 
       setSuccess(message);
       setDialog(null);
+
+      if (saved.id === user?.id) {
+        await refreshOwnAccount();
+      }
     } catch (cause) {
       if (mounted.current) {
         setError(getAccountError(cause));
@@ -218,7 +241,7 @@ export function UserList({ scenario }: { scenario: Scenario }) {
       >
         <Button
           type="button"
-          disabled={loading || saving || !!loadError}
+          disabled={loading || saving || refreshing || !!loadError}
           onClick={() => open({ kind: 'new' })}
         >
           <Plus /> Yeni Kullanıcı
@@ -239,7 +262,12 @@ export function UserList({ scenario }: { scenario: Scenario }) {
             <option value="false">Satış çalışanı</option>
           </select>
 
-          <Button type="button" variant="outline" disabled={loading || saving} onClick={reload}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={loading || saving || refreshing}
+            onClick={reload}
+          >
             Yenile
           </Button>
         </div>
@@ -276,7 +304,7 @@ export function UserList({ scenario }: { scenario: Scenario }) {
                     <button
                       type="button"
                       className="link"
-                      disabled={saving}
+                      disabled={saving || refreshing}
                       onClick={() =>
                         open({
                           kind: 'edit',
@@ -290,7 +318,7 @@ export function UserList({ scenario }: { scenario: Scenario }) {
                     {member.active && member.id !== user?.id && (
                       <button
                         type="button"
-                        disabled={saving}
+                        disabled={saving || refreshing}
                         onClick={() =>
                           open({
                             kind: 'disable',
@@ -315,6 +343,25 @@ export function UserList({ scenario }: { scenario: Scenario }) {
         <p className="notice" role="status">
           {success}
         </p>
+      )}
+
+      {refreshing && <p role="status">Oturum bilgileri yenileniyor…</p>}
+
+      {refreshError && (
+        <div className="stack">
+          <p className="invalid" role="alert">
+            {refreshError}
+          </p>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={refreshing || saving}
+            onClick={() => void refreshOwnAccount()}
+          >
+            Oturum bilgilerini yenile
+          </Button>
+        </div>
       )}
 
       {done && <PreviewNotice />}
