@@ -155,12 +155,6 @@ changes, or new direct dependencies were introduced.
 
 The local quality gates and dependency audits passed.
 
-The preliminary secrets screening has been completed,
-with manual candidate review remaining to be confirmed.
-
-The baseline is suitable for subsequent security hardening
-once the remaining candidate review is completed.
-
 The preliminary secrets screening and subsequent manual
 candidate review have been completed.
 
@@ -168,3 +162,6 @@ No real credentials were reported in the reviewed
 candidate files.
 
 The baseline was accepted for subsequent security hardening.
+
+This stage is not a complete penetration test or a
+production security certification.

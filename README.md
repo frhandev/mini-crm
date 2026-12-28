@@ -98,22 +98,20 @@ mini-crm/
 
 ## Development Roadmap
 
-| Package | Description                 | Status                          |
-| ------- | --------------------------- | ------------------------------- |
-| 01      | Database Foundation         | Completed                       |
-| 02      | Backend Foundation          | Completed                       |
-| 03      | Authentication              | Completed                       |
-| 04      | Customer Management         | Completed                       |
-| 05      | Backend Quotations          | Completed                       |
-| 06      | Accounts and Lifecycle      | Completed                       |
-| 07      | Frontend Quotations         | Completed                       |
-| 08      | Dashboard                   | Completed                       |
-| 09      | Users, Settings and Profile | Implemented; final verification |
-| 10      | Testing and Security        | Planned                         |
-| 11      | Docker and Release          | Planned                         |
-| 12      | Final Documentation         | Planned                         |
-| 09      | Users, Settings and Profile | Completed                       |
-| 10      | Testing and Security        | Completed                       |
+| Package | Description                 | Status    |
+| ------- | --------------------------- | --------- |
+| 01      | Database Foundation         | Completed |
+| 02      | Backend Foundation          | Completed |
+| 03      | Authentication              | Completed |
+| 04      | Customer Management         | Completed |
+| 05      | Backend Quotations          | Completed |
+| 06      | Accounts and Lifecycle      | Completed |
+| 07      | Frontend Quotations         | Completed |
+| 08      | Dashboard                   | Completed |
+| 09      | Users, Settings and Profile | Completed |
+| 10      | Testing and Security        | Completed |
+| 11      | Docker and Release          | Planned   |
+| 12      | Final Documentation         | Planned   |
 
 ## Project Status
 
