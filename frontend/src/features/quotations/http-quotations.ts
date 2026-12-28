@@ -1,4 +1,13 @@
 import { ApiError } from '../../lib/api-error.ts';
+
+import {
+  isUuid,
+  invalidResponse,
+  parsePage,
+  parseQuotation,
+  readJson,
+} from '../../lib/api-response.ts';
+
 import { AuthApiError, csrfToken } from '../auth/auth-api.ts';
 
 import type {
@@ -9,15 +18,12 @@ import type {
 
 const BASE_PATH = '/api/quotations';
 
-const UUID_PATTERN = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-
-const EMPTY_UUID = '00000000-0000-0000-0000-000000000000';
-
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH';
 
 export class QuotationWriteOutcomeUnknownError extends Error {
   constructor() {
     super('İşlem sonucu doğrulanamadı. Tekrar kaydetmeden önce teklif listesini kontrol edin.');
+
     this.name = 'QuotationWriteOutcomeUnknownError';
   }
 }
@@ -29,7 +35,7 @@ export class QuotationCreateConflictError extends ApiError {
 }
 
 function validateId(id: string): void {
-  if (!UUID_PATTERN.test(id) || id === EMPTY_UUID) {
+  if (!isUuid(id)) {
     throw new ApiError(400, 'Geçersiz kayıt kimliği.');
   }
 }
@@ -44,11 +50,7 @@ function isStrongQuotationETag(tag: string): boolean {
   const version = tag.slice(1, -1);
 
   return (
-    tag.startsWith('"') &&
-    tag.endsWith('"') &&
-    UUID_PATTERN.test(version) &&
-    version !== EMPTY_UUID &&
-    version === version.toLowerCase()
+    tag.startsWith('"') && tag.endsWith('"') && isUuid(version) && version === version.toLowerCase()
   );
 }
 
@@ -163,7 +165,10 @@ async function request(
       cache: 'no-store',
     });
   } catch (error) {
-    if (method !== 'GET') throw new QuotationWriteOutcomeUnknownError();
+    if (method !== 'GET') {
+      throw new QuotationWriteOutcomeUnknownError();
+    }
+
     throw error;
   }
 
@@ -182,26 +187,20 @@ async function request(
   return response;
 }
 
-async function readVersionedQuotation(response: Response): Promise<QuotationResponse> {
+async function readVersionedQuotation(
+  response: Response,
+  expectedId?: string,
+): Promise<QuotationResponse> {
   const etag = response.headers.get('ETag');
 
   if (!etag || !isStrongQuotationETag(etag)) {
     throw new ApiError(500, 'Teklif sürümü alınamadı.');
   }
 
-  const quotation: QuotationResponse = await response.json();
+  const quotation = parseQuotation(await readJson(response));
 
-  if (
-    !quotation ||
-    !UUID_PATTERN.test(quotation.id) ||
-    !UUID_PATTERN.test(quotation.customerId) ||
-    typeof quotation.reference !== 'string' ||
-    typeof quotation.createdAt !== 'string' ||
-    !['Draft', 'Sent', 'Accepted', 'Rejected'].includes(quotation.status) ||
-    !Array.isArray(quotation.items) ||
-    !Number.isFinite(quotation.totalAmount)
-  ) {
-    throw new ApiError(500, 'Teklif bilgileri alınamadı.');
+  if (expectedId !== undefined && quotation.id.toLowerCase() !== expectedId.toLowerCase()) {
+    return invalidResponse();
   }
 
   return {
@@ -210,9 +209,12 @@ async function readVersionedQuotation(response: Response): Promise<QuotationResp
   };
 }
 
-async function readWriteResult(response: Response): Promise<QuotationResponse> {
+async function readWriteResult(
+  response: Response,
+  expectedId?: string,
+): Promise<QuotationResponse> {
   try {
-    return await readVersionedQuotation(response);
+    return await readVersionedQuotation(response, expectedId);
   } catch {
     throw new QuotationWriteOutcomeUnknownError();
   }
@@ -245,13 +247,13 @@ export const httpQuotations: QuotationService = {
 
     const response = await request(suffix);
 
-    return response.json();
+    return parsePage(await readJson(response), parseQuotation);
   },
 
   async getQuotationById(_, id) {
     const response = await request(quotationPath(id));
 
-    return readVersionedQuotation(response);
+    return readVersionedQuotation(response, id);
   },
 
   async createQuotation(_, input) {
@@ -269,7 +271,7 @@ export const httpQuotations: QuotationService = {
 
     const response = await request(path, 'PUT', payload, version);
 
-    return readWriteResult(response);
+    return readWriteResult(response, id);
   },
 
   async changeQuotationStatus(_, id, input, etag) {
@@ -285,6 +287,6 @@ export const httpQuotations: QuotationService = {
       version,
     );
 
-    return readWriteResult(response);
+    return readWriteResult(response, id);
   },
 };

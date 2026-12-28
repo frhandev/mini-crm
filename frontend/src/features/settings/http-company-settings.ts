@@ -1,7 +1,13 @@
 import type { Member } from '@/types/user';
+
 import { ApiError } from '../../lib/api-error.ts';
+
+import { invalidResponse, readJson, requireRecord, requireText } from '../../lib/api-response.ts';
+
 import { accountMessages, requiredText, normalizeAccountEmail } from '../../lib/account-policy.ts';
+
 import { AuthApiError, csrfToken } from '../auth/auth-api.ts';
+
 import type { CompanySettings, CompanySettingsInput } from './mock-company-settings-service.ts';
 
 const BASE_PATH = '/api/settings/company';
@@ -28,32 +34,15 @@ function normalizeInput(input: CompanySettingsInput): CompanySettingsInput {
 }
 
 async function parseSettings(response: Response): Promise<CompanySettings> {
-  let value: unknown;
+  const item = requireRecord(await readJson(response));
 
-  try {
-    value = await response.json();
-  } catch {
-    throw new ApiError(500, 'Geçersiz sunucu yanıtı.');
-  }
-
-  if (!value || typeof value !== 'object') {
-    throw new ApiError(500, 'Geçersiz sunucu yanıtı.');
-  }
-
-  const item = value as Record<string, unknown>;
-
-  if (
-    typeof item.companyName !== 'string' ||
-    typeof item.contactEmail !== 'string' ||
-    item.language !== 'tr-TR' ||
-    item.currency !== 'TRY'
-  ) {
-    throw new ApiError(500, 'Geçersiz sunucu yanıtı.');
+  if (item.language !== 'tr-TR' || item.currency !== 'TRY') {
+    return invalidResponse();
   }
 
   return {
-    companyName: item.companyName,
-    contactEmail: item.contactEmail,
+    companyName: requireText(item.companyName, 150),
+    contactEmail: requireText(item.contactEmail, 254),
     language: 'tr-TR',
     currency: 'TRY',
   };

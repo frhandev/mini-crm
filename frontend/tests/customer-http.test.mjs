@@ -12,6 +12,13 @@ const input = {
   phone: '1',
 };
 
+const customer = {
+  id,
+  ...input,
+  createdAt: '2026-12-26T12:00:00Z',
+  isArchived: false,
+};
+
 test('edit uses original ETag and CSRF, never retries conflict', async (t) => {
   const calls = [];
 
@@ -23,7 +30,7 @@ test('edit uses original ETag and CSRF, never retries conflict', async (t) => {
     }
 
     if (options.method === 'GET') {
-      return Response.json({ id }, { headers: { ETag: '"v1"' } });
+      return Response.json(customer, { headers: { ETag: '"v1"' } });
     }
 
     assert.equal(options.headers.get('If-Match'), '"v1"');
@@ -122,7 +129,7 @@ test('create sends only editable customer fields', async (t) => {
 
     assert.deepEqual(JSON.parse(options.body), input);
 
-    return Response.json({ id, ...input }, { status: 201 });
+    return Response.json(customer, { status: 201 });
   });
 
   const result = await api.createCustomer(null, {
