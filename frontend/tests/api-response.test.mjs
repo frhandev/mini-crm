@@ -261,3 +261,19 @@ test('RESPONSE-17 valid empty draft is accepted', () => {
 
   assert.deepEqual(parseQuotation(draft), draft);
 });
+
+test('RESPONSE-18 valid fractional quotation quantity is accepted', () => {
+  const fractionalQuotation = {
+    ...quotation,
+    items: [
+      {
+        description: 'Consulting',
+        quantity: 1.5,
+        unitPrice: 100,
+      },
+    ],
+    totalAmount: 150,
+  };
+
+  assert.deepEqual(parseQuotation(fractionalQuotation), fractionalQuotation);
+});

@@ -156,12 +156,20 @@ export function parseMember(value: unknown): Member {
   };
 }
 
+function requireQuantity(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return invalidResponse();
+  }
+
+  return value;
+}
+
 function parseQuotationItem(value: unknown): Item {
   const data = requireRecord(value);
 
   return {
     description: requireText(data.description, 1000),
-    quantity: requireInteger(data.quantity, 1),
+    quantity: requireQuantity(data.quantity),
     unitPrice: requireAmount(data.unitPrice),
   };
 }
