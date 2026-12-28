@@ -113,7 +113,7 @@ mini-crm/
 | 11      | Docker and Release          | Planned                         |
 | 12      | Final Documentation         | Planned                         |
 | 09      | Users, Settings and Profile | Completed                       |
-| 10      | Testing and Security        | Final verification              |
+| 10      | Testing and Security        | Completed                       |
 
 ## Project Status
 
@@ -134,8 +134,11 @@ contains 378 passing tests.
 All eight browser end-to-end tests passed against
 the real application and an isolated PostgreSQL database.
 
-Final security verification, production deployment
-and release documentation remain pending.
+Security hardening and local verification have been
+completed within the current MVP scope.
+
+Production deployment and final release documentation
+remain pending.
 
 The historical frontend-only v0.1.0 milestone is
 available in the repository releases.
@@ -338,7 +341,8 @@ Security hardening and regression testing have been
 performed within the current MVP scope.
 
 Production deployment readiness remains subject to
-final verification and the Docker and Release package.
+the Docker and Release package and final release
+verification.
 
 Development settings and mock authentication must
 not be used as production security controls.
