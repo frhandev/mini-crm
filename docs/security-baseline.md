@@ -111,6 +111,13 @@ Candidate files require manual inspection to distinguish
 real credentials from configuration names, documentation,
 and development or test values.
 
+The developer subsequently confirmed manual review of
+all sixteen candidate files, with no real credentials
+identified.
+
+This confirmation applies to the reviewed candidates
+and does not constitute a complete historical secrets scan.
+
 This preliminary screening does not establish that the
 entire repository or its Git history is free of secrets.
 
@@ -154,5 +161,10 @@ with manual candidate review remaining to be confirmed.
 The baseline is suitable for subsequent security hardening
 once the remaining candidate review is completed.
 
-This stage is not a complete penetration test or a
-production security certification.
+The preliminary secrets screening and subsequent manual
+candidate review have been completed.
+
+No real credentials were reported in the reviewed
+candidate files.
+
+The baseline was accepted for subsequent security hardening.

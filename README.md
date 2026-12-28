@@ -60,19 +60,20 @@ English technical documentation.
 
 ## Technology Stack
 
-| Category          | Technology                         |
-| ----------------- | ---------------------------------- |
-| Frontend          | React and TypeScript               |
-| Styling           | Tailwind CSS and shadcn/ui         |
-| Backend           | ASP.NET Core Web API (.NET 10)     |
-| ORM               | Entity Framework Core              |
-| Database          | PostgreSQL 17                      |
-| Authentication    | ASP.NET Core Identity Cookies      |
-| API Documentation | OpenAPI                            |
-| Build Tool        | Vite                               |
-| Testing           | Node.js Test Runner and PowerShell |
-| Infrastructure    | Docker Compose                     |
-| Version Control   | Git and GitHub                     |
+| Category          | Technology                                     |
+| ----------------- | ---------------------------------------------- |
+| Frontend          | React and TypeScript                           |
+| Styling           | Tailwind CSS and shadcn/ui                     |
+| Backend           | ASP.NET Core Web API (.NET 10)                 |
+| ORM               | Entity Framework Core                          |
+| Database          | PostgreSQL 17                                  |
+| Authentication    | ASP.NET Core Identity Cookies                  |
+| API Documentation | OpenAPI                                        |
+| Build Tool        | Vite                                           |
+| Testing           | Node.js Test Runner and PowerShell             |
+| Infrastructure    | Docker Compose                                 |
+| Version Control   | Git and GitHub                                 |
+| Testing           | Node.js Test Runner, PowerShell and Playwright |
 
 ## Project Structure
 
@@ -111,16 +112,29 @@ mini-crm/
 | 10      | Testing and Security        | Planned                         |
 | 11      | Docker and Release          | Planned                         |
 | 12      | Final Documentation         | Planned                         |
+| 09      | Users, Settings and Profile | Completed                       |
+| 10      | Testing and Security        | Final verification              |
 
 ## Project Status
 
 The core business modules are integrated with the
 ASP.NET Core API and PostgreSQL.
 
-Package 09 introduces real user management,
-company settings, and authenticated profile refresh.
+The functional MVP includes customer management,
+quotation management, dashboard analytics, user
+administration, company settings and account profiles.
 
-Final security review, production deployment,
+Package 10 introduces security hardening, runtime
+API response validation, isolated integration testing
+and Chromium browser end-to-end testing.
+
+The latest verified frontend regression baseline
+contains 378 passing tests.
+
+All eight browser end-to-end tests passed against
+the real application and an isolated PostgreSQL database.
+
+Final security verification, production deployment
 and release documentation remain pending.
 
 The historical frontend-only v0.1.0 milestone is
@@ -303,6 +317,12 @@ requirements.
 - [Real Account Management Integration](docs/account-management-integration.md)
 - [Shared Error Handling](docs/shared-error-handling.md)
 
+### Testing and Security
+
+- [Testing Guide](docs/testing-guide.md)
+- [Security Baseline](docs/security-baseline.md)
+- [Security Review](docs/security-review.md)
+
 ### Releases
 
 - [Frontend Release Documentation](docs/frontend-release.md)
@@ -312,10 +332,16 @@ requirements.
 
 The application implements server-side authorization,
 cookie authentication, antiforgery validation,
-input validation, and database constraints.
+input validation and database constraints.
 
-Production readiness requires completion of the
-remaining security, deployment, and release packages.
+Security hardening and regression testing have been
+performed within the current MVP scope.
+
+Production deployment readiness remains subject to
+final verification and the Docker and Release package.
 
 Development settings and mock authentication must
 not be used as production security controls.
+
+See the Security Review for verification results,
+known limitations and remaining deployment requirements.
