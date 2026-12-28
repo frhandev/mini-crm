@@ -6,6 +6,7 @@ namespace MiniCrm.Api.Controllers;
 
 [ApiController]
 [Route("api/quotations")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class QuotationsController(QuotationService service) : ControllerBase
 {
     [HttpGet]
@@ -90,9 +91,11 @@ public sealed class QuotationsController(QuotationService service) : ControllerB
             return error;
         }
 
-        if (!Enum.TryParse<MiniCrm.Domain.Enums.QuotationStatus>(request.Status, out var target)
+        if (
+            !Enum.TryParse<MiniCrm.Domain.Enums.QuotationStatus>(request.Status, out var target)
             || !Enum.IsDefined(target)
-            || target.ToString() != request.Status)
+            || target.ToString() != request.Status
+        )
         {
             return BadRequest();
         }

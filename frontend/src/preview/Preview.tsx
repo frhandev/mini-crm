@@ -125,7 +125,7 @@ export default function Preview() {
       return null;
     }
 
-    if (!isMockMode && ['users', 'settings', 'activity'].includes(routePage)) {
+    if (!isMockMode && routePage === 'activity') {
       return <p role="status">Bu modülün sunucu entegrasyonu henüz tamamlanmadı.</p>;
     }
 
@@ -230,12 +230,6 @@ export default function Preview() {
               user ? (
                 <Shell page={page} member={user} go={go} review={() => setReview(true)}>
                   <div className="stack" key={[location.key, scenario, user.id].join('-')}>
-                    {!isMockMode && (
-                      <p role="status">
-                        Müşteri ve teklif modülleri şu anda örnek veriler kullanmaktadır.
-                      </p>
-                    )}
-
                     {scenario === 'success' && <PreviewNotice />}
 
                     <Outlet />

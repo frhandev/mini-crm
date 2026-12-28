@@ -42,6 +42,7 @@ export function UserList({ scenario }: { scenario: Scenario }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const mutationLock = useRef(false);
+  const refreshLock = useRef(false);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -95,7 +96,7 @@ export function UserList({ scenario }: { scenario: Scenario }) {
   const self = selected?.id === user?.id;
 
   function reload() {
-    if (mutationLock.current) return;
+    if (mutationLock.current || refreshLock.current) return;
 
     setLoading(true);
     setLoadError('');
@@ -103,7 +104,7 @@ export function UserList({ scenario }: { scenario: Scenario }) {
   }
 
   function open(next: Dialog) {
-    if (mutationLock.current || loading || loadError || refreshing) {
+    if (mutationLock.current || refreshLock.current || loading || loadError) {
       return;
     }
 
@@ -121,8 +122,14 @@ export function UserList({ scenario }: { scenario: Scenario }) {
   }
 
   async function refreshOwnAccount() {
-    setRefreshing(true);
-    setRefreshError('');
+    if (refreshLock.current) return;
+
+    refreshLock.current = true;
+
+    if (mounted.current) {
+      setRefreshing(true);
+      setRefreshError('');
+    }
 
     try {
       await refreshUser();
@@ -131,6 +138,8 @@ export function UserList({ scenario }: { scenario: Scenario }) {
         setRefreshError('Hesap kaydedildi ancak oturum bilgileri yenilenemedi.');
       }
     } finally {
+      refreshLock.current = false;
+
       if (mounted.current) {
         setRefreshing(false);
       }
@@ -138,7 +147,9 @@ export function UserList({ scenario }: { scenario: Scenario }) {
   }
 
   async function perform(action: () => Promise<Member>, message: string) {
-    if (mutationLock.current) return;
+    if (mutationLock.current || refreshLock.current) {
+      return;
+    }
 
     setError('');
 
@@ -160,19 +171,20 @@ export function UserList({ scenario }: { scenario: Scenario }) {
     try {
       const saved = await action();
 
-      if (!mounted.current) return;
+      if (mounted.current) {
+        setMembers((current) => {
+          const exists = current.some((member) => member.id === saved.id);
 
-      setMembers((current) => {
-        const exists = current.some((member) => member.id === saved.id);
+          return exists
+            ? current.map((member) => (member.id === saved.id ? saved : member))
+            : [...current, saved];
+        });
 
-        return exists
-          ? current.map((member) => (member.id === saved.id ? saved : member))
-          : [...current, saved];
-      });
+        setSuccess(message);
+        setDialog(null);
+      }
 
-      setSuccess(message);
-      setDialog(null);
-
+      // Session refresh must not depend on page mounting.
       if (saved.id === user?.id) {
         await refreshOwnAccount();
       }
@@ -192,7 +204,7 @@ export function UserList({ scenario }: { scenario: Scenario }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!dialog || dialog.kind === 'disable' || mutationLock.current) {
+    if (!dialog || dialog.kind === 'disable' || mutationLock.current || refreshLock.current) {
       return;
     }
 

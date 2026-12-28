@@ -36,7 +36,7 @@ function pageResponse(items, page, totalPages) {
     items,
     page,
     pageSize: 100,
-    totalCount: totalPages,
+    totalCount: (totalPages - 1) * 100 + items.length,
     totalPages,
   });
 }
@@ -112,31 +112,41 @@ test('list loader reports server failures', async (t) => {
 test('customer directory reads every page with customer filter', async (t) => {
   const requestedPages = [];
 
+  const firstPage = Array.from({ length: 100 }, (_, index) => ({
+    ...quotation,
+    id: `22222222-2222-4222-8222-${String(index + 1).padStart(12, '0')}`,
+    reference: `QUO-2026-${String(index + 1).padStart(4, '0')}`,
+  }));
+
   const secondQuotation = {
     ...quotation,
     id: '44444444-4444-4444-8444-444444444444',
-    reference: 'QUO-2026-0002',
+    reference: 'QUO-2026-0101',
   };
 
   t.mock.method(globalThis, 'fetch', async (url) => {
     const parsed = new URL(url, 'https://localhost:7080');
 
     assert.equal(parsed.searchParams.get('customerId'), customerId);
-
     assert.equal(parsed.searchParams.get('pageSize'), '100');
 
     const page = Number(parsed.searchParams.get('page'));
 
     requestedPages.push(page);
 
-    return pageResponse(page === 1 ? [quotation] : [secondQuotation], page, 2);
+    return Response.json({
+      items: page === 1 ? firstPage : [secondQuotation],
+      page,
+      pageSize: 100,
+      totalCount: 101,
+      totalPages: 2,
+    });
   });
 
   const result = await readQuotationDirectory(httpQuotations, null, customerId);
 
   assert.deepEqual(requestedPages, [1, 2]);
-
-  assert.deepEqual(result, [quotation, secondQuotation]);
+  assert.deepEqual(result, [...firstPage, secondQuotation]);
 });
 
 test('directory propagates failures without mock fallback', async (t) => {

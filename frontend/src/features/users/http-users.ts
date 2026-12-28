@@ -1,20 +1,19 @@
-import type { Member } from '@/types/user';
 import { ApiError } from '../../lib/api-error.ts';
+
+import { isUuid, invalidResponse, parseMember, readJson } from '../../lib/api-response.ts';
+
 import { accountMessages, requiredText, normalizeAccountEmail } from '../../lib/account-policy.ts';
+
 import { AuthApiError, csrfToken } from '../auth/auth-api.ts';
+
 import type { MemberInput } from './user-contracts.ts';
+
 import type { UserManagementService } from './user-management-contracts.ts';
 
 const BASE_PATH = '/api/users';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 function memberPath(id: string): string {
-  if (
-    typeof id !== 'string' ||
-    !UUID_PATTERN.test(id) ||
-    id === '00000000-0000-0000-0000-000000000000'
-  ) {
+  if (!isUuid(id)) {
     throw new ApiError(400, accountMessages.invalidId);
   }
 
@@ -60,39 +59,14 @@ function requirePassword(password: unknown): string {
   return password;
 }
 
-function parseMember(value: unknown): Member {
-  if (!value || typeof value !== 'object') {
-    throw new ApiError(500, 'Geçersiz sunucu yanıtı.');
+async function readMember(response: Response, expectedId?: string) {
+  const member = parseMember(await readJson(response));
+
+  if (expectedId !== undefined && member.id.toLowerCase() !== expectedId.toLowerCase()) {
+    return invalidResponse();
   }
 
-  const item = value as Record<string, unknown>;
-
-  if (
-    typeof item.id !== 'string' ||
-    !UUID_PATTERN.test(item.id) ||
-    typeof item.name !== 'string' ||
-    typeof item.email !== 'string' ||
-    typeof item.admin !== 'boolean' ||
-    typeof item.active !== 'boolean'
-  ) {
-    throw new ApiError(500, 'Geçersiz sunucu yanıtı.');
-  }
-
-  return {
-    id: item.id,
-    name: item.name,
-    email: item.email,
-    admin: item.admin,
-    active: item.active,
-  };
-}
-
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    throw new ApiError(500, 'Geçersiz sunucu yanıtı.');
-  }
+  return member;
 }
 
 async function conflictMessage(response: Response): Promise<string> {
@@ -147,6 +121,7 @@ async function request(suffix: string, method = 'GET', data?: object): Promise<R
 
   if (data !== undefined) {
     headers.set('Content-Type', 'application/json');
+
     body = JSON.stringify(data);
   }
 
@@ -191,7 +166,7 @@ export const httpUsers: UserManagementService = {
     const data = await readJson(response);
 
     if (!Array.isArray(data)) {
-      throw new ApiError(500, 'Geçersiz sunucu yanıtı.');
+      return invalidResponse();
     }
 
     return data.map(parseMember);
@@ -206,18 +181,18 @@ export const httpUsers: UserManagementService = {
       password,
     });
 
-    return parseMember(await readJson(response));
+    return readMember(response);
   },
 
   async updateMember(_, id, input) {
     const response = await request(memberPath(id), 'PUT', normalizeInput(input));
 
-    return parseMember(await readJson(response));
+    return readMember(response, id);
   },
 
   async deactivateMember(_, id) {
     const response = await request(memberPath(id) + '/deactivate', 'PATCH');
 
-    return parseMember(await readJson(response));
+    return readMember(response, id);
   },
 };

@@ -34,3 +34,19 @@ TestResults/
 # Certificates
 *.pfx
 *.p12
+
+# Local secrets and private keys
+secrets.json
+*.key
+*.pem
+
+# Browser test artifacts
+playwright-report/
+**/playwright/.cache/
+**/playwright/.auth/
+test-results/
+blob-report/
+
+# Local security audit artifacts
+security-audit.local.json
+security-audit.local.txt
