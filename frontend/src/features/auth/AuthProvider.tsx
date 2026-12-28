@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import type { Member } from '@/types/user';
 
@@ -6,6 +6,7 @@ import type { AuthContextValue, LoginCredentials, LoginResult } from './auth.typ
 
 import { AuthContext } from './auth-context';
 import { authApi, AuthApiError } from './auth-api';
+import { createAuthLifecycle } from './auth-lifecycle';
 import { isMockMode } from './auth-mode';
 
 import {
@@ -49,8 +50,6 @@ function MockAuthProvider({ children }: AuthProviderProps) {
   }
 
   function refreshUser(): Promise<void> {
-    // Mock account changes are already propagated
-    // through useSyncExternalStore.
     return Promise.resolve();
   }
 
@@ -71,58 +70,63 @@ function RealAuthProvider({ children }: AuthProviderProps) {
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
-  const revision = useRef(0);
+  const [lifecycle] = useState(createAuthLifecycle);
 
   useEffect(() => {
-    const expire = () => {
-      revision.current += 1;
+    let active = true;
+
+    function expire() {
+      lifecycle.invalidate();
       setUser(null);
-    };
+    }
 
     window.addEventListener('crm:expired', expire);
 
-    let active = true;
+    const ticket = lifecycle.beginRead();
 
-    const currentRevision = ++revision.current;
+    if (ticket !== null) {
+      authApi
+        .me()
+        .then((member) => {
+          if (!active) return;
 
-    authApi
-      .me()
-      .then((member) => {
-        if (!active) return;
+          if (lifecycle.isCurrent(ticket)) {
+            setUser(member);
+          }
 
-        if (currentRevision === revision.current) {
-          setUser(member);
-        }
+          setStatus('ready');
+        })
+        .catch(() => {
+          if (!active) return;
 
-        setStatus('ready');
-      })
-      .catch(() => {
-        if (!active) return;
-
-        setStatus(currentRevision === revision.current ? 'error' : 'ready');
-      });
+          setStatus(lifecycle.isCurrent(ticket) ? 'error' : 'ready');
+        });
+    }
 
     return () => {
       active = false;
-      revision.current += 1;
+
+      lifecycle.invalidate();
 
       window.removeEventListener('crm:expired', expire);
     };
-  }, []);
+  }, [lifecycle]);
 
   async function refreshUser(): Promise<void> {
-    const currentRevision = ++revision.current;
+    const ticket = lifecycle.beginRead();
+
+    if (ticket === null) {
+      return;
+    }
 
     try {
       const member = await authApi.me();
 
-      if (currentRevision !== revision.current) {
-        return;
+      if (lifecycle.isCurrent(ticket)) {
+        setUser(member);
       }
-
-      setUser(member);
     } catch (error) {
-      if (currentRevision !== revision.current) {
+      if (!lifecycle.isCurrent(ticket)) {
         return;
       }
 
@@ -131,12 +135,19 @@ function RealAuthProvider({ children }: AuthProviderProps) {
   }
 
   async function login(credentials: LoginCredentials): Promise<LoginResult> {
-    const currentRevision = ++revision.current;
+    const ticket = lifecycle.beginMutation('login');
+
+    if (ticket === null) {
+      return {
+        ok: false,
+        message: 'Başka bir oturum işlemi devam ediyor.',
+      };
+    }
 
     try {
       const member = await authApi.login(credentials);
 
-      if (currentRevision !== revision.current) {
+      if (!lifecycle.isCurrent(ticket)) {
         return {
           ok: false,
           message: 'Oturum durumu değişti.',
@@ -164,17 +175,26 @@ function RealAuthProvider({ children }: AuthProviderProps) {
         ok: false,
         message,
       };
+    } finally {
+      lifecycle.finishMutation();
     }
   }
 
   async function logout(): Promise<void> {
-    const currentRevision = ++revision.current;
+    const ticket = lifecycle.beginMutation('logout');
 
-    await authApi.logout();
+    if (ticket === null) {
+      throw new Error('Başka bir oturum işlemi devam ediyor.');
+    }
 
-    if (currentRevision === revision.current) {
-      revision.current += 1;
+    try {
+      await authApi.logout();
+
+      lifecycle.invalidate();
+
       setUser(null);
+    } finally {
+      lifecycle.finishMutation();
     }
   }
 
