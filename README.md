@@ -19,7 +19,7 @@ English technical documentation.
 
 For additional application screenshots and
 usage instructions, see the
-[Turkish User Guide](docs/user-guide.md).s
+[Turkish User Guide](docs/user-guide.md).
 
 ## Core Features
 
@@ -74,7 +74,7 @@ usage instructions, see the
 | Frontend          | React and TypeScript                           |
 | Styling           | Tailwind CSS and shadcn/ui                     |
 | Backend           | ASP.NET Core Web API (.NET 10)                 |
-| ORM               | Entity Framework Core                          |
+| ORM               | Entity Framework Core 10                       |
 | Database          | PostgreSQL 17                                  |
 | Authentication    | ASP.NET Core Identity Cookies                  |
 | API Documentation | OpenAPI                                        |
@@ -120,7 +120,7 @@ mini-crm/
 | frontend  | React application                           |
 | backend   | ASP.NET Core solution and integration tests |
 | database  | Database design and setup resources         |
-| docs      | Technical documentation                     |
+| docs      | Technical and user documentation            |
 | tests     | Project verification resources              |
 
 ## Development Roadmap
@@ -138,7 +138,7 @@ mini-crm/
 | 09      | Users, Settings and Profile    | Completed |
 | 10      | Testing and Security           | Completed |
 | 11      | Docker and Release             | Completed |
-| 12      | Final Documentation            | Planned   |
+| 12      | Final Documentation            | Completed |
 | 13      | Cloud Deployment and Live Demo | Planned   |
 
 ## Project Status
@@ -150,7 +150,10 @@ Security hardening, local container deployment,
 database initialization and persistence verification
 have been completed within the current MVP scope.
 
-The latest verified test baselines include:
+Technical documentation, the Turkish user guide
+and application screenshots have been prepared.
+
+The recorded test baselines include:
 
 | Test Suite                      | Result  |
 | ------------------------------- | ------- |
@@ -160,7 +163,12 @@ The latest verified test baselines include:
 | Company Settings                | 20/20   |
 | Chromium Browser E2E            | 8/8     |
 | Deployment Integration          | 15/15   |
+| Total Automated Tests           | 476/476 |
 | Production Browser Smoke Checks | 10/10   |
+
+These results represent recorded verification across
+development milestones rather than a single
+release-day test run.
 
 The browser E2E suite uses an isolated development
 environment with the real API and PostgreSQL.
@@ -168,8 +176,7 @@ environment with the real API and PostgreSQL.
 The deployment integration suite verifies an isolated
 production Docker environment.
 
-Final documentation and the public cloud deployment
-remain pending.
+Public cloud deployment remains planned for Package 13.
 
 ## Local Production Deployment
 
@@ -362,13 +369,17 @@ See [Cloud Deployment Plan](docs/cloud-deployment-plan.md).
 For the complete documentation index, see
 [Mini CRM Documentation](docs/README.md).
 
-- [System Architecture](docs/system-architecture.md)
-- [API Reference](docs/api-reference.md)
-- [Engineering Decisions](docs/engineering-decisions.md)
+### User Documentation
+
+- [Turkish User Guide](docs/user-guide.md)
+- [Application Screenshots](docs/screenshots/)
 
 ### Project and Architecture
 
 - [Requirements](docs/requirements.md)
+- [System Architecture](docs/system-architecture.md)
+- [Engineering Decisions](docs/engineering-decisions.md)
+- [API Reference](docs/api-reference.md)
 - [API Contracts](docs/api-contracts.md)
 - [Frontend Architecture](docs/frontend-architecture.md)
 - [Backend Foundation](docs/backend-foundation.md)
@@ -435,5 +446,6 @@ public internet deployment readiness.
 Development settings and mock authentication must
 not be used as production security controls.
 
-See the Security Review and Deployment Guide for
-verification results and known limitations.
+See the [Security Review](docs/security-review.md)
+and [Deployment Guide](docs/deployment-guide.md)
+for verification results and known limitations.

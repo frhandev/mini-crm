@@ -3,14 +3,28 @@
 All notable project changes are recorded here.
 Release identifiers follow semantic versioning.
 
-## [1.0.0]
+## [Unreleased]
+
+### Planned
+
+- Render cloud application deployment.
+- Neon PostgreSQL integration.
+- Cloud-compatible application configuration.
+- Persistent cloud Data Protection key storage.
+- Custom domain and public HTTPS configuration.
+- Restricted public demonstration accounts.
+- Demonstration data reset procedures.
+- Automated deployment and verification.
+- Portfolio integration.
+
+## [1.0.0] — 2026-12-31
+
+First complete full-stack MVP release of Mini CRM,
+including the backend API, persistent database,
+security controls, automated testing, local Docker
+deployment and project documentation.
 
 ### Added
-
-- Consolidated system architecture documentation.
-- Centralized API reference and engineering decisions.
-- Turkish user guide with twelve application screenshots.
-- Centralized technical documentation index.
 
 #### Database and Backend Foundation
 
@@ -88,6 +102,21 @@ Release identifiers follow semantic versioning.
 - Local production deployment documentation.
 - Render and Neon cloud deployment plan.
 
+#### Final Documentation
+
+- Consolidated system architecture documentation.
+- System context and application architecture diagrams.
+- Authentication and authorization flow documentation.
+- Centralized API endpoint reference.
+- Engineering decisions and accepted trade-offs.
+- Turkish user guide.
+- Twelve application screenshots.
+- Responsive mobile interface documentation.
+- Centralized technical documentation index.
+- Application preview in the project README.
+- Updated local production deployment instructions.
+- Documented MVP limitations and planned cloud deployment.
+
 ### Fixed
 
 - PostgreSQL development host port conflict.
@@ -99,27 +128,70 @@ Release identifiers follow semantic versioning.
 - Real-mode account management route access.
 - Windows PowerShell native stderr handling in
   deployment restriction verification.
+- Deployment instructions that could overwrite
+  existing production environment configuration.
 
 ### Verification
 
-Latest recorded verification baselines:
+Recorded verification baselines:
 
-- Frontend regression: 378/378.
-- Backend security integration: 30/30.
-- User management integration: 25/25.
-- Company settings integration: 20/20.
-- Chromium browser E2E: 8/8.
-- Production deployment integration: 15/15.
-- Manual production browser smoke checks: 10/10.
+| Test Suite                      | Passed | Total |
+| ------------------------------- | -----: | ----: |
+| Frontend Regression             |    378 |   378 |
+| Backend Security                |     30 |    30 |
+| User Management                 |     25 |    25 |
+| Company Settings                |     20 |    20 |
+| Chromium Browser E2E            |      8 |     8 |
+| Production Deployment           |     15 |    15 |
+| Total Automated Tests           |    476 |   476 |
+| Production Browser Smoke Checks |     10 |    10 |
 
-Verified session and database persistence after
-container recreation.
+The automated test total represents recorded
+verification across development milestones,
+rather than a single release-day test run.
 
-Verified cleanup of the isolated deployment
-test environment.
+The manual production browser smoke checks
+are recorded separately from automated tests.
+
+Verified deployment scenarios include:
+
+- Local HTTPS application access.
+- Explicit database initialization.
+- Administrator account provisioning.
+- Authentication and authorization.
+- Antiforgery validation.
+- Non-root application execution.
+- Private database networking.
+- Session persistence after application recreation.
+- Database persistence after database recreation.
+- Rejection of development account seeding
+  in the production environment.
+- Cleanup of the isolated deployment test environment.
+
+Automated Chromium browser tests were executed
+against an isolated development environment
+using the real API and PostgreSQL.
+
+Production deployment integration tests were
+executed against an isolated Docker environment.
+
+### Documentation
+
+- [Project README](README.md)
+- [Documentation Index](docs/README.md)
+- [System Architecture](docs/system-architecture.md)
+- [API Reference](docs/api-reference.md)
+- [Engineering Decisions](docs/engineering-decisions.md)
+- [Turkish User Guide](docs/user-guide.md)
+- [Testing Guide](docs/testing-guide.md)
+- [Security Review](docs/security-review.md)
+- [Local Deployment Guide](docs/deployment-guide.md)
+- [Cloud Deployment Plan](docs/cloud-deployment-plan.md)
 
 ### Known Limitations
 
+- The application uses a shared CRM workspace
+  without multi-tenant isolation.
 - Customer content-based ETags have an accepted ABA
   limitation within the current MVP scope.
 - Dashboard aggregation does not provide a single
@@ -129,15 +201,12 @@ test environment.
 - Local deployment uses a trusted local certificate.
 - Database backup and certificate rotation procedures
   are not automated.
+- Self-service password recovery is not implemented.
+- Automated email delivery is outside the current scope.
 - Public internet deployment has not been verified.
 
-### Pending
-
-- Final project documentation and release publication.
-- Render and Neon cloud deployment.
-- Public demonstration account restrictions.
-- Custom domain and cloud HTTPS verification.
-- Portfolio integration.
+Public cloud deployment is planned for Package 13
+and is not included in this release.
 
 ## [0.1.0] — Frontend milestone
 
@@ -168,5 +237,6 @@ test environment.
 The frontend milestone has been published as
 [v0.1.0](https://github.com/frhandev/mini-crm/releases/tag/v0.1.0).
 
-Production backend and persistent application
-data integration remain pending.
+At the time of this milestone, production backend
+and persistent application data integration
+remained pending.
