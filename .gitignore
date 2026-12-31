@@ -50,3 +50,9 @@ blob-report/
 # Local security audit artifacts
 security-audit.local.json
 security-audit.local.txt
+
+# Production environment template
+!.env.production.example
+
+# Local deployment certificates
+certs/
