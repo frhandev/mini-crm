@@ -1,0 +1,58 @@
+
+# Version control
+.git
+.github
+.gitignore
+
+# Local environment and credentials
+**/.env
+**/.env.*
+**/secrets.json
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+
+# Frontend dependencies and build output
+**/node_modules
+**/dist
+**/dist-ssr
+**/.vite
+**/coverage
+
+# Backend build output
+**/bin
+**/obj
+**/TestResults
+
+# Browser test artifacts
+**/playwright-report
+**/test-results
+**/blob-report
+**/playwright/.cache
+**/playwright/.auth
+
+# Local security reports
+**/security-audit.local.json
+**/security-audit.local.txt
+
+# IDE and operating system files
+**/.vs
+**/.idea
+**/.vscode
+**/*.user
+**/*.suo
+**/.DS_Store
+**/Thumbs.db
+
+# Documentation and test sources
+docs
+database
+tests
+backend/tests
+frontend/tests
+frontend/e2e
+
+# Repository documentation
+README.md
+CHANGELOG.md

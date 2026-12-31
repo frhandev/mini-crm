@@ -56,25 +56,26 @@ if (app.Configuration.GetValue<bool>("seed-dev-users"))
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 
-StaticFileOptions? frontendFiles = null;
-
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
 
-    var frontendPath = Path.GetFullPath(
-        Path.Combine(app.Environment.ContentRootPath, "../../frontend/dist")
-    );
+var frontendPath = app.Environment.IsDevelopment()
+    ? Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "../../frontend/dist"))
+    : Path.Combine(app.Environment.ContentRootPath, "wwwroot");
 
-    if (File.Exists(Path.Combine(frontendPath, "index.html")))
-    {
-        frontendFiles = new StaticFileOptions
-        {
-            FileProvider = new PhysicalFileProvider(frontendPath),
-        };
+StaticFileOptions? frontendFiles = null;
 
-        app.UseStaticFiles(frontendFiles);
-    }
+if (File.Exists(Path.Combine(frontendPath, "index.html")))
+{
+    frontendFiles = new StaticFileOptions { FileProvider = new PhysicalFileProvider(frontendPath) };
+
+    app.UseStaticFiles(frontendFiles);
+}
+else if (app.Environment.IsProduction())
+{
+    throw new InvalidOperationException("Production frontend build was not found.");
 }
 
 app.UseRouting();
@@ -89,29 +90,29 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/api/auth/admin-check", () => Results.Ok(new { authorized = true }))
         .RequireAuthorization(AuthenticationConfiguration.CrmUserPolicy)
         .RequireAuthorization(new AuthorizeAttribute { Roles = AppRoles.Admin });
+}
 
-    if (frontendFiles is not null)
-    {
-        foreach (
-            var route in new[]
-            {
-                "/",
-                "/login",
-                "/dashboard",
-                "/customers/{*path:nonfile}",
-                "/quotations/{*path:nonfile}",
-                "/users",
-                "/settings",
-                "/activity",
-                "/profile",
-                "/403",
-                "/404",
-                "/error",
-            }
-        )
+if (frontendFiles is not null)
+{
+    foreach (
+        var route in new[]
         {
-            app.MapFallbackToFile(route, "index.html", frontendFiles).AllowAnonymous();
+            "/",
+            "/login",
+            "/dashboard",
+            "/customers/{*path:nonfile}",
+            "/quotations/{*path:nonfile}",
+            "/users",
+            "/settings",
+            "/activity",
+            "/profile",
+            "/403",
+            "/404",
+            "/error",
         }
+    )
+    {
+        app.MapFallbackToFile(route, "index.html", frontendFiles).AllowAnonymous();
     }
 }
 
