@@ -30,7 +30,12 @@ Run all commands from the repository root.
 Create the production environment file:
 
 ```powershell
-Copy-Item .env.production.example .env.production
+if (-not (Test-Path .env.production)) {
+    Copy-Item .env.production.example .env.production
+}
+else {
+    Write-Host "Existing production configuration preserved."
+}
 ```
 
 Configure the following values:

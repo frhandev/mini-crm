@@ -3,9 +3,14 @@
 All notable project changes are recorded here.
 Release identifiers follow semantic versioning.
 
-## [Unreleased]
+## [1.0.0]
 
 ### Added
+
+- Consolidated system architecture documentation.
+- Centralized API reference and engineering decisions.
+- Turkish user guide with twelve application screenshots.
+- Centralized technical documentation index.
 
 #### Database and Backend Foundation
 
