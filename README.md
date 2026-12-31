@@ -13,6 +13,14 @@ and company settings through a centralized web application.
 The application uses a Turkish user interface and
 English technical documentation.
 
+## Application Preview
+
+![Mini CRM Dashboard](docs/screenshots/02-dashboard.png)
+
+For additional application screenshots and
+usage instructions, see the
+[Turkish User Guide](docs/user-guide.md).s
+
 ## Core Features
 
 ### Authentication and Authorization
