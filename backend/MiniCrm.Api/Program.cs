@@ -1,4 +1,6 @@
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -39,9 +41,55 @@ builder.Services.AddScoped<QuotationService>();
 builder.Services.AddScoped<UserManagementService>();
 builder.Services.AddScoped<CompanySettingsService>();
 
+var initializeDatabase = builder.Configuration.GetValue<bool>("initialize-database");
+
+var seedDevelopmentUsers = builder.Configuration.GetValue<bool>("seed-dev-users");
+
+if (initializeDatabase && seedDevelopmentUsers)
+{
+    throw new InvalidOperationException("Initialization modes cannot be combined.");
+}
+
+if (builder.Environment.IsProduction() && !initializeDatabase)
+{
+    var keysPath = builder.Configuration["DataProtection:KeysPath"];
+
+    var certificatePath = builder.Configuration["DataProtection:CertificatePath"];
+
+    var certificatePassword = builder.Configuration["DataProtection:CertificatePassword"];
+
+    if (
+        string.IsNullOrWhiteSpace(keysPath)
+        || string.IsNullOrWhiteSpace(certificatePath)
+        || string.IsNullOrWhiteSpace(certificatePassword)
+    )
+    {
+        throw new InvalidOperationException(
+            "Production data protection configuration is required."
+        );
+    }
+
+    var certificate = X509CertificateLoader.LoadPkcs12FromFile(
+        certificatePath,
+        certificatePassword,
+        X509KeyStorageFlags.EphemeralKeySet
+    );
+
+    if (!certificate.HasPrivateKey)
+    {
+        throw new InvalidOperationException("Data protection certificate requires a private key.");
+    }
+
+    builder
+        .Services.AddDataProtection()
+        .SetApplicationName("MiniCrm")
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+        .ProtectKeysWithCertificate(certificate);
+}
+
 var app = builder.Build();
 
-if (app.Configuration.GetValue<bool>("seed-dev-users"))
+if (seedDevelopmentUsers)
 {
     if (!app.Environment.IsDevelopment())
     {
@@ -49,6 +97,20 @@ if (app.Configuration.GetValue<bool>("seed-dev-users"))
     }
 
     await DevelopmentIdentitySeeder.SeedAsync(app.Services, app.Configuration);
+
+    return;
+}
+
+if (initializeDatabase)
+{
+    if (!app.Environment.IsProduction())
+    {
+        throw new InvalidOperationException(
+            "Production initialization requires Production environment."
+        );
+    }
+
+    await ProductionBootstrap.InitializeAsync(app.Services, app.Configuration);
 
     return;
 }

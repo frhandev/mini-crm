@@ -1,0 +1,58 @@
+name: mini-crm-prod
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: mini_crm_prod
+      POSTGRES_USER: mini_crm_prod
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Database password required}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    image: mini-crm:1.0.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: https://+:8443
+
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /https/mini-crm.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: ${HTTPS_CERT_PASSWORD:?Certificate password required}
+
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=mini_crm_prod;Username=mini_crm_prod;Password=${POSTGRES_PASSWORD:?Database password required}"
+
+      DataProtection__KeysPath: /app/keys
+      DataProtection__CertificatePath: /https/mini-crm.pfx
+      DataProtection__CertificatePassword: ${HTTPS_CERT_PASSWORD:?Certificate password required}
+
+    ports:
+      - "127.0.0.1:8443:8443"
+
+    volumes:
+      - ./certs:/https:ro
+      - protection_keys:/app/keys
+
+volumes:
+  postgres_data:
+  protection_keys:

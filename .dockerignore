@@ -56,3 +56,6 @@ frontend/e2e
 # Repository documentation
 README.md
 CHANGELOG.md
+
+# Local deployment certificates
+certs/

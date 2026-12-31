@@ -1,3 +1,4 @@
+
 # Stage 1: Build the React frontend
 FROM node:24-bookworm-slim AS frontend-build
 
@@ -42,6 +43,10 @@ EXPOSE 8443
 COPY --from=backend-build /app/publish ./
 
 COPY --from=frontend-build /src/frontend/dist ./wwwroot/
+
+RUN mkdir -p /app/keys \
+    && chown $APP_UID:$APP_UID /app/keys \
+    && chmod 700 /app/keys
 
 USER $APP_UID
 
