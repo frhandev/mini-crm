@@ -10,6 +10,11 @@ for Mini CRM.
 - [Database Setup](database-setup.md)
 - [Local Production Deployment](deployment-guide.md)
 
+## User Documentation
+
+- [Kullanıcı Kılavuzu (Turkish)](user-guide.md)
+- [Application Screenshots](screenshots/)
+
 ## System Architecture
 
 - [System Architecture](system-architecture.md)
