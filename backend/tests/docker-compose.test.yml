@@ -1,0 +1,15 @@
+
+services:
+  db:
+    environment:
+      POSTGRES_DB: mini_crm_deployment_test
+      POSTGRES_USER: mini_crm_test
+
+  app:
+    restart: "no"
+
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=mini_crm_deployment_test;Username=mini_crm_test;Password=${POSTGRES_PASSWORD:?Test password required}"
+
+    ports: !override
+      - "127.0.0.1:18443:8443"
