@@ -631,6 +631,13 @@ try {
         "Development seeding was not explicitly rejected."
 
     Pass "DEP-15 - Development seeding prohibited"
+
+    Assert-True `
+        ($passed -eq 15) `
+        "Unexpected deployment test count."
+
+    Write-Host "`n$passed/15 DEPLOYMENT TESTS PASSED" `
+        -ForegroundColor Green
 }
 finally {
     Write-Host "`n=== Cleanup isolated environment ==="

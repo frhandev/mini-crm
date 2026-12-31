@@ -7,7 +7,7 @@ Development Internship.
 ## Project Overview
 
 Mini CRM provides customer management, sales quotation
-management, dashboard analytics, user administration,
+management, dashboard analytics, user administration
 and company settings through a centralized web application.
 
 The application uses a Turkish user interface and
@@ -25,7 +25,7 @@ English technical documentation.
 
 ### Customer Management
 
-- Customer listing, searching, filtering, and pagination.
+- Customer listing, searching, filtering and pagination.
 - Customer creation and editing.
 - Customer details and quotation history.
 - Administrator-only customer archival.
@@ -37,8 +37,9 @@ English technical documentation.
 - Quotation creation and editing.
 - Dynamic quotation items.
 - Fixed-point monetary calculations.
-- Draft, Sent, Accepted, and Rejected statuses.
+- Draft, Sent, Accepted and Rejected statuses.
 - Validated quotation lifecycle transitions.
+- Version-protected conditional updates.
 - Persistent PostgreSQL storage.
 
 ### Dashboard
@@ -52,7 +53,7 @@ English technical documentation.
 ### Account Management
 
 - Administrator-only user management.
-- User creation, editing, and deactivation.
+- User creation, editing and deactivation.
 - Identity password policy enforcement.
 - Administrator protection rules.
 - Persistent company settings.
@@ -70,10 +71,23 @@ English technical documentation.
 | Authentication    | ASP.NET Core Identity Cookies                  |
 | API Documentation | OpenAPI                                        |
 | Build Tool        | Vite                                           |
-| Testing           | Node.js Test Runner and PowerShell             |
-| Infrastructure    | Docker Compose                                 |
-| Version Control   | Git and GitHub                                 |
 | Testing           | Node.js Test Runner, PowerShell and Playwright |
+| Infrastructure    | Docker and Docker Compose                      |
+| Version Control   | Git and GitHub                                 |
+
+## Architecture
+
+The React frontend communicates with the ASP.NET Core
+API through a same-origin deployment.
+
+The backend uses a layered solution with Domain,
+Application, Infrastructure and API projects.
+
+In local production mode, ASP.NET Core serves the
+compiled frontend and API from a single container.
+
+PostgreSQL runs in a separate container with persistent
+storage and no published database port.
 
 ## Project Structure
 
@@ -84,7 +98,12 @@ mini-crm/
 ├── database/
 ├── docs/
 ├── tests/
-├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
+├── docker-compose.prod.yml
+├── .env.example
+├── .env.production.example
+├── CHANGELOG.md
 └── README.md
 ```
 
@@ -98,55 +117,78 @@ mini-crm/
 
 ## Development Roadmap
 
-| Package | Description                 | Status    |
-| ------- | --------------------------- | --------- |
-| 01      | Database Foundation         | Completed |
-| 02      | Backend Foundation          | Completed |
-| 03      | Authentication              | Completed |
-| 04      | Customer Management         | Completed |
-| 05      | Backend Quotations          | Completed |
-| 06      | Accounts and Lifecycle      | Completed |
-| 07      | Frontend Quotations         | Completed |
-| 08      | Dashboard                   | Completed |
-| 09      | Users, Settings and Profile | Completed |
-| 10      | Testing and Security        | Completed |
-| 11      | Docker and Release          | Planned   |
-| 12      | Final Documentation         | Planned   |
+| Package | Description                    | Status    |
+| ------- | ------------------------------ | --------- |
+| 01      | Database Foundation            | Completed |
+| 02      | Backend Foundation             | Completed |
+| 03      | Authentication                 | Completed |
+| 04      | Customer Management            | Completed |
+| 05      | Backend Quotations             | Completed |
+| 06      | Accounts and Lifecycle         | Completed |
+| 07      | Frontend Quotations            | Completed |
+| 08      | Dashboard                      | Completed |
+| 09      | Users, Settings and Profile    | Completed |
+| 10      | Testing and Security           | Completed |
+| 11      | Docker and Release             | Completed |
+| 12      | Final Documentation            | Planned   |
+| 13      | Cloud Deployment and Live Demo | Planned   |
 
 ## Project Status
 
-The core business modules are integrated with the
-ASP.NET Core API and PostgreSQL.
+The functional MVP is complete and integrated with
+the ASP.NET Core API and PostgreSQL.
 
-The functional MVP includes customer management,
-quotation management, dashboard analytics, user
-administration, company settings and account profiles.
+Security hardening, local container deployment,
+database initialization and persistence verification
+have been completed within the current MVP scope.
 
-Package 10 introduces security hardening, runtime
-API response validation, isolated integration testing
-and Chromium browser end-to-end testing.
+The latest verified test baselines include:
 
-The latest verified frontend regression baseline
-contains 378 passing tests.
+| Test Suite                      | Result  |
+| ------------------------------- | ------- |
+| Frontend Regression             | 378/378 |
+| Backend Security                | 30/30   |
+| User Management                 | 25/25   |
+| Company Settings                | 20/20   |
+| Chromium Browser E2E            | 8/8     |
+| Deployment Integration          | 15/15   |
+| Production Browser Smoke Checks | 10/10   |
 
-All eight browser end-to-end tests passed against
-the real application and an isolated PostgreSQL database.
+The browser E2E suite uses an isolated development
+environment with the real API and PostgreSQL.
 
-Security hardening and local verification have been
-completed within the current MVP scope.
+The deployment integration suite verifies an isolated
+production Docker environment.
 
-Production deployment and final release documentation
+Final documentation and the public cloud deployment
 remain pending.
 
-The historical frontend-only v0.1.0 milestone is
-available in the repository releases.
+## Local Production Deployment
 
-## Getting Started
+For the complete containerized setup, see:
+
+[Local Production Deployment Guide](docs/deployment-guide.md)
+
+The deployment includes:
+
+- Multi-stage Docker application image.
+- Non-root application execution.
+- HTTPS with a trusted local certificate.
+- Explicit database initialization.
+- Persistent PostgreSQL storage.
+- Encrypted persistent Data Protection keys.
+
+Local application URL:
+
+https://localhost:8443/login
+
+## Development Setup
 
 ### Prerequisites
 
 - .NET 10 SDK
-- Node.js compatible with the installed Vite version
+- EF Core CLI compatible with EF Core 10
+- Node.js 24
 - npm
 - Docker Desktop with Docker Compose
 - Git
@@ -181,7 +223,7 @@ Default development database configuration:
 
 Database credentials must remain in local configuration.
 
-Never commit passwords, secrets, or environment files
+Never commit passwords, secrets or environment files
 containing sensitive values.
 
 ### Apply Database Migrations
@@ -219,9 +261,6 @@ dotnet run --project backend/MiniCrm.Api `
 Open:
 
 https://localhost:7080/login
-
-The ASP.NET Core Development environment serves the
-built frontend using the same HTTPS origin as the API.
 
 ### Frontend Development
 
@@ -269,11 +308,46 @@ npm run format:check
 npm run build
 ```
 
-### Integration Tests
+### Integration and Browser Tests
 
-See the relevant module documentation for backend
-integration test commands and database isolation
-requirements.
+See the [Testing Guide](docs/testing-guide.md)
+for test commands, prerequisites and database
+isolation requirements.
+
+### Deployment Tests
+
+Build the current production image and run:
+
+```powershell
+powershell.exe -NoProfile `
+    -ExecutionPolicy Bypass `
+    -File ./backend/tests/Test-Deployment.ps1 `
+    -ConfirmIsolatedDatabase
+```
+
+See the [Deployment Guide](docs/deployment-guide.md)
+for configuration and verification requirements.
+
+## Cloud Deployment
+
+The planned public demonstration URL is:
+
+https://crm.mferhan.com
+
+The approved hosting architecture uses:
+
+- Render Free for the Docker application.
+- Neon Free for managed PostgreSQL.
+- Managed HTTPS and a custom domain.
+- Synthetic demonstration data.
+- Restricted public demonstration accounts.
+
+The target recurring hosting cost is USD 0,
+excluding the existing domain registration.
+
+Cloud deployment has not yet been completed.
+
+See [Cloud Deployment Plan](docs/cloud-deployment-plan.md).
 
 ## Documentation
 
@@ -324,8 +398,10 @@ requirements.
 - [Security Baseline](docs/security-baseline.md)
 - [Security Review](docs/security-review.md)
 
-### Releases
+### Deployment and Releases
 
+- [Local Production Deployment](docs/deployment-guide.md)
+- [Cloud Deployment Plan](docs/cloud-deployment-plan.md)
 - [Frontend Release Documentation](docs/frontend-release.md)
 - [GitHub Releases](https://github.com/frhandev/mini-crm/releases)
 
@@ -335,15 +411,14 @@ The application implements server-side authorization,
 cookie authentication, antiforgery validation,
 input validation and database constraints.
 
-Security hardening and regression testing have been
-performed within the current MVP scope.
+Security hardening and local production verification
+have been performed within the current MVP scope.
 
-Production deployment readiness remains subject to
-the Docker and Release package and final release
-verification.
+Local production verification does not establish
+public internet deployment readiness.
 
 Development settings and mock authentication must
 not be used as production security controls.
 
-See the Security Review for verification results,
-known limitations and remaining deployment requirements.
+See the Security Review and Deployment Guide for
+verification results and known limitations.

@@ -5,90 +5,134 @@ Release identifiers follow semantic versioning.
 
 ## [Unreleased]
 
-- Centralized quotation monetary validation and per-line rounding.
-- Added version-protected quotation status transitions and conflict checks.
-
-- PostgreSQL-backed customer management API.
-- Customer search, archive filtering, sorting and pagination.
-- Customer creation and conditional updates using ETag and If-Match.
-- Administrator-only customer archival.
-- Customer API integration checks in PowerShell.
-
 ### Added
 
-<!-- PACKAGE-04.03 -->
-
-- Integrated React customer management with the authenticated Customer API.
-- Added real customer listing, details, creation, editing and archival.
-- Reused same-origin cookie authentication and CSRF protection.
-- Preserved original ETags for conditional customer updates.
-- Added HTTP 412 and 428 concurrency conflict feedback.
-- Added customer API session-expiration handling.
-- Aligned frontend field limits with backend validation.
-- Connected dependent customer directory consumers.
-- Preserved explicit development mock mode.
-- Added customer HTTP adapter regression tests.
-
-- ASP.NET Core Identity cookie authentication.
-- Login, logout, current user and CSRF endpoints.
-- Administrator and Sales Employee authorization.
-- Account lockout and login rate limiting.
-- Security-stamp session revocation.
-- Development-only account provisioning.
-- Real React authentication integration.
-- Explicit mock preview mode.
-- Authentication smoke-test suite with 22 checks.
-- Authentication and authorization documentation.
+#### Database and Backend Foundation
 
 - PostgreSQL 17 development infrastructure.
-- Docker Compose database service.
-- Persistent PostgreSQL data volume.
-- Environment configuration template.
-- Database design and ER diagram.
-- Physical schema, constraints and index specification.
-- Database setup and troubleshooting documentation.
-- .NET 10 layered backend solution.
-- EF Core and ASP.NET Core Identity persistence models.
-- PostgreSQL application and Identity schema.
-- InitialBackendSchema migration.
-- Database relationships, indexes and check constraints.
-- Rollback-only database schema smoke tests.
-- Backend Foundation documentation.
+- Persistent Docker Compose database storage.
+- Layered ASP.NET Core backend targeting .NET 10.
+- Entity Framework Core and Identity persistence.
+- Initial database schema and migration.
+- Database constraints, relationships and indexes.
+
+#### Authentication
+
+- ASP.NET Core Identity cookie authentication.
+- Administrator and Sales Employee authorization.
+- Login, logout, current user and CSRF endpoints.
+- Account lockout and login rate limiting.
+- Security-stamp session invalidation.
+- Explicit development account provisioning.
+- Real frontend authentication integration.
+
+#### Customer Management
+
+- PostgreSQL-backed customer management API.
+- Customer search, filtering, sorting and pagination.
+- Customer creation, editing and archival.
+- Conditional updates using ETag and If-Match.
+- Real frontend customer management integration.
+- Concurrency conflict and session-expiration handling.
+
+#### Quotation Management
+
+- PostgreSQL-backed quotation management.
+- Quotation creation and draft editing.
+- Dynamic quotation items.
+- Fixed-point monetary calculations.
+- Per-line monetary rounding.
+- Version-protected conditional updates.
+- Validated quotation lifecycle transitions.
+- Archived customer restrictions.
+- Real frontend quotation management integration.
+
+#### Dashboard and Accounts
+
+- Dashboard integration with real application data.
+- Customer and quotation statistics.
+- Monthly quotation trends.
+- Administrator-only user management.
+- User creation, editing and deactivation.
+- Last active administrator protection.
+- Persistent company settings.
+- Authenticated profile refresh.
+
+#### Testing and Security
+
+- Authentication and session lifecycle hardening.
+- Runtime API response validation.
+- Shared frontend error handling.
+- Isolated backend security integration tests.
+- Concurrent update verification.
+- User management and company settings test suites.
+- Chromium browser end-to-end tests using Playwright.
+- Security review and testing documentation.
+
+#### Docker and Local Deployment
+
+- Multi-stage Docker application image.
+- Same-origin production frontend and API hosting.
+- Non-root application container.
+- Local HTTPS configuration.
+- Production Docker Compose configuration.
+- Explicit database migration and administrator bootstrap.
+- Persistent PostgreSQL and Data Protection volumes.
+- Certificate-encrypted Data Protection keys.
+- Isolated production deployment integration tests.
+- Local production deployment documentation.
+- Render and Neon cloud deployment plan.
 
 ### Fixed
 
-<!-- PACKAGE-04.04 -->
-
-- Handle session expiration during customer CSRF token acquisition.
-- Prevent customer mutations after failed CSRF requests.
-- Extend customer HTTP adapter regression coverage.
-- Complete customer management regression verification.
-- Update customer management documentation.
-- Record accepted MVP limitations.
-
-- PostgreSQL host port conflict by changing
-  the published port from 5433 to 5434.
+- PostgreSQL development host port conflict.
+- Session expiration during CSRF token acquisition.
+- Customer mutations after failed CSRF requests.
+- Stale authentication state updates.
+- Invalid API response handling.
+- Fractional quotation quantity response validation.
+- Real-mode account management route access.
+- Windows PowerShell native stderr handling in
+  deployment restriction verification.
 
 ### Verification
 
-- Package 03 authentication smoke tests: 22/22 passed.
-- Package 03 frontend regression: 210/210 passed.
-- Package 03 manual acceptance: 16/16 passed.
-- Package 03 build, quality and security checks: passed.
+Latest recorded verification baselines:
 
-- Database infrastructure checks: 9/9 passed.
-- Container health and data persistence verified.
-- Temporary test table removed successfully.
-- InitialBackendSchema migration applied successfully.
-- All 12 expected database tables verified.
-- Migration history verified with EF Core 10.0.16.
+- Frontend regression: 378/378.
+- Backend security integration: 30/30.
+- User management integration: 25/25.
+- Company settings integration: 20/20.
+- Chromium browser E2E: 8/8.
+- Production deployment integration: 15/15.
+- Manual production browser smoke checks: 10/10.
+
+Verified session and database persistence after
+container recreation.
+
+Verified cleanup of the isolated deployment
+test environment.
+
+### Known Limitations
+
+- Customer content-based ETags have an accepted ABA
+  limitation within the current MVP scope.
+- Dashboard aggregation does not provide a single
+  transactional snapshot.
+- Automated browser coverage is limited to Chromium.
+- Full production browser E2E automation is pending.
+- Local deployment uses a trusted local certificate.
+- Database backup and certificate rotation procedures
+  are not automated.
+- Public internet deployment has not been verified.
 
 ### Pending
 
-- Business-module authorization and production account administration.
-- Business services and application-level validation.
-- Quotation mutation concurrency enforcement.
-- Frontend-Backend integration.
+- Final project documentation and release publication.
+- Render and Neon cloud deployment.
+- Public demonstration account restrictions.
+- Custom domain and cloud HTTPS verification.
+- Portfolio integration.
 
 ## [0.1.0] — Frontend milestone
 
