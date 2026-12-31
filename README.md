@@ -351,6 +351,13 @@ See [Cloud Deployment Plan](docs/cloud-deployment-plan.md).
 
 ## Documentation
 
+For the complete documentation index, see
+[Mini CRM Documentation](docs/README.md).
+
+- [System Architecture](docs/system-architecture.md)
+- [API Reference](docs/api-reference.md)
+- [Engineering Decisions](docs/engineering-decisions.md)
+
 ### Project and Architecture
 
 - [Requirements](docs/requirements.md)
